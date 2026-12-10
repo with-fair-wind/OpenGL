@@ -2,13 +2,13 @@
 
 ## 项目概述
 
-OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（http://learnopengl.com）学习仓库，目标平台为 Windows。每个示例是独立可执行程序，按教程章节分组。当前代码进度：`01_getting_started`（7 例 + 03_shaders 3 个练习目标）、`02_lighting`（6 例）、`03_model_loading`（3 例）、`04_advanced_opengl`（11 例、48 个模式）、`05_advanced_lighting`（10 例、63 个模式）与 `06_pbr`（3 例、23 个模式；4 篇教程含理论篇）；现有配套教程文件共 45 篇。第 04 章按官方中文上游固定提交 `331560886468e28f28326429334fc48470f9c27b` 重修，74 项标题及非标题教学内容对应见 `docs/04_advanced_opengl/coverage.md`；第 05 章使用同一上游提交，68 项标题及非标题内容对应见 `docs/05_advanced_lighting/coverage.md`；第 06 章保留同一固定上游版本的 38 项标题与非标题教学内容，对应见 `docs/06_pbr/coverage.md`；前 01–03 章已按同一底本建立首轮覆盖清单（20 篇、163 个标题、93 次媒体引用），已确认教学缺口与待复核项，尚未通过完整内容验收。无 CI、无测试框架（尚未配置）。
+OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（http://learnopengl.com）学习仓库，目标平台为 Windows。每个示例是独立可执行程序，按教程章节分组。当前代码进度：`01_getting_started`（7 例 + 03_shaders 文件读取教学目标及 3 个练习目标）、`02_lighting`（6 例）、`03_model_loading`（3 例）、`04_advanced_opengl`（11 例、48 个模式）、`05_advanced_lighting`（10 例、63 个模式）与 `06_pbr`（3 例、23 个模式；4 篇教程含理论篇）；现有配套教程文件共 45 篇。第 04 章按官方中文上游固定提交 `331560886468e28f28326429334fc48470f9c27b` 重修，74 项标题及非标题教学内容对应见 `docs/04_advanced_opengl/coverage.md`；第 05 章使用同一上游提交，68 项标题及非标题内容对应见 `docs/05_advanced_lighting/coverage.md`；第 06 章保留同一固定上游版本的 38 项标题与非标题教学内容，对应见 `docs/06_pbr/coverage.md`；前 01–03 章已按同一底本建立首轮覆盖清单（20 篇、163 个标题、93 次媒体引用），已确认教学缺口与待复核项，尚未通过完整内容验收。无 CI、无测试框架（尚未配置）。
 
 ## 架构与数据流
 
 - **无共享库/公共头文件**：每个示例 = 一个 `main.cpp` + 一个 `CMakeLists.txt`。GLFW/GLAD 初始化、`compile_shader`/`create_shader_program`、纹理 RAII 等 helper 全部复制粘贴在各文件匿名命名空间 `namespace { ... }` 内——这是刻意的教学方式。新增示例时沿用复制模式，不要擅自抽取共享代码到 `src/`（除非用户明确要求）。
 - **渲染主循环**（所有示例一致）：`process_input` → `glClearColor`/`glClear` → `glUseProgram` → 设置 uniform → `glActiveTexture`/`glBindTexture`（纹理示例）→ `glBindVertexArray` → `glDrawArrays` → `glfwSwapBuffers` → `glfwPollEvents`。自 `06_coordinate_systems` 起启用 `GL_DEPTH_TEST`。
-- **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入，无 `.vert`/`.frag` 文件、无 ifstream。
+- **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入。专讲从文件读取的 `03_shaders/files` 教学目标使用 `std::ifstream` 加载独立的 `.vs` 与 `.fs`。
 - **纹理**：stb_image（`#define STB_IMAGE_IMPLEMENTATION` + `<stb_image.h>`），路径由编译期宏 `OPENGL_LAB_ASSET_ROOT`（指向 `assets/`，未定义时回退 `"."`）经 `std::filesystem` 拼接，`stbi_image_free` 由 `stbi_image_deleter` + `std::unique_ptr` RAII 管理。
 - **矩阵**：GLM 列主序，`glm::value_ptr` + `glUniformMatrix4fv(..., GL_FALSE, ...)`；`glm::lookAt/perspective/rotate/scale/radians`。
 - **数据流**：CPU 顶点数据 → VBO/VAO(EBO) → vertex shader → fragment shader → 帧缓冲 → 窗口。
@@ -113,7 +113,7 @@ cmake --build --preset mingw-gcc-debug
 - **结构**：H1 中文标题 → 元数据表（原文/作者/来源，示例篇加"本仓库示例"行）→ 正文 → `## 本仓库示例`（示例路径 + 构建/运行命令，仅示例篇）→ `## 本章整体回顾` → 底部"下一节"链接（链式串联；末篇指向下一章节，章节未写时用纯文本指引而非断链）。
 - **正文结构**：上述外层结构中的“正文”必须容纳上游的完整小节树；本仓库的全景说明、常见误解和进阶块就近补入，不得用统一模板覆盖或取代上游原有讲解。
 - **格式**：纯 GitHub Markdown，禁止 mkdocs 语法。转换规则：`!!! X` → `> **X：**`；`<fun>x</fun>`/`<var>x</var>` → `` `x` ``；`<def>术语</def>` → `**术语**`；LaTeX `$...$` 保留（GitHub 原生渲染）。
-- **代码**：实际示例的代码片段必须**逐字取自** `apps/` 下对应 `main.cpp`（C++23 风格：snake_case、nullptr、花括号初始化、`F`/`U` 后缀）；同一篇涉及多个案例时，逐段标明各自源码和目标/模式——第二章起与第一章 `06_textures` 按"原样逐字"（含缩进与注释）执行；第一章其余示例篇允许"内容一致（含注释）、展示层缩进/换行可重排"的引用（历史排版约定）。独立概念片段或伪代码须明确标注，不受“源码摘录”冒称；其中可执行的通用代码需现代化（nullptr、返回值检查等）。源码摘录约束不允许通过删掉尚无对应实现的小节来满足。
+- **代码**：C++ 示例及内嵌 GLSL 片段必须**逐字取自** `apps/` 下对应 `main.cpp`（C++23 风格：snake_case、nullptr、花括号初始化、`F`/`U` 后缀）。文件着色器案例的外部 GLSL 片段须逐字取自该目标实际加载的仓库 GLSL 文件。同一篇涉及多个案例时，逐段标明各自源码和目标/模式——第二章起与第一章 `06_textures` 按"原样逐字"（含缩进与注释）执行；第一章其余示例篇允许"内容一致（含注释）、展示层缩进/换行可重排"的引用（历史排版约定）。独立概念片段或伪代码须明确标注，不受“源码摘录”冒称；其中可执行的通用代码需现代化（nullptr、返回值检查等）。源码摘录约束不允许通过删掉尚无对应实现的小节来满足。
 - **修正与完善**：以 LearnOpenGL-CN 为底本时修正术语与病句；每篇融入"局部→整体"讲解——一句话核心（关键概念先给加粗核心句）、职责边界（OpenGL 规范 / GLFW / 显卡驱动 / 应用各自负责什么）、分层解释（规范→驱动→运行时加载；状态设置 vs 状态使用）、mermaid/ASCII 全景链路图、`> **常见误解：**` 块。
 - **准确性核校**：技术描述以 [learnopengl.com](https://learnopengl.com) 英文原文为基准逐篇核校，修正译文中的术语错误、病句与松散表述；英文原文自身不精确处（如 "main context"）按 GLFW/OpenGL 规范术语纠正（→"当前上下文"）并保留简短说明。
 - **进阶扩展**：对可自然延伸的概念补充 `> **进阶（主题）：**` 块（如多线程渲染、纹理单元、深度精度、透视除法、uniform 位置缓存），每篇 1–3 处、每处 100–200 字，先给加粗结论再展开；事实须经 GLFW/OpenGL 规范核对，不虚构 API；不喧宾夺主、不改变既有结构与链接。

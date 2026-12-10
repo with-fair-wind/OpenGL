@@ -9,8 +9,10 @@
  */
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <string_view>
 
 #include <glad/glad.h>
 
@@ -44,6 +46,17 @@ out vec4 frag_color;
 void main()
 {
     frag_color = vec4(vertex_color, 1.0);
+}
+)glsl"};
+
+constexpr const char* uniform_fragment_source{R"glsl(
+#version 330 core
+out vec4 frag_color;
+uniform vec4 triangle_color;
+
+void main()
+{
+    frag_color = triangle_color;
 }
 )glsl"};
 
@@ -102,13 +115,13 @@ GLuint compile_shader(GLenum shader_type, const char* source) {
  *
  * @return 链接成功返回 Program handle；失败返回 0。
  */
-GLuint create_shader_program() {
+GLuint create_shader_program(const char* fragment_source) {
     const GLuint vertex_shader{compile_shader(GL_VERTEX_SHADER, vertex_shader_source)};
     if (vertex_shader == 0U) {
         return 0U;
     }
 
-    const GLuint fragment_shader{compile_shader(GL_FRAGMENT_SHADER, fragment_shader_source)};
+    const GLuint fragment_shader{compile_shader(GL_FRAGMENT_SHADER, fragment_source)};
     if (fragment_shader == 0U) {
         glDeleteShader(vertex_shader);
         return 0U;
@@ -143,7 +156,12 @@ GLuint create_shader_program() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；初始化、编译或链接失败返回 EXIT_FAILURE。
  */
-int main() {
+int main(int argc, char** argv) {
+    const bool animate_color{argc == 2 && std::string_view{argv[1]} == "--uniform"};
+    if (argc != 1 && !animate_color) {
+        std::cerr << "Usage: " << argv[0] << " [--uniform]\n";
+        return EXIT_FAILURE;
+    }
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -177,11 +195,25 @@ int main() {
 
     glViewport(0, 0, window_width, window_height);
 
-    const GLuint shader_program{create_shader_program()};
+    const GLuint shader_program{
+        create_shader_program(animate_color ? uniform_fragment_source : fragment_shader_source)};
     if (shader_program == 0U) {
         glfwDestroyWindow(window);
         glfwTerminate();
         return EXIT_FAILURE;
+    }
+
+    GLint color_location{-1};
+    if (animate_color) {
+        // OpenGL: 位置属于已链接的程序，可以在首次激活前查询。
+        color_location = glGetUniformLocation(shader_program, "triangle_color");
+        if (color_location == -1) {
+            std::cerr << "Missing active uniform: triangle_color\n";
+            glDeleteProgram(shader_program);
+            glfwDestroyWindow(window);
+            glfwTerminate();
+            return EXIT_FAILURE;
+        }
     }
 
     constexpr std::array<float, 18> vertices{
@@ -227,6 +259,12 @@ int main() {
         glClear(GL_COLOR_BUFFER_BIT);
 
         glUseProgram(shader_program);
+        if (animate_color) {
+            // GLFW: 时间单位为秒，正弦值映射到绿色分量的 [0, 1] 区间。
+            const float green{static_cast<float>(0.5 * std::sin(glfwGetTime()) + 0.5)};
+            // OpenGL: 更新当前程序的 vec4，本次绘制的所有片段共用此颜色。
+            glUniform4f(color_location, 0.0F, green, 0.0F, 1.0F);
+        }
         glBindVertexArray(vertex_array_object);
         glDrawArrays(GL_TRIANGLES, 0, 3);
 

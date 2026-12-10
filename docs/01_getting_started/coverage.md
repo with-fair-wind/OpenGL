@@ -139,35 +139,45 @@
 
 ## 05 · 着色器
 
-上游：[docs/01 Getting started/05 Shaders.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/05%20Shaders.md)；本地：[05_shaders.md](05_shaders.md)；源码目标：`01_getting_started__03_shaders`。
+上游：[docs/01 Getting started/05 Shaders.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/05%20Shaders.md)；本地：[05_shaders.md](05_shaders.md)；源码目标：`01_getting_started__03_shaders`、`01_getting_started__03_shaders_files`。
 
-| 上游小节（保留原层级） | 本地小节 | 状态与说明 |
+本篇以章首所列固定提交的中文文件逐段复核，Git blob 为 `9ac51425fa0301c6c13db34d690826f6133b1966`。沿用底本的叙述顺序、案例过程、提示和练习。下表记录仍有实质差异的段落、案例和原因。技术事实以英文教程和本仓库采用的规范版本核校。[英文 Shaders](https://learnopengl.com/Getting-started/Shaders) · [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) · [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [GLFW 3.4 上下文指南](https://www.glfw.org/docs/3.4/context_guide.html#context_current)
+
+| 上游小节 | 本地小节 | 保留的实质差异及原因 |
 |---|---|---|
-| H1 · 着色器 | 着色器 | 待复核 |
-| H1 · GLSL | GLSL | 待复核 |
-| H2 · 数据类型 | 数据类型 | 待复核 |
-| H3 · 向量 | 向量 | 待复核 |
-| H2 · 输入与输出 | 输入与输出 | 待复核 |
-| H2 · Uniform | Uniform | **缺口**：动态颜色 uniform 主案例只有概念说明与视频，无对应运行目标；exercise2 的水平位移 uniform 不能替代该正文案例。 |
-| H2 · 更多属性！ | 更多属性！ | 待复核 |
-| H1 · 我们自己的着色器类 | 我们自己的着色器类（仓库做法：匿名命名空间辅助函数） | **缺口**：自由函数适配解释了编译与链接，但删去了文件读取、字符串流、异常/失败处理及完整封装的分步过程。 |
-| H2 · 从文件读取 | 无独立对应小节 | **缺口**：独立小节与教学过程缺失；内嵌 GLSL 是工程约定，不能据此删除文件读取的教学内容。 |
-| H1 · 练习 | 练习 | 待复核 |
+| H1 · 着色器 | [着色器](05_shaders.md#着色器) | 底本用“唯一的沟通”概括全部着色器。正文限定在本例的阶段接口，说明颜色通过匹配的输入和输出传递。上一课链接换成本地教程。 |
+| H1 · GLSL | [GLSL](05_shaders.md#glsl) | 将“开头总是要声明版本”限定为本例显式使用 `#version 330 core`，并依 GLSL §3.3 说明省略时按 1.10 处理。将“16 个包含四分量的属性”表述为至少 16 个通用属性位置，每个位置最多四个分量，说明矩阵可能占多个位置。查询改用 `GLint` 并注明当前上下文和 GLAD 前置条件。 |
+| H2 · 数据类型 | [数据类型](05_shaders.md#数据类型) | 底本把 `double` 连同 `float` 等列为基础类型。本篇按 GLSL §3.6 把 `double` 和 `dvec*` 作为 3.30 核心语言的保留字说明，并给出可用扩展。 |
+| H3 · 向量 | [向量](05_shaders.md#向量) | 原表的 `dvecn` 移至版本说明。重组可读出的分量数随选择变化，纠正“与原向量一样长”的表述。重组示例给 `some_vec` 显式赋初值，避免从未初始化的变量读取；两个概念示例及原顺序保留。 |
+| H2 · 输入与输出 | [输入与输出](05_shaders.md#输入与输出) | 底本把 `layout` 说成必需，正文保留省略后查询位置的提示并明确成功链接的前提。将“需要 vec4”和“渲染为黑或白”分别限定为本例的 RGBA 输出、未写值时结果未定义；按 GLSL 3.30 补上匹配的插值限定。暗红案例用顶点变体配实际 `triangle.fs`，颜色接口由 `vec4` 改成仓库的 `vec3` RGB，片段阶段补 alpha。原图在原案例后保留。 |
+| H2 · Uniform | [Uniform](05_shaders.md#uniform) | 开篇沿用用途、与顶点属性的区别、值的保留以及声明与使用的叙述。按程序对象限定“全局”，要求参与阶段的同名声明匹配，说明成功重链接重置，以及无显式初值时成功链接置零。未使用的变量可能不活动，查询返回 `-1`。将 `ourColor` 等标识替为 `triangle_color`、`green`，将位置查询移到初始化，区分查询指定程序与写入当前程序；保留单次写值、后缀表、完整循环和转入顶点颜色的过程。 |
+| H2 · 更多属性！ | [更多属性！](05_shaders.md#更多属性) | 以仓库的 `vertices`、`a_color`、`vertex_color` 和实际 VAO 配置替换代码；保留交错图、步长和偏移推导。明示 VBO 内偏移以及归一化参数对当前浮点数据无影响。配色左右角与底本相反，图注说明差异。将“片段着色器插值所有输入”修正为光栅化阶段按限定方式提供输入；保留 70% 颜色例子并明示相同 `w` 的条件。 |
+| H1 · 我们自己的着色器类 | [我们自己的着色器类](05_shaders.md#我们自己的着色器类) | 底本定义于共享头文件中的 `Shader` 对应文件版 `main.cpp` 内的 `shader_program`。用概念声明保留接口和头文件保护示范，明确保护宏防止同一翻译单元重复定义。程序句柄采用私有独占所有权，由析构函数在有效的当前上下文内发起删除。 |
+| H2 · 从文件读取 | [从文件读取](05_shaders.md#从文件读取) | 底本用 `rdbuf()` 和文件流异常掩码，本例用 `getline` 和流状态区分正常 EOF 与读取失败。用实际阶段编译函数、程序构造函数和日志调用替换源码，补明失败即退出构造及阶段对象的延迟删除。仓库实际 `set_float` 接受已激活程序上的更新，bool/int 以概念对照保留。程序和亮度固定，所以首次绘制前激活并设值。默认文件名换为 `triangle.vs` 和 `triangle.fs`。自选文件须配合 VAO 的位置/颜色属性、阶段接口、颜色输出和活动 `float brightness`。 |
+| H1 · 练习 | [练习](05_shaders.md#练习) | 沿用三个题目和解答链接。补充本地目标运行命令，便于对照仓库结果。已有有限帧像素验证，手动窗口交互待复核。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 动态 uniform 颜色 | Uniform；`01_getting_started__03_shaders`。待补齐实际案例与分步说明。 | 待补齐或复核 |
-| Shader 封装与文件读取 | 我们自己的着色器类（仓库做法：匿名命名空间辅助函数）；`01_getting_started__03_shaders`。待补齐，不能以匿名命名空间的组织差异抵消文件读取教学。 | 待补齐或复核 |
-| 颜色插值与三项练习 | 更多属性！；`01_getting_started__03_shaders`。03_shaders 及 exercise1–3；本轮仅构建，交互与视觉待复核。 | 待补齐或复核 |
+| 动态 uniform 颜色 | Uniform；`01_getting_started__03_shaders --uniform`。 | 已实测，两个片段采样点同时变亮、变暗。 |
+| Shader 封装与文件读取 | 从文件读取；`01_getting_started__03_shaders_files`。 | 已复测默认和自选文件。缺失、非活动或非 float 的 `brightness` 以及文件读取、编译、链接失败均有诊断和失败退出码。 |
+| 颜色插值与三项练习 | 更多属性！、练习；默认 `03_shaders` 及 exercise1–3。 | 默认渐变与三个练习已作有限帧像素验证；手动窗口交互待复核。 |
 
-媒体：4 次上游引用；公式：0 项；提示/译注：4 项；资源与练习链接：3 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
+媒体：4 次上游引用；公式：0 项；提示/译注：4 项；参考源码和解答共 7 个不同链接（4 个源码页面、3 项练习解答）。这些数量是盘点索引，不是验收结论。媒体去向见下表，源码和解答分别保留在对应正文和练习中。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 输入与输出 | [shaders.png](../img/01/05/shaders.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| Uniform | [shaders.mp4](../img/01/05/shaders.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 更多属性！ | [vertex_attribute_pointer_interleaved.png](../img/01/05/vertex_attribute_pointer_interleaved.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 更多属性！ | [shaders3.png](../img/01/05/shaders3.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 输入与输出 | [shaders.png](../img/01/05/shaders.png) | 已按原教学顺序引用 |
+| Uniform | [shaders.mp4](../img/01/05/shaders.mp4) | 已按原教学顺序引用 |
+| 更多属性！ | [vertex_attribute_pointer_interleaved.png](../img/01/05/vertex_attribute_pointer_interleaved.png) | 已按原教学顺序引用 |
+| 更多属性！ | [shaders3.png](../img/01/05/shaders3.png) | 已按原教学顺序引用 |
+
+仓库补充包括按 GFM 整理的单 H1 层级与提示、运行命令、职责和进阶说明、全景图与整体回顾。`perspective_ruler.png` 对比物理中点与屏幕中点，`perspective_interpolation.png` 模拟条纹地面，`uniform_green.png` 取自示例的两帧实际颜色缓冲。原视频使用本地 GFM 链接。
+
+第 1 批验证使用 MinGW GCC Debug。全项目构建通过，临时隐藏窗口分别运行默认、`--uniform`、文件版各三帧。在三角形内两点读回 RGB，默认版与文件版对应点一致；动态模式两点同色并随时间由中等绿色到亮绿、再到黑色。缺少文件、片段语法错误、跨阶段同名活动 uniform 类型不匹配均输出对应诊断并以失败状态退出。本批保留全章待验收状态。
+
+本轮核对范围：用于对照的本地中文底本与官方固定提交一致，正文保留 10 个标题的顺序与层级、4 处提示、4 项原始媒体及 7 个不同的参考源码和解答链接。16 段实际代码逐段核对源文件，教学变体及概念代码单独标明。按文件着色器案例的源码摘录规则，片段代码取自目标实际加载的 `triangle.fs`。
+
+本轮重新执行 `cmake --build --preset mingw-gcc-debug -j 3`。临时隐藏窗口分别验证默认渐变、默认文件、自选文件、暗红色变体、动态 uniform 和三个练习各三帧。默认文件与内嵌渐变的采样值一致，自选片段交换红蓝通道的结果符合预期。生产目标和临时验证目标均确认缺失或非活动的 `brightness`、`int`/`vec3` 类型不符、文件缺失、GLSL 语法错误和阶段链接冲突会输出相应诊断并以失败状态退出。类型不符在写 uniform 前返回，未再触发 `GL_INVALID_OPERATION`。手动窗口交互沿用之前的验证边界。
 
 ## 06 · 纹理
 
@@ -443,7 +453,7 @@
 
 ### 05 · 着色器
 
-提示与译注（待逐条核对）：
+四处提示分别位于以下正文位置：
 
 - 输入与输出：Important。
 - Uniform：Attention。
@@ -456,8 +466,11 @@
 - 使用uniform定义一个水平偏移量，在顶点着色器中使用这个偏移量把三角形移动到屏幕右侧：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/shaders-exercise2)
 - 使用`out`关键字把顶点位置输出到片段着色器，并将片段的颜色设置为与顶点位置相等（来看看连顶点位置值都在三角形中被插值的结果）。做完这些后，尝试回答下面的问题：为什么在三角形的左下角是黑的?：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/shaders-exercise3)
 
-参考资源与解答链接（待逐项核对）：
+参考资源与解答链接：
 
+- Uniform：[动态颜色参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/3.1.shaders_uniform/shaders_uniform.cpp)。
+- 更多属性！：[顶点颜色插值参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/3.2.shaders_interpolation/shaders_interpolation.cpp)。
+- 从文件读取：[着色器类](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/shader_s.h)、[调用示例](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/3.3.shaders_class/shaders_class.cpp)。
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/shaders-exercise1)。
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/shaders-exercise2)。
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/shaders-exercise3)。

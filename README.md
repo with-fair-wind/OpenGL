@@ -14,14 +14,14 @@
 
 | 章节 | 中文教程 | 可执行示例 |
 | --- | --- | --- |
-| 01 入门 | [10 篇教程](docs/01_getting_started/README.md) | 7 个主示例 + 3 个着色器练习 |
+| 01 入门 | [10 篇教程](docs/01_getting_started/README.md) | 7 个主示例 + 1 个文件着色器教学目标 + 3 个练习 |
 | 02 光照 | [7 篇教程](docs/02_lighting/README.md) | 6 个主示例 |
 | 03 模型加载 | [3 篇教程](docs/03_model_loading/README.md) | 3 个主示例 |
 | 04 高级 OpenGL | [11 篇教程与覆盖清单](docs/04_advanced_opengl/README.md) | 11 个主示例，48 个模式 |
 | 05 高级光照 | [10 篇教程与覆盖清单](docs/05_advanced_lighting/README.md) | 10 个主示例，63 个模式 |
 | 06 PBR | [4 篇教程与覆盖清单](docs/06_pbr/README.md) | 3 个主示例，23 个模式；理论篇无独立目标 |
 
-合计 45 篇教程、40 个主示例和 3 个练习目标。教程使用 GitHub Markdown，图片存放在 `docs/img/`；实际示例代码片段对应 `apps/` 源码，概念示例另行标明。PBR 之后接续实践专题，尚未创建对应教程和示例。
+合计 45 篇教程、40 个主示例、1 个文件着色器教学目标和 3 个练习目标。教程使用 GitHub Markdown，图片存放在 `docs/img/`；实际示例代码片段对应 `apps/` 源码，概念示例另行标明。PBR 之后接续实践专题，尚未创建对应教程和示例。
 
 ## 依赖
 
@@ -60,7 +60,7 @@ Conan 当前管理这些库：
 |   |-- 04_advanced_opengl/   # 11 例：深度测试至离屏 MSAA
 |   |-- 05_advanced_lighting/ # 10 例：Blinn-Phong 至 SSAO
 |   `-- 06_pbr/               # 3 例：直接光照、漫反射与镜面 IBL
-|-- assets/                  # 纹理与模型；GLSL 内嵌在示例源码中
+|-- assets/                  # 纹理与模型
 |   |-- textures/
 |   `-- models/
 |-- cmake/                   # 项目级 CMake helper
@@ -79,7 +79,7 @@ Conan 当前管理这些库：
 `-- conanfile.py             # Conan 2 依赖声明
 ```
 
-每个示例独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照；当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
+每个示例独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，从文件编译着色器的教学目标加载独立的 `.vs` 和 `.fs` 文件。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
 
 ## 构建
 
