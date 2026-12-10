@@ -14,10 +14,12 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include <glad/glad.h>
 
 #include <GLFW/glfw3.h>
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -29,6 +31,7 @@ namespace {
 
 constexpr int window_width{800};
 constexpr int window_height{600};
+float framebuffer_aspect{static_cast<float>(window_width) / static_cast<float>(window_height)};
 constexpr const char* window_title{"OpenGL Lab - Coordinate Systems"};
 
 #if !defined(OPENGL_LAB_ASSET_ROOT)
@@ -75,8 +78,11 @@ struct stbi_image_deleter {
 using stbi_image_ptr = std::unique_ptr<stbi_uc, stbi_image_deleter>;
 
 void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    // OpenGL: 投影矩阵控制透视效果，glViewport 控制裁剪空间到窗口像素的映射。
+    // OpenGL: glViewport 使用帧缓冲尺寸定义从 NDC 到窗口坐标的映射。
     glViewport(0, 0, width, height);
+    if (width > 0 && height > 0) {
+        framebuffer_aspect = static_cast<float>(width) / static_cast<float>(height);
+    }
 }
 
 void process_input(GLFWwindow* window) {
@@ -199,7 +205,17 @@ GLuint create_texture() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；资源创建失败返回 EXIT_FAILURE。
  */
-int main() {
+int main(int argc, char** argv) {
+    const std::string_view mode{argc == 2 ? argv[1] : ""};
+    if (argc != 1 && mode != "--plane" && mode != "--cube-no-depth" && mode != "--cube-depth") {
+        std::cerr << "Usage: " << argv[0] << " [--plane|--cube-no-depth|--cube-depth]\n";
+        return EXIT_FAILURE;
+    }
+
+    const bool show_plane{mode == "--plane"};
+    const bool show_single_cube{mode == "--cube-no-depth" || mode == "--cube-depth"};
+    const bool use_depth{!show_plane && mode != "--cube-no-depth"};
+
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -231,10 +247,16 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    glViewport(0, 0, window_width, window_height);
+    int framebuffer_width{};
+    int framebuffer_height{};
+    // GLFW: 投影宽高比和视口都使用物理像素尺寸。
+    glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+    framebuffer_size_callback(window, framebuffer_width, framebuffer_height);
 
     // OpenGL: 深度测试会用深度缓冲记录离相机最近的片段，避免后面的面覆盖前面的面。
-    glEnable(GL_DEPTH_TEST);
+    if (use_depth) {
+        glEnable(GL_DEPTH_TEST);
+    }
 
     const GLuint shader_program{create_shader_program()};
     if (shader_program == 0U) {
@@ -250,6 +272,12 @@ int main() {
         glfwTerminate();
         return EXIT_FAILURE;
     }
+
+    constexpr std::array<float, 20> plane_vertices{
+        -0.5F, -0.5F, 0.0F, 0.0F, 0.0F, 0.5F,  -0.5F, 0.0F, 1.0F, 0.0F,
+        0.5F,  0.5F,  0.0F, 1.0F, 1.0F, -0.5F, 0.5F,  0.0F, 0.0F, 1.0F,
+    };
+    constexpr std::array<unsigned int, 6> plane_indices{0U, 1U, 2U, 2U, 3U, 0U};
 
     constexpr std::array<float, 180> vertices{
         -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
@@ -310,17 +338,24 @@ int main() {
 
     GLuint vertex_array_object{0};
     GLuint vertex_buffer_object{0};
+    GLuint element_buffer_object{0};
 
     glGenVertexArrays(1, &vertex_array_object);
     glGenBuffers(1, &vertex_buffer_object);
 
     glBindVertexArray(vertex_array_object);
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
-        vertices.data(),
-        GL_STATIC_DRAW);
+    if (show_plane) {
+        glBufferData(GL_ARRAY_BUFFER, sizeof(plane_vertices), plane_vertices.data(),
+                     GL_STATIC_DRAW);
+        // OpenGL: 平面的索引缓冲绑定保存在当前 VAO 中。
+        glGenBuffers(1, &element_buffer_object);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, element_buffer_object);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(plane_indices), plane_indices.data(),
+                     GL_STATIC_DRAW);
+    } else {
+        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices.data(), GL_STATIC_DRAW);
+    }
 
     constexpr GLsizei vertex_stride{5 * static_cast<GLsizei>(sizeof(float))};
     constexpr auto texture_coord_offset{3 * sizeof(float)};
@@ -349,6 +384,7 @@ int main() {
     if (texture_uniform == -1 || model_uniform == -1 || view_uniform == -1 ||
         projection_uniform == -1) {
         std::cerr << "Failed to find required shader uniforms\n";
+        glDeleteBuffers(1, &element_buffer_object);
         glDeleteBuffers(1, &vertex_buffer_object);
         glDeleteVertexArrays(1, &vertex_array_object);
         glDeleteTextures(1, &texture);
@@ -364,44 +400,54 @@ int main() {
         process_input(window);
 
         glClearColor(0.06F, 0.08F, 0.12F, 1.0F);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glClear(use_depth ? GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT);
 
-        const glm::mat4 view{glm::lookAt(
-            glm::vec3{0.0F, 0.0F, 3.0F},
-            glm::vec3{0.0F, 0.0F, 0.0F},
-            glm::vec3{0.0F, 1.0F, 0.0F})};
-        const glm::mat4 projection{glm::perspective(
-            glm::radians(45.0F),
-            static_cast<float>(window_width) / static_cast<float>(window_height),
-            0.1F,
-            100.0F)};
+        const glm::mat4 view{glm::translate(glm::mat4{1.0F}, glm::vec3{0.0F, 0.0F, -3.0F})};
+        const glm::mat4 projection{
+            glm::perspective(glm::radians(45.0F), framebuffer_aspect, 0.1F, 100.0F)};
 
+        glUseProgram(shader_program);
         glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
-        glUseProgram(shader_program);
         glBindVertexArray(vertex_array_object);
 
-        for (std::size_t index{0}; index < cube_positions.size(); ++index) {
-            glm::mat4 model{1.0F};
-            model = glm::translate(model, cube_positions[index]);
-            const float angle{20.0F * static_cast<float>(index)};
-            model = glm::rotate(
-                model,
-                glm::radians(angle) + static_cast<float>(glfwGetTime()) * 0.25F,
-                glm::vec3{1.0F, 0.3F, 0.5F});
-
-            // OpenGL: 每个立方体只改变 model uniform，VAO/VBO 和纹理都可以复用。
+        if (show_plane) {
+            const glm::mat4 model{
+                glm::rotate(glm::mat4{1.0F}, glm::radians(-55.0F), glm::vec3{1.0F, 0.0F, 0.0F})};
             glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+            // OpenGL: 从平面 VAO 的 EBO 读取六个索引。
+            glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(plane_indices.size()),
+                           GL_UNSIGNED_INT, nullptr);
+        } else if (show_single_cube) {
+            // GLFW/GLM: 秒数乘以角速度得到绕斜轴旋转的弧度数。
+            const float angle{static_cast<float>(glfwGetTime()) * glm::radians(50.0F)};
+            const glm::mat4 model{glm::rotate(glm::mat4{1.0F}, angle, glm::vec3{0.5F, 1.0F, 0.0F})};
+            glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+            // OpenGL: 每个面由两个三角形组成，共读取 36 个顶点。
             glDrawArrays(GL_TRIANGLES, 0, 36);
+        } else {
+            for (std::size_t index{0}; index < cube_positions.size(); ++index) {
+                glm::mat4 model{1.0F};
+                model = glm::translate(model, cube_positions[index]);
+                const float angle{20.0F * static_cast<float>(index)};
+                model = glm::rotate(model,
+                                    glm::radians(angle) + static_cast<float>(glfwGetTime()) * 0.25F,
+                                    glm::vec3{1.0F, 0.3F, 0.5F});
+
+                // OpenGL: 每个立方体只改变 model uniform，VAO/VBO 和纹理都可以复用。
+                glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+                glDrawArrays(GL_TRIANGLES, 0, 36);
+            }
         }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
+    glDeleteBuffers(1, &element_buffer_object);
     glDeleteBuffers(1, &vertex_buffer_object);
     glDeleteVertexArrays(1, &vertex_array_object);
     glDeleteTextures(1, &texture);

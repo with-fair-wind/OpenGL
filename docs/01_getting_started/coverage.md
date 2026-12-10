@@ -219,133 +219,146 @@
 
 ## 07 · 变换
 
-上游：[docs/01 Getting started/07 Transformations.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/07%20Transformations.md)；本地：[07_transformations.md](07_transformations.md)；源码目标：`01_getting_started__05_transformations`。
+上游：[docs/01 Getting started/07 Transformations.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/07%20Transformations.md)；本地：[07_transformations.md](07_transformations.md)；底本 Git blob：`8c5ef36bd0fb7cd3b9ebb5a70bcd37c1a93f03de`；源码目标：`01_getting_started__05_transformations`。
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 变换 | 变换 | 待复核 |
-| H1 · 向量 | 向量 | 待复核 |
-| H2 · 向量与标量运算 | 向量与标量运算 | 待复核 |
-| H2 · 向量取反 | 向量取反 | 待复核 |
-| H2 · 向量加减 | 向量加减 | 待复核 |
-| H2 · 长度 | 长度 | 待复核 |
-| H2 · 向量相乘 | 向量相乘 | 待复核 |
-| H3 · 点乘 | 点乘 | 待复核 |
-| H3 · 叉乘 | 叉乘 | 待复核 |
-| H1 · 矩阵 | 矩阵 | 待复核 |
-| H2 · 矩阵的加减 | 矩阵的加减 | 待复核 |
-| H2 · 矩阵的数乘 | 矩阵的数乘 | 待复核 |
-| H2 · 矩阵相乘 | 矩阵相乘 | 待复核 |
-| H1 · 矩阵与向量相乘 | 矩阵与向量相乘 | 待复核 |
-| H2 · 单位矩阵 | 单位矩阵 | 待复核 |
-| H2 · 缩放 | 缩放 | 待复核 |
-| H2 · 位移 | 位移 | 待复核 |
-| H2 · 旋转 | 旋转 | 待复核 |
-| H2 · 矩阵的组合 | 矩阵的组合 | 待复核 |
-| H1 · 实践 | 实践 | 待复核 |
-| H2 · GLM | 实践 | **缺口**：GLM 内容存在于“实践”，独立小节缺失；上游固定旋转/缩放与动画组合需逐案例重新对应，而非只引用最终动画程序。 |
-| H2 · 拓展阅读 | 拓展阅读 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 变换 | 变换 | 沿用静态物体引入矩阵变换的次序。 |
+| H1 · 向量 | 向量 | 方向、大小与位置向量，原图保留。 |
+| H2 · 向量与标量运算 | 向量与标量运算 | 区分线性代数的数乘与 GLM 逐分量运算，保留广播译注。 |
+| H2 · 向量取反 | 向量取反 | 逐分量取反和负数数乘。 |
+| H2 · 向量加减 | 向量加减 | 保留逐元素运算和两张图，补回减法的完整计算。 |
+| H2 · 长度 | 长度 | 补回 $(4,2)$ 的勾股计算和约等号，归一化要求非零向量。 |
+| H2 · 向量相乘 | 向量相乘 | 点乘、叉乘分别展开。 |
+| H3 · 点乘 | 点乘 | 恢复非单位向量的夹角公式，注明非零条件和数值误差。 |
+| H3 · 叉乘 | 叉乘 | 保留三维公式和图，明确平行或零输入时结果为零。 |
+| H1 · 矩阵 | 矩阵 | 保留 $2\times3$ 示例和行列坐标。 |
+| H2 · 矩阵的加减 | 矩阵的加减 | 恢复矩阵减标量和同维矩阵减法；前者按库的逐元素约定。 |
+| H2 · 矩阵的数乘 | 矩阵的数乘 | 恢复逐元素乘 2 的中间步骤。 |
+| H2 · 矩阵相乘 | 矩阵相乘 | 恢复 $2\times2$ 的中间步骤和 $3\times3$ 例，区别可乘条件和交换律。 |
+| H1 · 矩阵与向量相乘 | 矩阵与向量相乘 | 保留列向量及 4×4 齐次矩阵用法。 |
+| H2 · 单位矩阵 | 单位矩阵 | 保留矩阵与向量的恒等推导，明确 GLM 单位矩阵构造。 |
+| H2 · 缩放 | 缩放 | 保留缩放矩阵与图片，纠正不均匀缩放可改变方向。 |
+| H2 · 位移 | 位移 | 保留齐次位置与方向的区别和位移矩阵。 |
+| H2 · 旋转 | 旋转 | 保留三轴矩阵、任意单位轴公式与四元数译注链接，区分欧拉角参数化奇异性和矩阵运算。 |
+| H2 · 矩阵的组合 | 矩阵的组合 | 保留位移乘缩放及向量例，明确列向量右侧先作用。 |
+| H1 · 实践 | 实践 | 保留从理论到 GLM 的过渡。 |
+| H2 · GLM | GLM | 依序运行 `--translate-vector`、`--static`、`--rotate-translate`。采用 GLM 1.0.1 显式构造、实际源码与完整上传过程。 |
+| H2 · 拓展阅读 | 拓展阅读 | 保留线性代数课程与中文字幕链接。 |
+| H2 · 练习 | 练习 | 保留交换变换顺序和画第二个缩放矩形两题，以及参考解答。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 向量、矩阵、轴角、矩阵复合、GLM 与动画 | 实践；`01_getting_started__05_transformations`。05_transformations；公式目录已盘点；默认初始化、万向节死锁表述已纠正，固定变换/组合案例待补齐核验。 | 待补齐或复核 |
+| 向量、矩阵与变换推导 | 对应各数学小节。 | 本轮恢复到底本的 30 个显示公式，保留逐步运算与图示。 |
+| 平移一个齐次点 | GLM；`01_getting_started__05_transformations --translate-vector`。 | 实际控制台输出 `(2, 1, 0)`。 |
+| 固定旋转、缩放及上传 | GLM；`01_getting_started__05_transformations --static`。 | 查得 $R_z(90^\circ)S(0.5)$ 的分量，三帧画面相同。 |
+| 旋转后位移与默认组合 | GLM；`--rotate-translate` 与默认入口。 | 验证三帧间角度变化而平移列恒定，默认入口另有 0.75 倍缩放。 |
 
-媒体：11 次上游引用；公式：56 项；提示/译注：9 项；资源与练习链接：4 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
+媒体：11 次上游引用。30 个显示公式在正文对应位置保留，另有行内公式。提示、译注和参考链接见各小节及文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 向量 | [vectors.png](../img/01/07/vectors.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 向量加减 | [vectors_addition.png](../img/01/07/vectors_addition.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 向量加减 | [vectors_subtraction.png](../img/01/07/vectors_subtraction.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 长度 | [vectors_triangle.png](../img/01/07/vectors_triangle.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 叉乘 | [vectors_crossproduct.png](../img/01/07/vectors_crossproduct.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 矩阵相乘 | [matrix_multiplication.png](../img/01/07/matrix_multiplication.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 缩放 | [vectors_scale.png](../img/01/07/vectors_scale.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 旋转 | [vectors_angle.png](../img/01/07/vectors_angle.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| GLM | [glm.png](../img/01/07/glm.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| GLM | [transformations.png](../img/01/07/transformations.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| GLM | [transformations.mp4](../img/01/07/transformations.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 向量 | [vectors.png](../img/01/07/vectors.png) | 已核对本地引用与顺序 |
+| 向量加减 | [vectors_addition.png](../img/01/07/vectors_addition.png) | 已核对本地引用与顺序 |
+| 向量加减 | [vectors_subtraction.png](../img/01/07/vectors_subtraction.png) | 已核对本地引用与顺序 |
+| 长度 | [vectors_triangle.png](../img/01/07/vectors_triangle.png) | 已核对本地引用与顺序 |
+| 叉乘 | [vectors_crossproduct.png](../img/01/07/vectors_crossproduct.png) | 已核对本地引用与顺序 |
+| 矩阵相乘 | [matrix_multiplication.png](../img/01/07/matrix_multiplication.png) | 已核对本地引用与顺序 |
+| 缩放 | [vectors_scale.png](../img/01/07/vectors_scale.png) | 已核对本地引用与顺序 |
+| 旋转 | [vectors_angle.png](../img/01/07/vectors_angle.png) | 已核对本地引用与顺序 |
+| GLM | [glm.png](../img/01/07/glm.png) | 已核对本地引用与顺序 |
+| GLM | [transformations.png](../img/01/07/transformations.png) | 已核对本地引用与顺序 |
+| GLM | [transformations.mp4](../img/01/07/transformations.mp4) | 已核对本地引用与顺序 |
 
 ## 08 · 坐标系统
 
-上游：[docs/01 Getting started/08 Coordinate Systems.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/08%20Coordinate%20Systems.md)；本地：[08_coordinate_systems.md](08_coordinate_systems.md)；源码目标：`01_getting_started__06_coordinate_systems`。
+上游：[docs/01 Getting started/08 Coordinate Systems.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/08%20Coordinate%20Systems.md)；本地：[08_coordinate_systems.md](08_coordinate_systems.md)；底本 Git blob：`6f86c8284ab61d1059ed14a2e857c0d08cd2b377`；源码目标：`01_getting_started__06_coordinate_systems`。
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 坐标系统 | 坐标系统 | 待复核 |
-| H2 · 概述 | 概述 | 待复核 |
-| H2 · 局部空间 | 局部空间 | 待复核 |
-| H2 · 世界空间 | 世界空间 | 待复核 |
-| H2 · 观察空间 | 观察空间 | 待复核 |
-| H2 · 裁剪空间 | 裁剪空间 | 待复核 |
-| H3 · 正射投影 | 正射投影 | 待复核 |
-| H3 · 透视投影 | 透视投影 | 待复核 |
-| H2 · 把它们都组合到一起 | 把它们都组合到一起 | 待复核 |
-| H1 · 进入3D | 进入 3D | 待复核 |
-| H2 · 更加 3D | 进入 3D | **缺口**：本地合并进“进入 3D”，从倾斜平面到单立方体再到多立方体的教学层级与案例过程未按底本完整保留。 |
-| H3 · Z缓冲 | 深度测试：让遮挡正确 | 待复核 |
-| H3 · 更多的立方体！ | 渲染 10 个立方体 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 坐标系统 | 坐标系统 | 明确顶点着色器输出齐次裁剪坐标。 |
+| H2 · 概述 | 概述 | 按局部、世界、观察、裁剪和窗口展开，区分透视除法与视口变换。 |
+| H2 · 局部空间 | 局部空间 | 保留模型原点示例。 |
+| H2 · 世界空间 | 世界空间 | 保留模型矩阵将各物体放到不同位置的说明。 |
+| H2 · 观察空间 | 观察空间 | 保留场景随摄像机逆变换移动的说明。 |
+| H2 · 裁剪空间 | 裁剪空间 | 保留正射点越界、部分图元裁剪和透视除法。依据 OpenGL 3.3 Core §2.13、§2.19 确认裁剪、透视除法、视口变换的顺序，源码回调注释同步以 NDC 为视口变换起点。 |
+| H3 · 正射投影 | 正射投影 | 保留视景体示意和投影参数。 |
+| H3 · 透视投影 | 透视投影 | 保留三张图和近平面提示，以及实际投影矩阵摘录。 |
+| H2 · 把它们都组合到一起 | 把它们都组合到一起 | 保留 $PVM$ 公式、视口说明；宽高比随帧缓冲而变。 |
+| H1 · 进入3D | 进入 3D | `--plane` 使用 EBO 绕 X 轴倾斜，保留右手说明、M/V/P 逐步构造和原结果图。 |
+| H2 · 更加 3D | 更加 3D | 恢复单立方体三段式教学层级。`--cube-no-depth` 提交 36 条记录，演示未比较深度的覆盖。 |
+| H3 · Z缓冲 | Z 缓冲 | `--cube-depth` 设置深度测试并逐帧清除深度缓冲，和上一模式共享旋转及几何。依据 OpenGL 3.3 Core §2.13.1、§4.1.5 区分窗口深度和深度缓冲写入。 |
+| H3 · 更多的立方体！ | 更多的立方体！ | 默认入口按数组中的十个位置分别上传模型矩阵，复用 VAO/VBO。 |
+| H2 · 练习 | 练习 | 保留 FOV/宽高比、观察位移和选择性旋转三题。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 倾斜平面→单立方体→深度测试→十立方体 | 进入 3D；`01_getting_started__06_coordinate_systems`。06_coordinate_systems 直接运行多立方体；中间案例待补齐，原平面结果图已恢复。 | 待补齐或复核 |
+| 旋转平面、观察平移、透视 | 进入 3D；`01_getting_started__06_coordinate_systems --plane`。 | 三帧各绘一次、六个索引，观察平移为 $(0,0,-3)$。 |
+| 有无深度测试的单立方体 | 更加 3D、Z 缓冲；`--cube-no-depth`、`--cube-depth`。 | 每帧各绘一次、36 个顶点，矩阵相同、深度状态及像素不同，目视确认遮挡差异。 |
+| 十立方体 | 更多的立方体；默认入口。 | 三帧各调用绘制十次，深度测试开启。 |
 
-媒体：10 次上游引用；公式：2 项；提示/译注：4 项；资源与练习链接：1 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
+媒体：10 次上游引用，显示公式：2 处。保留 4 处原有提示及步骤中的参考源码和练习链接。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 概述 | [coordinate_systems.png](../img/01/08/coordinate_systems.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 正射投影 | [orthographic_frustum.png](../img/01/08/orthographic_frustum.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 透视投影 | [perspective.png](../img/01/08/perspective.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 透视投影 | [perspective_frustum.png](../img/01/08/perspective_frustum.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 透视投影 | [perspective_orthographic.png](../img/01/08/perspective_orthographic.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 进入3D | [coordinate_systems_right_handed.png](../img/01/08/coordinate_systems_right_handed.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 进入3D | [coordinate_systems_result.png](../img/01/08/coordinate_systems_result.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 更加 3D | [coordinate_system_no_depth.mp4](../img/01/08/coordinate_system_no_depth.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| Z缓冲 | [coordinate_system_depth.mp4](../img/01/08/coordinate_system_depth.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 更多的立方体！ | [coordinate_systems_multiple_objects.png](../img/01/08/coordinate_systems_multiple_objects.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 概述 | [coordinate_systems.png](../img/01/08/coordinate_systems.png) | 已核对本地引用与顺序 |
+| 正射投影 | [orthographic_frustum.png](../img/01/08/orthographic_frustum.png) | 已核对本地引用与顺序 |
+| 透视投影 | [perspective.png](../img/01/08/perspective.png) | 已核对本地引用与顺序 |
+| 透视投影 | [perspective_frustum.png](../img/01/08/perspective_frustum.png) | 已核对本地引用与顺序 |
+| 透视投影 | [perspective_orthographic.png](../img/01/08/perspective_orthographic.png) | 已核对本地引用与顺序 |
+| 进入3D | [coordinate_systems_right_handed.png](../img/01/08/coordinate_systems_right_handed.png) | 已核对本地引用与顺序 |
+| 进入3D | [coordinate_systems_result.png](../img/01/08/coordinate_systems_result.png) | 已核对本地引用与顺序 |
+| 更加 3D | [coordinate_system_no_depth.mp4](../img/01/08/coordinate_system_no_depth.mp4) | 已核对本地引用与顺序 |
+| Z缓冲 | [coordinate_system_depth.mp4](../img/01/08/coordinate_system_depth.mp4) | 已核对本地引用与顺序 |
+| 更多的立方体！ | [coordinate_systems_multiple_objects.png](../img/01/08/coordinate_systems_multiple_objects.png) | 已核对本地引用与顺序 |
+
+本仓库补充见[用一个三角形看懂齐次裁剪](08_coordinate_systems.md#用一个三角形看懂齐次裁剪)和[右裁剪平面示意图](../img/01/08/clip_space_triangle.png)。补充内容包括六平面公式、相同 $x_c$ 的越界对比、单顶点越界后保留四边形的算例，以及跨过 $w_c=0$ 时先裁剪的理由。示意图按文中的四分量坐标绘制。已核对裁剪交点、NDC 结果、图中文字、链接和锚点，并复查 10 次上游媒体引用的顺序和 9 处源码摘录。
 
 ## 09 · 摄像机
 
-上游：[docs/01 Getting started/09 Camera.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/09%20Camera.md)；本地：[09_camera.md](09_camera.md)；源码目标：`01_getting_started__07_camera`。
+上游：[docs/01 Getting started/09 Camera.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/09%20Camera.md)；本地：[09_camera.md](09_camera.md)；底本 Git blob：`916702c01380dd950b141a6a28284c77c6f6bb32`；源码目标：`01_getting_started__07_camera`。
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 摄像机 | 摄像机 | 待复核 |
-| H2 · 摄像机/观察空间 | 摄像机/观察空间 | 待复核 |
-| H3 · 1. 摄像机位置 | 1. 摄像机位置 | 待复核 |
-| H3 · 2. 摄像机方向 | 2. 摄像机方向 | 待复核 |
-| H3 · 3. 右轴 | 3. 右轴 | 待复核 |
-| H3 · 4. 上轴 | 4. 上轴 | 待复核 |
-| H2 · Look At | Look At | **缺口**：环绕摄像机被缩为一段解释与视频链接，缺少与自由移动同等展开的分步案例及实际运行入口。 |
-| H1 · 自由移动 | 自由移动 | 待复核 |
-| H2 · 移动速度 | 移动速度与 delta_time | 待复核 |
-| H1 · 视角移动 | 视角移动 | 待复核 |
-| H2 · 欧拉角 | 欧拉角 | 待复核 |
-| H2 · 鼠标输入 | 鼠标输入 | 待复核 |
-| H2 · 缩放 | 缩放 | 待复核 |
-| H1 · 摄像机类 | 摄像机类的取舍 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 摄像机 | 摄像机 | 用观察矩阵模拟机位，沿用上一例的视角。 |
+| H2 · 摄像机/观察空间 | 摄像机/观察空间 | 保留观察坐标系与三个轴示意。 |
+| H3 · 1. 摄像机位置 | 1. 摄像机位置 | 保留初始 $(0,0,3)$ 和正 Z 朝向说明。 |
+| H3 · 2. 摄像机方向 | 2. 摄像机方向 | 区分底本反向轴 $D$ 与本例 `camera_front`。 |
+| H3 · 3. 右轴 | 3. 右轴 | 保持叉乘操作数的顺序与采用的轴约定一致。 |
+| H3 · 4. 上轴 | 4. 上轴 | 区分世界参考上向量和正交化后的观察上轴。 |
+| H2 · Look At | Look At | 保留基变换乘平移的公式和固定机位说明。新增 `--orbit` 及 XZ 圆周位置、朝原点的代码。 |
+| H1 · 自由移动 | 自由移动 | `--keyboard-fixed` 演示每帧固定步幅和归一化右轴。 |
+| H2 · 移动速度 | 移动速度 | `--keyboard` 演示速度乘相邻读时差。首帧计时从资源加载完成之后开始。 |
+| H1 · 视角移动 | 视角移动 | 由仅键盘进入默认键鼠模式。 |
+| H2 · 欧拉角 | 欧拉角 | 保留俯仰、偏航、滚转示意及方向向量推导。 |
+| H2 · 鼠标输入 | 鼠标输入 | 保留注册、虚拟光标、首次采样、灵敏度与俯仰钳制。 |
+| H2 · 缩放 | 缩放 | 滚轮调整垂直 FOV，投影使用帧缓冲比例；保留完整回调与投影摘录。 |
+| H1 · 摄像机类 | 摄像机类 | 默认入口使用 `07_camera/main.cpp` 内的 `Camera`，展示类定义、窗口用户指针与输入回调、观察矩阵与视野角访问、循环上传。保留底本相机类、调用程序和四元数译注链接。 |
+| H2 · 练习 | 练习 | 保留只能在 XZ 平面移动和手写 LookAt 两题及参考解答。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 环绕、自由移动、时间步、欧拉角与输入 | Look At；`01_getting_started__07_camera`。07_camera；方向轴约定已纠正，环绕模式和完整教学过程待补齐。 | 待补齐或复核 |
-| 相机封装、局限与练习 | 摄像机类的取舍；`01_getting_started__07_camera`。匿名命名空间保存状态的选择存在；仍需逐项检查原文内容，不能把文件内全局状态误称唯一方案。 | 待补齐或复核 |
+| 固定观察轴与环绕 | Look At；`01_getting_started__07_camera --orbit`。 | 三个采样时刻机位在半径 10 的圆上，观察目标为原点，帧图有变化。 |
+| 固定步幅和按帧间隔移动 | 自由移动、移动速度；`--keyboard-fixed`、`--keyboard`。 | 模拟 W，固定模式每帧 0.05；时间间隔 0.7 秒时移动 1.75 单位。 |
+| 欧拉角、鼠标及 FOV | 视角移动；默认启动。 | 回调注入检查首次输入无跳变，后续光标偏移改变观察矩阵，滚轮改变投影。 |
+| 相机封装与练习 | 摄像机类、练习；`01_getting_started__07_camera` 默认入口。 | 按键与回调更新当前窗口关联的 `Camera`，矩阵由该对象生成。保留原教程参考程序和两道练习。 |
 
-媒体：8 次上游引用；公式：8 项；提示/译注：5 项；资源与练习链接：2 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
+媒体：8 次上游引用，保留观察矩阵与三角函数推导及原有提示和资源链接。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 摄像机/观察空间 | [camera_axes.png](../img/01/09/camera_axes.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| Look At | [camera_circle.mp4](../img/01/09/camera_circle.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 移动速度 | [camera_smooth.mp4](../img/01/09/camera_smooth.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 欧拉角 | [camera_pitch_yaw_roll.png](../img/01/09/camera_pitch_yaw_roll.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 欧拉角 | [camera_triangle.png](../img/01/09/camera_triangle.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 欧拉角 | [camera_pitch.png](../img/01/09/camera_pitch.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 欧拉角 | [camera_yaw.png](../img/01/09/camera_yaw.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 缩放 | [camera_mouse.mp4](../img/01/09/camera_mouse.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 摄像机/观察空间 | [camera_axes.png](../img/01/09/camera_axes.png) | 已核对本地引用与顺序 |
+| Look At | [camera_circle.mp4](../img/01/09/camera_circle.mp4) | 已核对本地引用与顺序 |
+| 移动速度 | [camera_smooth.mp4](../img/01/09/camera_smooth.mp4) | 已核对本地引用与顺序 |
+| 欧拉角 | [camera_pitch_yaw_roll.png](../img/01/09/camera_pitch_yaw_roll.png) | 已核对本地引用与顺序 |
+| 欧拉角 | [camera_triangle.png](../img/01/09/camera_triangle.png) | 已核对本地引用与顺序 |
+| 欧拉角 | [camera_pitch.png](../img/01/09/camera_pitch.png) | 已核对本地引用与顺序 |
+| 欧拉角 | [camera_yaw.png](../img/01/09/camera_yaw.png) | 已核对本地引用与顺序 |
+| 缩放 | [camera_mouse.mp4](../img/01/09/camera_mouse.mp4) | 已核对本地引用与顺序 |
+
+**第 2 批验证。** MinGW GCC Debug 构建。使用临时隐藏窗口验证三个目标的全部启动入口：控制台位移案例、11 个渲染入口各 3 帧，以及非法参数退出。读取实际 uniform、深度测试状态和绘制数量，检查错误日志和帧图。输入对照使用模拟键盘状态和光标/滚轮回调。目视核对倾斜平面、深度开关、环绕机位的对照图。手动窗口交互、显示缩放、其他 preset 和 GPU 未在本批复验，保留第 01 章整体待验收状态。
+
+**审查修订与复验。** 恢复变换篇的职责说明，同步修正坐标系统篇的固定观察矩阵、默认深度缓冲和视口说明。重新构建后，11 个渲染入口各通过 3 帧，矩阵、绘制次数和深度状态断言通过，33 张帧图与修改前逐字节一致。用隐藏的 GLFW 窗口核对 `Camera` 用户指针转发、不同对象的状态隔离、首次鼠标采样、俯仰及 FOV 限制和横移距离。文档摘录、媒体和本地链接已复核。
 
 ## 10 · 复习
 
@@ -366,7 +379,7 @@
 
 已纠正 OpenGL API/规范措辞、相机前后方向与叉乘约定、GLM 默认初始化说明，规范化变换与坐标系的单 H1；独立概念片段已明确标记，补回三角形 EBO、uniform 动画和平面透视的媒体引用。
 
-优先补齐 Shader 的动态 uniform 和文件读取教学，再恢复变换/坐标系中间案例及摄像机环绕案例。所有公式、译注和练习仍须逐项阅读核对；旧版 `\(...\)` 公式界定符已转换为 GFM 的 `$...$`，不据此声称公式本身已全部正确。
+已补齐 Shader 动态 uniform 和文件读取教学，也恢复了变换、坐标系统与摄像机中间案例。其他入门篇目的正文、公式、译注与练习完整性仍见各自的待复核记录。
 
 后续修订逐条更新本清单；确认内容及实现两类验收均通过后，才能改写章索引中的完成状态。
 
@@ -504,7 +517,7 @@
 
 公式与推导（待逐式核对）：向量（4 项）；向量与标量运算（1 项）；向量取反（1 项）；向量加减（2 项）；长度（8 项）；向量相乘（2 项）；点乘（9 项）；叉乘（1 项）；矩阵（1 项）；矩阵的加减（4 项）；矩阵的数乘（1 项）；矩阵相乘（3 项）；单位矩阵（2 项）；缩放（5 项）；位移（2 项）；旋转（8 项）；矩阵的组合（2 项）。
 
-提示与译注（待逐条核对）：
+底本提示与译注（正文对应位置见上表）：
 
 - 向量与标量运算：note "译注"。
 - 点乘：Important。
@@ -521,7 +534,7 @@
 - 使用应用在箱子上的最后一个变换，尝试将其改变为先旋转，后位移。看看发生了什么，试着想想为什么会发生这样的事情：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/transformations-exercise1)
 - 尝试再次调用`glDrawElements`画出第二个箱子，**只**使用变换将其摆放在不同的位置。让这个箱子被摆放在窗口的左上角，并且会不断的缩放（而不是旋转）。（`sin`函数在这里会很有用，不过注意使用`sin`函数时应用负值会导致物体被翻转）：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.2.transformations_exercise2/transformations_exercise2.cpp)
 
-参考资源与解答链接（待逐项核对）：
+底本参考资源与解答链接：
 
 - 拓展阅读：[线性代数的本质](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab)。
 - 拓展阅读：[中文字幕版本](http://space.bilibili.com/88461692#!/channel/detail?cid=9450)。
@@ -532,7 +545,7 @@
 
 公式与推导（待逐式核对）：透视投影（1 项）；把它们都组合到一起（1 项）。
 
-提示与译注（待逐条核对）：
+底本提示与译注（正文对应位置见上表）：
 
 - 裁剪空间：important。
 - 透视投影：important。
@@ -545,7 +558,7 @@
 - 将观察矩阵在各个方向上进行位移，来看看场景是如何改变的。注意把观察矩阵当成摄像机对象。
 - 使用模型矩阵只让是3倍数的箱子旋转（以及第1个箱子），而让剩下的箱子保持静止。[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/coordinate_systems-exercise3)。
 
-参考资源与解答链接（待逐项核对）：
+底本参考资源与解答链接：
 
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/coordinate_systems-exercise3)。
 
@@ -553,7 +566,7 @@
 
 公式与推导（待逐式核对）：Look At（5 项）；欧拉角（3 项）。
 
-提示与译注（待逐条核对）：
+底本提示与译注（正文对应位置见上表）：
 
 - 1. 摄像机位置：important。
 - 2. 摄像机方向：Attention。
@@ -566,7 +579,7 @@
 - 看看你是否能够修改摄像机类，使得其能够变成一个**真正的**FPS摄像机（也就是说不能够随意飞行）；你只能够呆在xz平面上：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/camera-exercise1)
 - 试着创建你自己的LookAt函数，其中你需要手动创建一个我们在一开始讨论的观察矩阵。用你的函数实现来替换GLM的LookAt函数，看看它是否还能一样地工作：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/camera-exercise2)
 
-参考资源与解答链接（待逐项核对）：
+底本参考资源与解答链接：
 
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/camera-exercise1)。
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/camera-exercise2)。

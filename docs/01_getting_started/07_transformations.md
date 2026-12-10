@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文 | [Transformations](http://learnopengl.com/#!Getting-started/Transformations) |
+| 原文 | [Transformations](https://learnopengl.com/Getting-started/Transformations) |
 | 作者 | JoeyDeVries |
 | 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/07%20Transformations.md) |
 | 本仓库示例 | [`apps/01_getting_started/05_transformations/`](../../apps/01_getting_started/05_transformations/) |
@@ -35,7 +35,7 @@ $$
 
 ### 向量与标量运算
 
-**标量**（Scalar）只是一个数字（或者说是仅有一个分量的向量）。把一个向量加/减/乘/除一个标量，就是对向量的每个分量分别做同样的运算。例如加法：
+**标量**（Scalar）是一个数。把一个向量加/减/乘/除一个标量，就是对向量的每个分量分别做同样的运算。例如加法：
 
 $$
 \begin{pmatrix} \color{red}1 \\ \color{green}2 \\ \color{blue}3 \end{pmatrix} + x = \begin{pmatrix} \color{red}1 + x \\ \color{green}2 + x \\ \color{blue}3 + x \end{pmatrix}
@@ -43,7 +43,7 @@ $$
 
 这里采用按分量运算的库约定。减法和除法不满足交换律；GLM 也支持“标量减向量”和“标量除以向量”的逐分量形式，但结果通常不同，除法还要求各除数分量非零。不要将这种库运算与线性代数中通常只定义的标量乘法混淆。
 
-> **注意：** 数学上并没有「向量与标量相加」这个运算，但很多线性代数库都支持它（例如我们使用的 GLM）。如果你用过 numpy，可以把它理解为 Broadcasting。
+> **译注：** 线性代数通常没有定义向量与标量相加。许多数值库可按分量运算，例如 GLM 的向量加标量。熟悉 NumPy 的读者可以把它理解为[广播](https://numpy.org/doc/1.18/user/basics.broadcasting.html)。
 
 ### 向量取反
 
@@ -58,7 +58,7 @@ $$
 向量的加法是**分量的**（Component-wise）相加：把两个向量的对应分量逐一相加。
 
 $$
-\bar{v} = \begin{pmatrix} \color{red}1 \\ \color{green}2 \\ \color{blue}3 \end{pmatrix},\ \bar{k} = \begin{pmatrix} \color{red}4 \\ \color{green}5 \\ \color{blue}6 \end{pmatrix} \rightarrow \bar{v} + \bar{k} = \begin{pmatrix} \color{red}1 + \color{red}4 \\ \color{green}2 + \color{green}5 \\ \color{blue}3 + \color{blue}6 \end{pmatrix} = \begin{pmatrix} \color{red}5 \\ \color{green}7 \\ \color{blue}9 \end{pmatrix}
+\bar{v} = \begin{pmatrix} \color{red}1 \\ \color{green}2 \\ \color{blue}3 \end{pmatrix}, \bar{k} = \begin{pmatrix} \color{red}4 \\ \color{green}5 \\ \color{blue}6 \end{pmatrix} \rightarrow \bar{v} + \bar{k} = \begin{pmatrix} \color{red}1 + \color{red}4 \\ \color{green}2 + \color{green}5 \\ \color{blue}3 + \color{blue}6 \end{pmatrix} = \begin{pmatrix} \color{red}5 \\ \color{green}7 \\ \color{blue}9 \end{pmatrix}
 $$
 
 向量 v = (4, 2) 和 k = (1, 2) 的加法可以直观地表示为：
@@ -67,7 +67,13 @@ $$
 
 减法等于加上第二个向量的相反向量。两个向量相减得到的是它们指向位置的**差**，这在获取两点之间的方向时非常有用：
 
+$$
+\bar{v} = \begin{pmatrix} \color{red}1 \\ \color{green}2 \\ \color{blue}3 \end{pmatrix}, \bar{k} = \begin{pmatrix} \color{red}4 \\ \color{green}5 \\ \color{blue}6 \end{pmatrix} \rightarrow \bar{v} + -\bar{k} = \begin{pmatrix} \color{red}1 + (-\color{red}{4}) \\ \color{green}2 + (-\color{green}{5}) \\ \color{blue}3 + (-\color{blue}{6}) \end{pmatrix} = \begin{pmatrix} -\color{red}{3} \\ -\color{green}{3} \\ -\color{blue}{3} \end{pmatrix}
+$$
+
 ![](../img/01/07/vectors_subtraction.png)
+
+如果对勾股定理和三角函数不熟悉，可以先看[三角学基础](https://www.khanacademy.org/math/trigonometry/basic-trigonometry/basic_trig_ratios/v/basic-trigonometry)。
 
 ### 长度
 
@@ -83,7 +89,13 @@ $$
 
 $||\color{red}{\bar{v}}||$ 表示向量 $\color{red}{\bar{v}}$ 的长度；加上 $z^2$ 即可拓展到三维空间。例如向量 (4, 2) 的长度为 $\sqrt{16 + 4} = \sqrt{20} \approx 4.47$。
 
-有一种特殊的向量叫**单位向量**（Unit Vector），它的长度恰好是 1。用向量的长度去除它的每个分量，就得到单位向量 $\hat{n}$：
+例如，图中的向量为 $(4,2)$，因此长度为
+
+$$
+||\color{red}{\bar{v}}|| = \sqrt{\color{green}4^2 + \color{blue}2^2} = \sqrt{\color{green}16 + \color{blue}4} = \sqrt{20} \approx 4.47
+$$
+
+有一种特殊的向量叫**单位向量**（Unit Vector），它的长度恰好是 1。用非零向量的长度去除它的每个分量，就得到单位向量 $\hat{n}$：
 
 $$
 \hat{n} = \frac{\bar{v}}{||\bar{v}||}
@@ -106,12 +118,16 @@ $$
 如果 $\bar{v}$ 和 $\bar{k}$ 都是单位向量，公式简化为：
 
 $$
-\bar{v} \cdot \bar{k} = \cos \theta
+\bar{v} \cdot \bar{k} = 1 \cdot 1 \cdot \cos \theta = \cos \theta
 $$
 
 于是点乘**只**由两个向量的夹角决定：90° 的余弦是 0，0° 的余弦是 1。用点乘可以很容易地测试两个向量是否**正交**（Orthogonal，互为**直角**）或平行。
 
-> **重要：** 对非单位向量，用点乘结果除以两向量长度之积即可得到夹角余弦值，即 $\cos \theta = \dfrac{\bar{v} \cdot \bar{k}}{||\bar{v}|| \cdot ||\bar{k}||}$。 两个向量都必须非零；数值计算再取反余弦时，应把舍入后的余弦值限制到 $[-1,1]$。
+> **重要：** 两个向量都非零时，用点乘结果除以两向量长度之积即可得到夹角余弦值。数值计算时，取反余弦前可把舍入后的结果钳制到 $[-1,1]$。
+
+$$
+\cos \theta = \frac{\bar{v} \cdot \bar{k}}{||\bar{v}|| \cdot ||\bar{k}||}
+$$
 
 点乘的具体计算是把对应分量逐个相乘再求和：
 
@@ -127,7 +143,7 @@ $$
 
 ![](../img/01/07/vectors_crossproduct.png)
 
-叉乘公式如下（两个正交向量 A 和 B）：
+叉乘公式如下（两个三维向量 A 和 B）：
 
 $$
 \begin{pmatrix} \color{red}{A_{x}} \\ \color{green}{A_{y}} \\ \color{blue}{A_{z}} \end{pmatrix} \times \begin{pmatrix} \color{red}{B_{x}} \\ \color{green}{B_{y}} \\ \color{blue}{B_{z}} \end{pmatrix} = \begin{pmatrix} \color{green}{A_{y}} \cdot \color{blue}{B_{z}} - \color{blue}{A_{z}} \cdot \color{green}{B_{y}} \\ \color{blue}{A_{z}} \cdot \color{red}{B_{x}} - \color{red}{A_{x}} \cdot \color{blue}{B_{z}} \\ \color{red}{A_{x}} \cdot \color{green}{B_{y}} - \color{green}{A_{y}} \cdot \color{red}{B_{x}} \end{pmatrix}
@@ -152,15 +168,25 @@ $$
 矩阵与标量的加减定义如下（标量作用于每一个元素）：
 
 $$
-\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} + \color{green}3 = \begin{bmatrix} 4 & 5 \\ 6 & 7 \end{bmatrix}
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} + \color{green}3 = \begin{bmatrix} 1 + \color{green}3 & 2 + \color{green}3 \\ 3 + \color{green}3 & 4 + \color{green}3 \end{bmatrix} = \begin{bmatrix} 4 & 5 \\ 6 & 7 \end{bmatrix}
 $$
 
-> **注意：** 数学上并没有矩阵与标量相加减的运算，但很多线性代数库（包括 GLM）支持这种写法。
+$$
+\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} - \color{green}3 = \begin{bmatrix} 1 - \color{green}3 & 2 - \color{green}3 \\ 3 - \color{green}3 & 4 - \color{green}3 \end{bmatrix} = \begin{bmatrix} -2 & -1 \\ 0 & 1 \end{bmatrix}
+$$
+
+> **译注：** 这里的矩阵与标量加减采用数值库的逐元素约定，GLM 支持这种写法。
 
 矩阵与矩阵的加减是**对应元素**的加减，因此只有同维度的矩阵才能加减。例如两个 2×2 矩阵相加：
 
 $$
-\begin{bmatrix} \color{red}1 & \color{red}2 \\ \color{green}3 & \color{green}4 \end{bmatrix} + \begin{bmatrix} \color{red}5 & \color{red}6 \\ \color{green}7 & \color{green}8 \end{bmatrix} = \begin{bmatrix} \color{red}6 & \color{red}8 \\ \color{green}{10} & \color{green}{12} \end{bmatrix}
+\begin{bmatrix} \color{red}1 & \color{red}2 \\ \color{green}3 & \color{green}4 \end{bmatrix} + \begin{bmatrix} \color{red}5 & \color{red}6 \\ \color{green}7 & \color{green}8 \end{bmatrix} = \begin{bmatrix} \color{red}1 + \color{red}5 & \color{red}2 + \color{red}6 \\ \color{green}3 + \color{green}7 & \color{green}4 + \color{green}8 \end{bmatrix} = \begin{bmatrix} \color{red}6 & \color{red}8 \\ \color{green}{10} & \color{green}{12} \end{bmatrix}
+$$
+
+矩阵相减也逐元素计算。
+
+$$
+\begin{bmatrix} \color{red}4 & \color{red}2 \\ \color{green}1 & \color{green}6 \end{bmatrix} - \begin{bmatrix} \color{red}2 & \color{red}4 \\ \color{green}0 & \color{green}1 \end{bmatrix} = \begin{bmatrix} \color{red}4 - \color{red}2 & \color{red}2  - \color{red}4 \\ \color{green}1 - \color{green}0 & \color{green}6 - \color{green}1 \end{bmatrix} = \begin{bmatrix} \color{red}2 & -\color{red}2 \\ \color{green}1 & \color{green}5 \end{bmatrix}
 $$
 
 ### 矩阵的数乘
@@ -168,7 +194,7 @@ $$
 矩阵与标量相乘同样是每个元素分别乘以该标量。这也是「标量」（Scalar）名称的由来——它用自身的值**缩放**（Scale）矩阵的所有元素：
 
 $$
-\color{green}2 \cdot \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} = \begin{bmatrix} 2 & 4 \\ 6 & 8 \end{bmatrix}
+\color{green}2 \cdot \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} = \begin{bmatrix} \color{green}2 \cdot 1 & \color{green}2 \cdot 2 \\ \color{green}2 \cdot 3 & \color{green}2 \cdot 4 \end{bmatrix} = \begin{bmatrix} 2 & 4 \\ 6 & 8 \end{bmatrix}
 $$
 
 ### 矩阵相乘
@@ -176,12 +202,12 @@ $$
 矩阵乘法并不复杂，但的确很难让人适应，并且有两条限制：
 
 1. 只有当**左侧矩阵的列数等于右侧矩阵的行数**时，两个矩阵才能相乘。
-2. 矩阵相乘**不遵守交换律**（Commutative），即 $A \cdot B \neq B \cdot A$。
+2. 矩阵乘法一般不满足交换律，即使 $AB$ 与 $BA$ 都有定义，结果也可能不同。
 
 两个 2×2 矩阵相乘的例子：
 
 $$
-\begin{bmatrix} \color{red}1 & \color{red}2 \\ \color{green}3 & \color{green}4 \end{bmatrix} \cdot \begin{bmatrix} \color{blue}5 & \color{purple}6 \\ \color{blue}7 & \color{purple}8 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
+\begin{bmatrix} \color{red}1 & \color{red}2 \\ \color{green}3 & \color{green}4 \end{bmatrix} \cdot \begin{bmatrix} \color{blue}5 & \color{purple}6 \\ \color{blue}7 & \color{purple}8 \end{bmatrix} = \begin{bmatrix} \color{red}1 \cdot \color{blue}5 + \color{red}2 \cdot \color{blue}7 & \color{red}1 \cdot \color{purple}6 + \color{red}2 \cdot \color{purple}8 \\ \color{green}3 \cdot \color{blue}5 + \color{green}4 \cdot \color{blue}7 & \color{green}3 \cdot \color{purple}6 + \color{green}4 \cdot \color{purple}8 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
 $$
 
 矩阵乘法是一系列乘法和加法的组合，它使用左侧矩阵的**行**和右侧矩阵的**列**：
@@ -190,14 +216,24 @@ $$
 
 取左侧矩阵的行和右侧矩阵的列，二者决定结果矩阵对应位置的值：结果矩阵第 i 行第 j 列的元素 = 左矩阵第 i 行的每个元素与右矩阵第 j 列的对应元素相乘后求和。结果矩阵的维度是 (n, m)，n 等于左侧矩阵的行数，m 等于右侧矩阵的列数——这也解释了为什么左矩阵列数必须等于右矩阵行数。
 
+再看一个 3×3 例子。逐行、逐列计算时，结果的第一行第一列是 $4\cdot4+2\cdot2+0\cdot9=20$。其余元素用相同的方法计算。
+
+$$
+\begin{bmatrix}4&2&0\\0&8&1\\0&1&0\end{bmatrix}\cdot\begin{bmatrix}4&2&1\\2&0&4\\9&4&2\end{bmatrix}=\begin{bmatrix}20&8&12\\25&4&34\\2&0&4\end{bmatrix}
+$$
+
 > **常见误解：** 矩阵乘法顺序无关紧要，先乘后乘都一样。
 > **纠正：** 顺序至关重要。矩阵乘法不满足交换律，$M_{rotate} \cdot M_{translate}$ 与 $M_{translate} \cdot M_{rotate}$ 是两个完全不同的变换结果。后面「矩阵的组合」一节会详细说明，这也是图形学新手最常见的错误来源之一。
+
+如果希望再练习矩阵运算，可以参看[矩阵课程](https://www.khanacademy.org/math/algebra2/algebra-matrices)。
 
 ## 矩阵与向量相乘
 
 向量其实就是一个 **N×1** 矩阵（N 个分量、1 列）。一个 **M×N** 矩阵与 **N×1** 向量相乘是合法的（矩阵列数等于向量行数），结果是一个 **M×1** 向量。这正是变换的核心：把有趣的 2D/3D 变换放进一个矩阵，用它乘以向量即可**变换**这个向量。
 
 在 OpenGL 中，我们通常使用 **4×4** 的变换矩阵，因为大部分向量都是 4 分量的（xyz + 齐次坐标 w，见下文「位移」）。
+
+也可以对照[矩阵变换课程](https://www.khanacademy.org/math/linear-algebra/matrix_transformations)，理解矩阵怎样变换向量。
 
 ### 单位矩阵
 
@@ -211,9 +247,9 @@ $$
 
 ### 缩放
 
-**一句话核心：** 缩放矩阵的对角线元素就是各轴的缩放因子，它只改变向量的长度、不改变方向。
+**一句话核心：** 缩放矩阵的对角线元素就是各轴的缩放因子，不均匀缩放还可能改变向量的方向。
 
-对一个向量缩放（Scaling）就是改变它的长度而保持方向。把缩放变量表示为 $(\color{red}{S_1}, \color{green}{S_2}, \color{blue}{S_3})$，缩放矩阵为：
+对一个向量缩放（Scaling）就是让各分量分别乘上相应的缩放因子。只有各轴同乘一个正数时，任意非零向量的方向均能保持。把缩放变量表示为 $(\color{red}{S_1}, \color{green}{S_2}, \color{blue}{S_3})$，缩放矩阵为：
 
 $$
 \begin{bmatrix} \color{red}{S_1} & \color{red}0 & \color{red}0 & \color{red}0 \\ \color{green}0 & \color{green}{S_2} & \color{green}0 & \color{green}0 \\ \color{blue}0 & \color{blue}0 & \color{blue}{S_3} & \color{blue}0 \\ \color{purple}0 & \color{purple}0 & \color{purple}0 & \color{purple}1 \end{bmatrix} \cdot \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} \color{red}{S_1} \cdot x \\ \color{green}{S_2} \cdot y \\ \color{blue}{S_3} \cdot z \\ 1 \end{pmatrix}
@@ -261,7 +297,7 @@ $$
 > - 弧度转角度：`角度 = 弧度 * (180.0f / PI)`
 > - 角度转弧度：`弧度 = 角度 * (PI / 180.0f)`
 >
-> `PI` 约等于 3.14159265359。GLM 的 `glm::radians(degrees)` 正是完成角度转弧度的工具。
+> [圆周率](https://en.wikipedia.org/wiki/Pi)约等于 3.14159265359。GLM 的 `glm::radians(degrees)` 正是完成角度转弧度的工具。
 
 旋转矩阵在 3D 空间中沿每个单位轴有不同的定义，旋转角度用 $\theta$ 表示。沿 x 轴旋转：
 
@@ -288,6 +324,8 @@ $$
 $$
 
 > **译注修订：** 底本将万向节死锁归因于旋转矩阵，并称换一种矩阵能减少它，这并不准确。问题来自欧拉角参数化的奇异性。轴角或四元数可以避免用三个欧拉角作为内部姿态状态，但再转换为欧拉角时仍可能遇到奇异位置；也不能据此断言四元数在所有任务中都更快。
+
+可以对照[万向节死锁演示](https://www.youtube.com/watch?v=zc8b2Jo7mno)（[旧镜像](http://v.youku.com/v_show/id_XNzkyOTIyMTI=.html)）、[四元数资料](https://krasjet.github.io/quaternion/)、[奇异姿态说明](https://krasjet.github.io/quaternion/bonus_gimbal_lock.pdf)与[可视化演示](https://www.youtube.com/watch?v=d4EgbgTm0Bg)。
 
 ### 矩阵的组合
 
@@ -321,7 +359,7 @@ flowchart LR
 > **常见误解：** 代码里先写 `glm::translate` 就是先位移。
 > **纠正：** 对本节的列向量约定，`glm::translate(m, v)`、`glm::rotate(m, a, axis)` 和 `glm::scale(m, s)` 返回“传入矩阵 × 新变换矩阵”。从单位矩阵开始依次赋值 translate → rotate → scale，得到 $M=T R S$，顶点先缩放、再旋转、最后位移。函数不会原地改写传入的 `m`；示例的赋值语句保存了返回值。见 [GLM 1.0.1 变换实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)。
 
-> **进阶（变换顺序与父子层次）：** 「先缩放、再旋转、最后位移」只是单个物体的规则；物体之间存在父子关系时，变换会一层层套起来：
+> **进阶（变换顺序与父子层次）：** 「先缩放、再旋转、最后位移」是物体围绕自身原点变换后再摆放的一种常用顺序；物体之间存在父子关系时，变换会一层层套起来：
 >
 > - 子物体的世界变换 = 父变换 × 子物体自身变换：`M_child_world = M_parent_world * M_child_local`。父物体转动时，子物体跟着转——这正是场景图（Scene Graph）的核心思想。
 > - 示例：想让物体绕场景中心公转同时自转，需要 `T(中心) × R(公转) × T(半径偏移) × R(自转) × S(缩放)` 的链式组合；写错层次顺序，公转就会退化成自转或漂移。
@@ -329,37 +367,57 @@ flowchart LR
 
 ## 实践
 
-理论讲完了，是时候把知识用起来。OpenGL 本身没有任何矩阵和向量知识，我们必须自己提供数学库。幸运的是，有一个易于使用、专为 OpenGL 量身定做的数学库——GLM。
+现在我们已经解释了变换背后的理论，可以把这些知识用起来了。OpenGL 3.3 核心配置的渲染管线由应用提供变换矩阵，这里使用 GLM 来计算矩阵和向量。
 
-**一句话核心：** GLM（OpenGL Mathematics）是一个**只有头文件**的库——包含头文件即可使用，无需链接和编译，所有矩阵/向量运算都在 CPU 侧完成。
+### GLM
 
-![](../img/01/07/glm.png)
+![GLM 标志](../img/01/07/glm.png)
 
-GLM 可以在它的[网站](https://glm.g-truc.net/0.9.8/index.html)下载，把头文件根目录复制到 include 文件夹即可使用。
-
-> **注意：** 不要依赖 GLM 矩阵默认构造得到特定数值；初始化行为受初始化语法、版本和 `GLM_FORCE_CTOR_INIT` 等配置影响，不能概括为“默认零矩阵”。明确需要单位矩阵时写成 `glm::mat4 mat{1.0F}`，需要零矩阵时写成 `glm::mat4 mat{0.0F}`。本仓库使用前一种写法。[依据：GLM 1.0.1 的矩阵构造实现](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/type_mat4x4.inl)。
-
-> **分层解释：** 矩阵数学横跨 CPU 与 GPU 两层，职责不同：
-> - **应用程序 + GLM（CPU）**：负责生成矩阵数值。GLM 只是普通 C++ 库，运算结果是一块内存里的 16 个 float。
-> - **OpenGL API + 显卡驱动**：负责把矩阵从 CPU 传送到 GPU（`glUniformMatrix4fv`），并保证 GLSL 里的 `mat4` uniform 拿到这份数据。
-> - **顶点着色器（GPU）**：负责实际执行「矩阵 × 向量」——每个顶点都乘一次，这是并行发生在 GPU 上的。
->
-> 这种「CPU 算矩阵、GPU 乘矩阵」的分工，是图形程序中数据流的核心模式，请务必记住。
-
-本仓库示例 `05_transformations` 使用的 GLM 头文件与常规一致：
-
+GLM 是 OpenGL Mathematics 的缩写，是一个只有头文件的库。可以从 [GLM 网站](https://glm.g-truc.net/0.9.8/index.html)了解原教程当时所用的版本。本仓库通过 Conan 取得 GLM 1.0.1，CMake 目标提供头文件路径。我们需要的功能主要来自以下三个头文件。以下摘自 `05_transformations/main.cpp`。
 ```c++
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 ```
 
-第一个头文件提供核心向量/矩阵类型，`matrix_transform.hpp` 提供 `translate`/`rotate`/`scale`/`perspective`/`lookAt` 等变换函数，`type_ptr.hpp` 提供 `glm::value_ptr` 用于把矩阵转换为 OpenGL 需要的裸数据指针。
+> **注意：** 矩阵默认构造的具体行为受初始化语法和构建配置影响。需要单位矩阵时写成 `glm::mat4{1.0F}`，需要零矩阵时写成 `glm::mat4{0.0F}`。[GLM 1.0.1 矩阵构造实现](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/type_mat4x4.inl)
 
-### 让着色器接收矩阵
+**用位移矩阵变换一个点。** 先看看能不能把点 $(1,0,0)$ 位移 $(1,1,0)$。代码把位置补成 `glm::vec4`，第四个分量取 1，然后从单位矩阵构造位移矩阵。以下摘自 `05_transformations/main.cpp` 的 `--translate-vector` 分支。
+```c++
+    if (mode == "--translate-vector") {
+        const glm::vec4 position{1.0F, 0.0F, 0.0F, 1.0F};
+        const glm::mat4 translation{glm::translate(glm::mat4{1.0F}, glm::vec3{1.0F, 1.0F, 0.0F})};
+        const glm::vec4 moved{translation * position};
+        std::cout << '(' << moved.x << ", " << moved.y << ", " << moved.z << ")\n";
+        return EXIT_SUCCESS;
+    }
+```
 
-我们要修改顶点着色器，让它接收一个 `mat4` 类型的 uniform，并把矩阵乘到顶点位置上。本仓库示例的顶点着色器内嵌在 `main.cpp` 匿名命名空间的 `vertex_shader_source` 常量中（原始字符串 `R"glsl(...)glsl"`，无需外部文件）：
+`glm::translate` 将传入矩阵右乘位移矩阵。这里传入单位矩阵，所以矩阵只包含位移。左乘位置得到 $(1+1,0+1,0+0)$，运行此模式会输出 `(2, 1, 0)`。
 
+**旋转并缩放有纹理的矩形。** 现在把上一节的矩形缩放到 0.5 倍，再绕 Z 轴旋转 90°。它在 XY 平面中，所以选择 Z 轴。`glm::radians` 把角度转换成弧度。以下摘自同一文件的渲染循环，`--static` 对应固定结果。后一个分支对应下文的 `--rotate-translate`。
+```c++
+        glm::mat4 transform{1.0F};
+        constexpr glm::vec3 z_axis{0.0F, 0.0F, 1.0F};
+        if (mode == "--static") {
+            // GLM: R * S 对列向量先缩放，再绕 Z 轴旋转。
+            transform = glm::rotate(transform, glm::radians(90.0F), z_axis);
+            transform = glm::scale(transform, glm::vec3{0.5F, 0.5F, 0.5F});
+        } else if (mode == "--rotate-translate") {
+            // GLFW: 时间以秒计；每秒旋转 1 弧度。
+            const float angle{static_cast<float>(glfwGetTime())};
+            transform = glm::translate(transform, glm::vec3{0.5F, -0.5F, 0.0F});
+            transform = glm::rotate(transform, angle, z_axis);
+        } else {
+            transform = glm::translate(transform, glm::vec3{0.35F, -0.20F, 0.0F});
+            transform = glm::rotate(transform, static_cast<float>(glfwGetTime()), z_axis);
+            transform = glm::scale(transform, glm::vec3{0.75F, 0.75F, 1.0F});
+        }
+```
+
+`glm::rotate`、`glm::scale` 都将传入矩阵右乘新矩阵，所以固定案例构造的是 $R S$。对列向量左乘这个组合矩阵时，先应用缩放，再应用旋转。[GLM 1.0.1 变换实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)
+
+**将矩阵传给着色器。** GLSL 里也有 `mat4`。把矩阵声明为顶点着色器的 uniform，用它乘以位置向量，再写入 `gl_Position`。以下 GLSL 摘自同一目标的 `vertex_shader_source`。
 ```glsl
 #version 330 core
 layout (location = 0) in vec3 a_pos;
@@ -376,114 +434,52 @@ void main()
 }
 ```
 
-> **注意：** GLSL 也有 `mat2` 和 `mat3` 类型，前面讨论的所有数学运算（标量-矩阵相乘、矩阵-向量相乘、矩阵-矩阵相乘）都适用于矩阵类型。这里把 `a_pos`（vec3）补成 vec4，w 取 1.0——只有 w = 1 的齐次坐标才能被位移。
+> **注意：** GLSL 还提供 `mat2` 和 `mat3`。标量乘矩阵、矩阵乘向量和矩阵相乘都可以使用，参与运算的维度须符合规则。[GLSL 3.30 §5.9](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)
 
-片段着色器与纹理章节完全一致，`frag_color = texture(texture1, tex_coord);` 负责采样纹理，不参与矩阵运算。
-
-### 上传矩阵到 GPU
-
-光在着色器里声明 uniform 还不够，我们必须在 CPU 侧把矩阵数据发送过去。本仓库示例在初始化阶段缓存了 uniform 位置（`main()` 中 `glUseProgram(shader_program)` 之后）：
-
+应用取得已链接程序的 `transform` uniform 位置，并在绘制前激活程序、上传矩阵。以下是 `05_transformations/main.cpp` 中各模式共用的上传代码。
 ```c++
-    const GLint texture_uniform{glGetUniformLocation(shader_program, "texture1")};
-    const GLint transform_uniform{glGetUniformLocation(shader_program, "transform")};
-```
-
-在渲染循环中，每帧生成新的变换矩阵并上传：
-
-```c++
-        // GLM/OpenGL: GLM 默认使用列主序矩阵，glm::value_ptr 可以直接交给 OpenGL。
-        // 下面写法的实际作用顺序是 scale -> rotate -> translate，因为矩阵乘法从右向左生效。
-        glm::mat4 transform{1.0F};
-        transform = glm::translate(transform, glm::vec3{0.35F, -0.20F, 0.0F});
-        transform = glm::rotate(
-            transform, static_cast<float>(glfwGetTime()), glm::vec3{0.0F, 0.0F, 1.0F});
-        transform = glm::scale(transform, glm::vec3{0.75F, 0.75F, 1.0F});
-
+        glUseProgram(shader_program);
         // OpenGL: glUniformMatrix4fv 把 4x4 矩阵写入当前 program 的 transform uniform。
         glUniformMatrix4fv(transform_uniform, 1, GL_FALSE, glm::value_ptr(transform));
 ```
 
-逐行拆解这段代码：
+`glUniformMatrix4fv` 的四个参数依次是 uniform 位置、矩阵数量、是否把输入按行主序解释，以及指向连续元素的指针。GLM 的矩阵是列主序，`glm::value_ptr` 直接取得数据首地址，因此这里用 `GL_FALSE`，上传一个矩阵。[OpenGL 3.3 Core §2.11.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
-- `glm::mat4 transform{1.0F};` —— 明确从单位矩阵出发，不依赖默认构造的初始化配置。
-- `glm::translate(transform, glm::vec3{0.35F, -0.20F, 0.0F})` —— 把矩形向右下角移动：x 方向 +0.35，y 方向 −0.20（NDC 中 y 向上为正）。
-- `glm::rotate(transform, static_cast<float>(glfwGetTime()), glm::vec3{0.0F, 0.0F, 1.0F})` —— 绕 z 轴旋转，角度取当前时间（秒）。`glfwGetTime()` 返回程序启动以来的秒数，随时间单调增长，于是旋转角度每帧增大，形成持续旋转的动画。注意 GLM 需要弧度制，这里直接把 `glfwGetTime()` 返回的秒数当作弧度值使用。
-- `glm::scale(transform, glm::vec3{0.75F, 0.75F, 1.0F})` —— 长宽缩放到原来的 0.75 倍，z 方向不变（矩形是 2D 的）。
-- `glUniformMatrix4fv(transform_uniform, 1, GL_FALSE, glm::value_ptr(transform))` —— 参数依次是 uniform 位置、矩阵个数（1）、是否转置（`GL_FALSE`，因为 GLM 默认**列主序**布局，与 OpenGL 一致，无需转置）、矩阵数据指针（`glm::value_ptr` 负责把 GLM 矩阵转换为 float 数组）。
+> **职责边界：** 应用在 CPU 上用 GLM 计算矩阵，GLFW 提供窗口上下文和动画计时。OpenGL 规范定义 `glUniformMatrix4fv` 如何更新当前程序的 uniform，驱动负责实现这些接口。设置 uniform 时只是更新矩阵数据。等应用提交绘制调用，GPU 执行顶点着色器，才会用这份矩阵乘以每个输入顶点的位置。
 
-> **常见误解：** `glUniformMatrix4fv` 第三个参数传 `GL_TRUE` 更「通用」。
-> **纠正：** OpenGL 约定矩阵为**列主序**（Column-major Ordering）存储，GLM 的默认布局恰好也是列主序，所以这里必须传 `GL_FALSE`。传 `GL_TRUE` 会让 OpenGL 转置矩阵，得到错误的变换结果。
+运行 `--static` 时，矩形宽、高均减半，并逆时针旋转 90°。下图来自原教程，本例采用彩色测试纹理，观察时可以对照矩形的缩放和朝向。
 
-至此，CPU 每帧生成矩阵 → 上传 → 顶点着色器对所有顶点统一应用。完整链路如下：
+![原教程的固定旋转和缩放结果](../img/01/07/transformations.png)
 
-```mermaid
-flowchart LR
-    A["CPU：GLM 生成 transform<br/>translate → rotate → scale"] -->|"glUniformMatrix4fv(..., GL_FALSE, glm::value_ptr(transform))"| B["GPU：uniform 存储<br/>mat4 transform"]
-    B --> C["顶点着色器<br/>gl_Position = transform * vec4(a_pos, 1.0)"]
-    C --> D["裁剪 + 透视除法<br/>NDC（-1 ~ 1）"]
-    D --> E["光栅化<br/>纹理采样 + 片段着色"]
-    E --> F["帧缓冲 → glfwSwapBuffers → 屏幕"]
-```
+**让矩形随时间旋转并位移。** 接着让矩形绕 Z 轴自转，同时把它摆在窗口右下方。上面 `--rotate-translate` 分支调用 `glfwGetTime`，用秒数作为角度，每秒转过 1 弧度。每帧从单位矩阵重建 $T R$，矩形顶点先绕原点旋转，再被移到 $(0.5,-0.5,0)$，中心保持在同一位置。矩形转到斜角时，边角可能超出裁剪范围。[播放原教程的旋转与位移演示](../img/01/07/transformations.mp4) · [原教程参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.1.transformations/transformations.cpp)
 
-整个过程每一帧重复一次；顶点数据（VBO/VAO）从头到尾**没有重新上传过**。这正是矩阵变换的价值：无限多种变换可以组合成唯一一个矩阵，重复使用；着色器中使用矩阵省去了重新定义顶点数据的功夫，也节省了处理时间（重新上传数据是非常慢的过程）。
-
-### 动画与结果
-
-运行示例后，你会看到一个带棋盘纹理的矩形：它先被缩放到 0.75 倍，绕 z 轴持续旋转，同时被位移到窗口右下角：
-
-![](../img/01/07/transformations.png)
-
-[演示视频](../img/01/07/transformations.mp4)
-
-> **局部→整体：** 注意「位移到右下角」发生在旋转**之后**（矩阵从右向左生效）。如果调换顺序——先位移再旋转——矩形会以世界原点为中心画圈，而不是在右下角原地自转。这就是变换顺序的意义。建议亲手把代码中的 translate 与 rotate 调换顺序运行一次，观察差异。
-
-### 为什么每帧都要重新创建矩阵？
-
-**一句话核心：** 动画 = 每帧用新参数重新生成变换矩阵；这是「CPU 算、GPU 用」数据流的必然结果——矩阵是**每帧的输入**，顶点数据是**不变的资产**。
-
-如果变换是静态的（不随时间变化），在初始化阶段声明一次就够了；而本节必须在渲染循环的每次迭代中重新创建它，因为旋转角度取自 `glfwGetTime()`、每帧都在变化：
-
-```mermaid
-flowchart LR
-    T["glfwGetTime() 每帧递增"] -->|"角度"| M["每帧重新生成 transform 矩阵"]
-    M -->|"glUniformMatrix4fv（每帧上传）"| U["GPU uniform"]
-    U --> V["顶点着色器变换"]
-    V --> F["帧输出"]
-    F -->|"下一帧"| T
-```
-
-> **常见误解：** 每帧上传矩阵很浪费，应该把矩阵「固化」进顶点数据。
-> **纠正：** 重新上传一个 4×4 矩阵（16 个 float）的成本远低于重新上传全部顶点数据。矩阵把「变换」从顶点数据中剥离出来：顶点只定义几何形状（一次上传），变换定义姿态（每帧更新）。如果场景里有 100 个物体，那就是每帧上传 100 个矩阵、复用 100 份顶点数据——这是实时图形的基本工作方式。
-
-### 练习
-
-- 使用应用在箱子上的最后一个变换，尝试改为先旋转、后位移。看看发生了什么，试着想想为什么会发生这样的事情（参考解答见原文链接）。
-- 尝试用 `glDrawElements` 画出第二个箱子，**只**使用变换把它摆放在窗口左上角，并让它不断缩放（而不是旋转）。`sin` 函数在这里会很有用（注意 `sin` 取负值会导致物体翻转）。
+在固定案例里矩阵可以在初始化时生成。角度随时间变化时，需要更新矩阵数值。把多个变换合并进一个矩阵后，各个顶点使用同一份变换参数，VBO 中的原始顶点保持不动。交换平移和旋转的乘法顺序，会把平移量也转过去，于是矩形会绕原点转动。下一节用矩阵把顶点变换到不同的坐标空间。
 
 ### 拓展阅读
 
-- [线性代数的本质](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab)：Grant Sanderson 制作的视频教程系列，讨论变换和线性代数内在的数学本质（有中文字幕版本）。
+- Grant Sanderson 的[线性代数的本质](https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab)，也可看[中文字幕版本](http://space.bilibili.com/88461692#!/channel/detail?cid=9450)。
+
+### 练习
+
+1. 在最后的矩形动画中交换旋转矩阵和平移矩阵的乘法顺序。观察矩形中心是否改变，解释原因。[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/transformations-exercise1)
+2. 再调用一次 `glDrawElements` 绘制另一个矩形，只用变换把它放在左上角，并让它不断缩放而不旋转。可以用 `sin` 生成缩放因子，观察负因子怎样改变各轴朝向。[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.2.transformations_exercise2/transformations_exercise2.cpp)
 
 ## 本仓库示例
 
-示例目录：`apps/01_getting_started/05_transformations/`
-
-构建（默认 MinGW GCC Debug，需 MSYS2 UCRT64 在 PATH 中）：
+示例为 `apps/01_getting_started/05_transformations/main.cpp`。按构建指南完成 Conan 依赖安装和配置后，从仓库根目录构建并运行。[构建指南](../build.md)
 
 ```powershell
-conan install . -of build/mingw-gcc-debug -pr:h conan/profiles/mingw-gcc -pr:b conan/profiles/mingw-gcc -s build_type=Debug --build=missing
-cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug
 ```
 
-运行：
-
 ```powershell
+.\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe --translate-vector
+.\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe --static
+.\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe --rotate-translate
 .\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe
 ```
 
-运行时交互：按 **Esc**（退出键）退出程序；场景为自动播放的动画——带棋盘纹理的矩形持续绕 z 轴旋转并停靠在窗口右下角，无需其他输入。窗口大小固定为 800×600，纹理从 `assets/textures/checker.ppm` 加载。
+依次观察点的打印结果、固定旋转缩放、右下角自转以及默认的缩放旋转位移组合。窗口中按 Esc 退出。
 
 ## 本章整体回顾
 

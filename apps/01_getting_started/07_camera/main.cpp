@@ -14,10 +14,12 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include <glad/glad.h>
 
 #include <GLFW/glfw3.h>
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -29,9 +31,11 @@ namespace {
 
 constexpr int window_width{800};
 constexpr int window_height{600};
+float framebuffer_aspect{static_cast<float>(window_width) / static_cast<float>(window_height)};
 constexpr const char* window_title{"OpenGL Lab - Camera"};
 constexpr float mouse_sensitivity{0.10F};
 constexpr float camera_speed_units_per_second{2.50F};
+constexpr glm::vec3 world_up{0.0F, 1.0F, 0.0F};
 
 #if !defined(OPENGL_LAB_ASSET_ROOT)
 #define OPENGL_LAB_ASSET_ROOT "."
@@ -68,19 +72,40 @@ void main()
 }
 )glsl"};
 
-// Camera: GLFW 的键鼠回调是 C 风格函数，因此这里用少量 namespace 内状态保存相机参数。
-glm::vec3 camera_position{0.0F, 0.0F, 3.0F};
-glm::vec3 camera_front{0.0F, 0.0F, -1.0F};
-glm::vec3 camera_up{0.0F, 1.0F, 0.0F};
+/** @brief 封装第一人称相机的位置、视角与输入更新。 */
+class Camera {
+public:
+    /** @brief 沿视线移动，负距离表示后退。 */
+    void move_forward(float distance);
 
-bool first_mouse{true};
-float yaw{-90.0F};
-float pitch{0.0F};
-float last_mouse_x{static_cast<float>(window_width) / 2.0F};
-float last_mouse_y{static_cast<float>(window_height) / 2.0F};
-float field_of_view{45.0F};
-float delta_time{0.0F};
-float last_frame_time{0.0F};
+    /** @brief 沿右轴移动，负距离表示左移。 */
+    void move_right(float distance);
+
+    /** @brief 用相邻光标位置的偏移更新偏航角和俯仰角。 */
+    void process_mouse_position(float x_position, float y_position);
+
+    /** @brief 用竖直滚动量调整垂直视野角并限制其范围。 */
+    void process_mouse_scroll(float y_offset);
+
+    /** @brief 计算从世界空间到相机观察空间的矩阵。 */
+    [[nodiscard]] glm::mat4 view_matrix() const;
+
+    /** @brief 返回以度为单位的垂直视野角。 */
+    [[nodiscard]] float vertical_fov() const;
+
+private:
+    void update_camera_front();
+
+    glm::vec3 position_{0.0F, 0.0F, 3.0F};
+    glm::vec3 front_{0.0F, 0.0F, -1.0F};
+    float yaw_{-90.0F};
+    float pitch_{0.0F};
+    float field_of_view_{45.0F};
+
+    bool first_mouse_{true};
+    float last_mouse_x_{static_cast<float>(window_width) / 2.0F};
+    float last_mouse_y_{static_cast<float>(window_height) / 2.0F};
+};
 
 struct stbi_image_deleter {
     void operator()(stbi_uc* data) const noexcept {
@@ -91,7 +116,11 @@ struct stbi_image_deleter {
 using stbi_image_ptr = std::unique_ptr<stbi_uc, stbi_image_deleter>;
 
 void framebuffer_size_callback(GLFWwindow*, int width, int height) {
+    // OpenGL: 视口尺寸以帧缓冲像素计，定义 NDC 到窗口坐标的映射。
     glViewport(0, 0, width, height);
+    if (width > 0 && height > 0) {
+        framebuffer_aspect = static_cast<float>(width) / static_cast<float>(height);
+    }
 }
 
 /**
@@ -101,93 +130,129 @@ void framebuffer_size_callback(GLFWwindow*, int width, int height) {
  * yaw 控制水平旋转，pitch 控制上下俯仰。最终得到的方向向量需要归一化，
  * 这样移动速度不会因为方向向量长度变化而变化。
  */
-void update_camera_front() {
+void Camera::update_camera_front() {
     const glm::vec3 front{
-        glm::cos(glm::radians(yaw)) * glm::cos(glm::radians(pitch)),
-        glm::sin(glm::radians(pitch)),
-        glm::sin(glm::radians(yaw)) * glm::cos(glm::radians(pitch)),
+        glm::cos(glm::radians(yaw_)) * glm::cos(glm::radians(pitch_)),
+        glm::sin(glm::radians(pitch_)),
+        glm::sin(glm::radians(yaw_)) * glm::cos(glm::radians(pitch_)),
     };
-    camera_front = glm::normalize(front);
+    front_ = glm::normalize(front);
+}
+
+void Camera::move_forward(float distance) {
+    position_ += distance * front_;
+}
+
+void Camera::move_right(float distance) {
+    const glm::vec3 right{glm::normalize(glm::cross(front_, world_up))};
+    position_ += distance * right;
 }
 
 /**
  * @brief 处理键盘输入并移动相机位置。
  *
  * @param window 需要查询键盘状态的 GLFW 窗口。
+ * @param scene_camera 当前窗口的相机。
+ * @param camera_step 本次按键产生的位移，环绕模式传入 0。
  */
-void process_input(GLFWwindow* window) {
+void process_input(GLFWwindow* window, Camera& scene_camera, float camera_step) {
+    // GLFW: Esc 请求结束当前窗口的渲染循环。
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, GLFW_TRUE);
     }
 
-    const float camera_speed{camera_speed_units_per_second * delta_time};
-    const glm::vec3 camera_right{glm::normalize(glm::cross(camera_front, camera_up))};
-
+    if (camera_step == 0.0F) {
+        return;
+    }
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-        camera_position += camera_speed * camera_front;
+        scene_camera.move_forward(camera_step);
     }
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-        camera_position -= camera_speed * camera_front;
+        scene_camera.move_forward(-camera_step);
     }
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-        camera_position -= camera_speed * camera_right;
+        scene_camera.move_right(-camera_step);
     }
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-        camera_position += camera_speed * camera_right;
+        scene_camera.move_right(camera_step);
     }
 }
 
-/**
- * @brief GLFW 鼠标移动回调，用于更新相机 yaw/pitch。
- *
- * @param x_position 鼠标在窗口客户区内的当前 x 坐标。
- * @param y_position 鼠标在窗口客户区内的当前 y 坐标。
- */
-void mouse_callback(GLFWwindow*, double x_position, double y_position) {
-    const float current_x{static_cast<float>(x_position)};
-    const float current_y{static_cast<float>(y_position)};
-
-    if (first_mouse) {
-        last_mouse_x = current_x;
-        last_mouse_y = current_y;
-        first_mouse = false;
+void Camera::process_mouse_position(float x_position, float y_position) {
+    if (first_mouse_) {
+        last_mouse_x_ = x_position;
+        last_mouse_y_ = y_position;
+        first_mouse_ = false;
     }
 
-    float x_offset{current_x - last_mouse_x};
-    float y_offset{last_mouse_y - current_y};
-    last_mouse_x = current_x;
-    last_mouse_y = current_y;
+    const float x_offset{(x_position - last_mouse_x_) * mouse_sensitivity};
+    const float y_offset{(last_mouse_y_ - y_position) * mouse_sensitivity};
+    last_mouse_x_ = x_position;
+    last_mouse_y_ = y_position;
 
-    x_offset *= mouse_sensitivity;
-    y_offset *= mouse_sensitivity;
+    yaw_ += x_offset;
+    pitch_ += y_offset;
 
-    yaw += x_offset;
-    pitch += y_offset;
-
-    // Camera: pitch 限制在 (-89, 89)，避免相机正上/正下时 right/up 向量退化。
-    if (pitch > 89.0F) {
-        pitch = 89.0F;
+    // Camera: pitch 限制在 [-89, 89]，避免相机正上/正下时 right/up 向量退化。
+    if (pitch_ > 89.0F) {
+        pitch_ = 89.0F;
     }
-    if (pitch < -89.0F) {
-        pitch = -89.0F;
+    if (pitch_ < -89.0F) {
+        pitch_ = -89.0F;
     }
 
     update_camera_front();
 }
 
+void Camera::process_mouse_scroll(float y_offset) {
+    field_of_view_ -= y_offset;
+    if (field_of_view_ < 1.0F) {
+        field_of_view_ = 1.0F;
+    }
+    if (field_of_view_ > 45.0F) {
+        field_of_view_ = 45.0F;
+    }
+}
+
+glm::mat4 Camera::view_matrix() const {
+    return glm::lookAt(position_, position_ + front_, world_up);
+}
+
+float Camera::vertical_fov() const {
+    return field_of_view_;
+}
+
+/** @brief 计算绕原点环绕、始终观察原点的视图矩阵。 */
+glm::mat4 orbit_view_matrix(double time_seconds) {
+    constexpr float orbit_radius{10.0F};
+    const float angle{static_cast<float>(time_seconds)};
+    const glm::vec3 eye{glm::sin(angle) * orbit_radius, 0.0F, glm::cos(angle) * orbit_radius};
+    return glm::lookAt(eye, glm::vec3{0.0F, 0.0F, 0.0F}, world_up);
+}
+
+/**
+ * @brief GLFW 鼠标移动回调，用于更新相机 yaw/pitch。
+ *
+ * @pre 窗口用户指针已关联有效的 Camera 对象。
+ * @param x_position 鼠标在窗口客户区内的当前 x 坐标。
+ * @param y_position 鼠标在窗口客户区内的当前 y 坐标。
+ */
+void mouse_callback(GLFWwindow* window, double x_position, double y_position) {
+    // GLFW: 用户指针保存应用提供的地址，回调取回关联的相机。
+    auto* scene_camera{static_cast<Camera*>(glfwGetWindowUserPointer(window))};
+    scene_camera->process_mouse_position(static_cast<float>(x_position),
+                                         static_cast<float>(y_position));
+}
+
 /**
  * @brief GLFW 滚轮回调，用于调整透视投影视野角。
  *
+ * @pre 窗口用户指针已关联有效的 Camera 对象。
  * @param y_offset 滚轮垂直滚动量，向上通常为正。
  */
-void scroll_callback(GLFWwindow*, double, double y_offset) {
-    field_of_view -= static_cast<float>(y_offset);
-    if (field_of_view < 1.0F) {
-        field_of_view = 1.0F;
-    }
-    if (field_of_view > 45.0F) {
-        field_of_view = 45.0F;
-    }
+void scroll_callback(GLFWwindow* window, double, double y_offset) {
+    auto* scene_camera{static_cast<Camera*>(glfwGetWindowUserPointer(window))};
+    scene_camera->process_mouse_scroll(static_cast<float>(y_offset));
 }
 
 GLuint compile_shader(GLenum shader_type, const char* source) {
@@ -304,7 +369,17 @@ GLuint create_texture() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；初始化或资源创建失败返回 EXIT_FAILURE。
  */
-int main() {
+int main(int argc, char** argv) {
+    const std::string_view mode{argc == 2 ? argv[1] : ""};
+    if (argc != 1 && mode != "--orbit" && mode != "--keyboard-fixed" && mode != "--keyboard") {
+        std::cerr << "Usage: " << argv[0] << " [--orbit|--keyboard-fixed|--keyboard]\n";
+        return EXIT_FAILURE;
+    }
+
+    const bool orbit{mode == "--orbit"};
+    const bool fixed_step{mode == "--keyboard-fixed"};
+    const bool use_mouse{mode.empty()};
+
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -328,11 +403,15 @@ int main() {
 
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetCursorPosCallback(window, mouse_callback);
-    glfwSetScrollCallback(window, scroll_callback);
-
-    // GLFW: 禁用系统鼠标光标后，鼠标移动会持续报告给窗口，适合第一人称相机。
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    Camera scene_camera{};
+    if (use_mouse) {
+        // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
+        glfwSetWindowUserPointer(window, &scene_camera);
+        // GLFW: 禁用光标后，鼠标回调接收虚拟光标位置，滚轮回调调整视野角。
+        glfwSetCursorPosCallback(window, mouse_callback);
+        glfwSetScrollCallback(window, scroll_callback);
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    }
 
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
@@ -341,7 +420,11 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    glViewport(0, 0, window_width, window_height);
+    int framebuffer_width{};
+    int framebuffer_height{};
+    // GLFW: 投影宽高比和视口都使用物理像素尺寸。
+    glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+    framebuffer_size_callback(window, framebuffer_width, framebuffer_height);
     glEnable(GL_DEPTH_TEST);
 
     const GLuint shader_program{create_shader_program()};
@@ -468,31 +551,33 @@ int main() {
 
     glUniform1i(texture_uniform, 0);
 
+    // GLFW: 计时的起点设在资源准备完成后，首帧不会把加载时间算成移动时间。
+    double last_frame_time{glfwGetTime()};
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        const float current_frame_time{static_cast<float>(glfwGetTime())};
-        delta_time = current_frame_time - last_frame_time;
+        const double current_frame_time{glfwGetTime()};
+        const float delta_time{static_cast<float>(current_frame_time - last_frame_time)};
         last_frame_time = current_frame_time;
 
-        process_input(window);
+        float camera_step{camera_speed_units_per_second * delta_time};
+        if (fixed_step) {
+            camera_step = 0.05F;
+        }
+        process_input(window, scene_camera, orbit ? 0.0F : camera_step);
 
         glClearColor(0.05F, 0.07F, 0.11F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // GLM: lookAt 根据相机位置、观察目标点和上方向生成 view 矩阵。
-        const glm::mat4 view{glm::lookAt(
-            camera_position, camera_position + camera_front, camera_up)};
-        const glm::mat4 projection{glm::perspective(
-            glm::radians(field_of_view),
-            static_cast<float>(window_width) / static_cast<float>(window_height),
-            0.1F,
-            100.0F)};
+        const glm::mat4 view{orbit ? orbit_view_matrix(current_frame_time)
+                                   : scene_camera.view_matrix()};
+        const glm::mat4 projection{glm::perspective(glm::radians(scene_camera.vertical_fov()),
+                                                    framebuffer_aspect, 0.1F, 100.0F)};
 
+        glUseProgram(shader_program);
         glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
-        glUseProgram(shader_program);
         glBindVertexArray(vertex_array_object);
 
         for (std::size_t index{0}; index < cube_positions.size(); ++index) {

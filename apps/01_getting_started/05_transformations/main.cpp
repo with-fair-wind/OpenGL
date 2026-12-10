@@ -14,10 +14,12 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include <glad/glad.h>
 
 #include <GLFW/glfw3.h>
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -230,7 +232,22 @@ GLuint create_texture() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；初始化、shader、纹理或 uniform 查询失败返回 EXIT_FAILURE。
  */
-int main() {
+int main(int argc, char** argv) {
+    const std::string_view mode{argc == 2 ? argv[1] : ""};
+    if (argc != 1 && mode != "--translate-vector" && mode != "--static" &&
+        mode != "--rotate-translate") {
+        std::cerr << "Usage: " << argv[0] << " [--translate-vector|--static|--rotate-translate]\n";
+        return EXIT_FAILURE;
+    }
+
+    if (mode == "--translate-vector") {
+        const glm::vec4 position{1.0F, 0.0F, 0.0F, 1.0F};
+        const glm::mat4 translation{glm::translate(glm::mat4{1.0F}, glm::vec3{1.0F, 1.0F, 0.0F})};
+        const glm::vec4 moved{translation * position};
+        std::cout << '(' << moved.x << ", " << moved.y << ", " << moved.z << ")\n";
+        return EXIT_SUCCESS;
+    }
+
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -359,21 +376,30 @@ int main() {
         glClearColor(0.08F, 0.10F, 0.14F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // GLM/OpenGL: GLM 默认使用列主序矩阵，glm::value_ptr 可以直接交给 OpenGL。
-        // 下面写法的实际作用顺序是 scale -> rotate -> translate，因为矩阵乘法从右向左生效。
         glm::mat4 transform{1.0F};
-        transform = glm::translate(transform, glm::vec3{0.35F, -0.20F, 0.0F});
-        transform = glm::rotate(
-            transform, static_cast<float>(glfwGetTime()), glm::vec3{0.0F, 0.0F, 1.0F});
-        transform = glm::scale(transform, glm::vec3{0.75F, 0.75F, 1.0F});
+        constexpr glm::vec3 z_axis{0.0F, 0.0F, 1.0F};
+        if (mode == "--static") {
+            // GLM: R * S 对列向量先缩放，再绕 Z 轴旋转。
+            transform = glm::rotate(transform, glm::radians(90.0F), z_axis);
+            transform = glm::scale(transform, glm::vec3{0.5F, 0.5F, 0.5F});
+        } else if (mode == "--rotate-translate") {
+            // GLFW: 时间以秒计；每秒旋转 1 弧度。
+            const float angle{static_cast<float>(glfwGetTime())};
+            transform = glm::translate(transform, glm::vec3{0.5F, -0.5F, 0.0F});
+            transform = glm::rotate(transform, angle, z_axis);
+        } else {
+            transform = glm::translate(transform, glm::vec3{0.35F, -0.20F, 0.0F});
+            transform = glm::rotate(transform, static_cast<float>(glfwGetTime()), z_axis);
+            transform = glm::scale(transform, glm::vec3{0.75F, 0.75F, 1.0F});
+        }
 
+        glUseProgram(shader_program);
         // OpenGL: glUniformMatrix4fv 把 4x4 矩阵写入当前 program 的 transform uniform。
         glUniformMatrix4fv(transform_uniform, 1, GL_FALSE, glm::value_ptr(transform));
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
 
-        glUseProgram(shader_program);
         glBindVertexArray(vertex_array_object);
         glDrawElements(
             GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, nullptr);
