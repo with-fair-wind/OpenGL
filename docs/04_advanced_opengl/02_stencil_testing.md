@@ -120,12 +120,12 @@ OpenGL 定义比较与位操作，驱动执行；GLFW 负责默认附件的创�
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__02_stencil_testing
-.\build\mingw-gcc-debug\apps\04_advanced_opengl\02_stencil_testing\04_advanced_opengl__02_stencil_testing.exe --mode 0
+.\build\mingw-gcc-debug\apps\04_advanced_opengl\02_stencil_testing\04_advanced_opengl__02_stencil_testing.exe
 ```
 
-依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。Esc 是退出键；除 07 的二维数据示例外，三维场景支持 WASD、鼠标与滚轮。空格按表中顺序切换（07 用启动参数选择映射方法）。有限帧检查可追加 `--frames 3 --capture output.ppm`，截图取最后一帧；它验证绘制路径，不能代替交互和视觉检查。
+依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。按 Esc 退出。用 WASD、鼠标与滚轮观察固定的模板轮廓场景。
 
-| `--mode` | 可观察内容 |
+| 模式 | 可观察内容 |
 | --- | --- |
 | 0 | 双物体模板轮廓 |
 

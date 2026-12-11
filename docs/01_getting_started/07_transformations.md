@@ -382,28 +382,29 @@ GLM 是 OpenGL Mathematics 的缩写，是一个只有头文件的库。可以�
 
 > **注意：** 矩阵默认构造的具体行为受初始化语法和构建配置影响。需要单位矩阵时写成 `glm::mat4{1.0F}`，需要零矩阵时写成 `glm::mat4{0.0F}`。[GLM 1.0.1 矩阵构造实现](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/type_mat4x4.inl)
 
-**用位移矩阵变换一个点。** 先看看能不能把点 $(1,0,0)$ 位移 $(1,1,0)$。代码把位置补成 `glm::vec4`，第四个分量取 1，然后从单位矩阵构造位移矩阵。以下摘自 `05_transformations/main.cpp` 的 `--translate-vector` 分支。
+**用位移矩阵变换一个点。** 先看看能不能把点 $(1,0,0)$ 位移 $(1,1,0)$。代码把位置补成 `glm::vec4`，第四个分量取 1，然后从单位矩阵构造位移矩阵。以下摘自 `05_transformations/main.cpp` 处理 `T` 键的分支。
 ```c++
-    if (mode == "--translate-vector") {
-        const glm::vec4 position{1.0F, 0.0F, 0.0F, 1.0F};
-        const glm::mat4 translation{glm::translate(glm::mat4{1.0F}, glm::vec3{1.0F, 1.0F, 0.0F})};
-        const glm::vec4 moved{translation * position};
-        std::cout << '(' << moved.x << ", " << moved.y << ", " << moved.z << ")\n";
-        return EXIT_SUCCESS;
-    }
+        const bool translation_down{glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS};
+        if (!std::exchange(translation_was_down, translation_down) && translation_down) {
+            const glm::vec4 position{1.0F, 0.0F, 0.0F, 1.0F};
+            const glm::mat4 translation{
+                glm::translate(glm::mat4{1.0F}, glm::vec3{1.0F, 1.0F, 0.0F})};
+            const glm::vec4 moved{translation * position};
+            std::cout << '(' << moved.x << ", " << moved.y << ", " << moved.z << ")\n";
+        }
 ```
 
-`glm::translate` 将传入矩阵右乘位移矩阵。这里传入单位矩阵，所以矩阵只包含位移。左乘位置得到 $(1+1,0+1,0+0)$，运行此模式会输出 `(2, 1, 0)`。
+`glm::translate` 将传入矩阵右乘位移矩阵。这里传入单位矩阵，所以矩阵只包含位移。左乘位置得到 $(1+1,0+1,0+0)$，在窗口按 `T` 会在控制台输出 `(2, 1, 0)`。
 
-**旋转并缩放有纹理的矩形。** 现在把上一节的矩形缩放到 0.5 倍，再绕 Z 轴旋转 90°。它在 XY 平面中，所以选择 Z 轴。`glm::radians` 把角度转换成弧度。以下摘自同一文件的渲染循环，`--static` 对应固定结果。后一个分支对应下文的 `--rotate-translate`。
+**旋转并缩放有纹理的矩形。** 现在把上一节的矩形缩放到 0.5 倍，再绕 Z 轴旋转 90°。它在 XY 平面中，所以选择 Z 轴。`glm::radians` 把角度转换成弧度。以下摘自同一文件的渲染循环，启动后按一次空格进入固定旋转缩放，再按一次进入下文的右下角自转案例。
 ```c++
         glm::mat4 transform{1.0F};
         constexpr glm::vec3 z_axis{0.0F, 0.0F, 1.0F};
-        if (mode == "--static") {
+        if (mode == 1U) {
             // GLM: R * S 对列向量先缩放，再绕 Z 轴旋转。
             transform = glm::rotate(transform, glm::radians(90.0F), z_axis);
             transform = glm::scale(transform, glm::vec3{0.5F, 0.5F, 0.5F});
-        } else if (mode == "--rotate-translate") {
+        } else if (mode == 2U) {
             // GLFW: 时间以秒计；每秒旋转 1 弧度。
             const float angle{static_cast<float>(glfwGetTime())};
             transform = glm::translate(transform, glm::vec3{0.5F, -0.5F, 0.0F});
@@ -445,13 +446,15 @@ void main()
 
 `glUniformMatrix4fv` 的四个参数依次是 uniform 位置、矩阵数量、是否把输入按行主序解释，以及指向连续元素的指针。GLM 的矩阵是列主序，`glm::value_ptr` 直接取得数据首地址，因此这里用 `GL_FALSE`，上传一个矩阵。[OpenGL 3.3 Core §2.11.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
+> **常见误解：** 本例的顶点缓冲可以一直复用。动画每帧更新的是变换矩阵，顶点着色器在绘制时用这份矩阵计算新位置。GLM 的矩阵按列主序提供数据，交给 `glUniformMatrix4fv` 时使用 `GL_FALSE`，保持原布局。
+
 > **职责边界：** 应用在 CPU 上用 GLM 计算矩阵，GLFW 提供窗口上下文和动画计时。OpenGL 规范定义 `glUniformMatrix4fv` 如何更新当前程序的 uniform，驱动负责实现这些接口。设置 uniform 时只是更新矩阵数据。等应用提交绘制调用，GPU 执行顶点着色器，才会用这份矩阵乘以每个输入顶点的位置。
 
-运行 `--static` 时，矩形宽、高均减半，并逆时针旋转 90°。下图来自原教程，本例采用彩色测试纹理，观察时可以对照矩形的缩放和朝向。
+切到固定旋转缩放时，矩形宽、高均减半，并逆时针旋转 90°。下图来自原教程，本例采用彩色测试纹理，观察时可以对照矩形的缩放和朝向。
 
 ![原教程的固定旋转和缩放结果](../img/01/07/transformations.png)
 
-**让矩形随时间旋转并位移。** 接着让矩形绕 Z 轴自转，同时把它摆在窗口右下方。上面 `--rotate-translate` 分支调用 `glfwGetTime`，用秒数作为角度，每秒转过 1 弧度。每帧从单位矩阵重建 $T R$，矩形顶点先绕原点旋转，再被移到 $(0.5,-0.5,0)$，中心保持在同一位置。矩形转到斜角时，边角可能超出裁剪范围。[播放原教程的旋转与位移演示](../img/01/07/transformations.mp4) · [原教程参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.1.transformations/transformations.cpp)
+**让矩形随时间旋转并位移。** 接着让矩形绕 Z 轴自转，同时把它摆在窗口右下方。上面的右下角自转分支调用 `glfwGetTime`，用秒数作为角度，每秒转过 1 弧度。每帧从单位矩阵重建 $T R$，矩形顶点先绕原点旋转，再被移到 $(0.5,-0.5,0)$，中心保持在同一位置。矩形转到斜角时，边角可能超出裁剪范围。[播放原教程的旋转与位移演示](../img/01/07/transformations.mp4) · [原教程参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.1.transformations/transformations.cpp)
 
 在固定案例里矩阵可以在初始化时生成。角度随时间变化时，需要更新矩阵数值。把多个变换合并进一个矩阵后，各个顶点使用同一份变换参数，VBO 中的原始顶点保持不动。交换平移和旋转的乘法顺序，会把平移量也转过去，于是矩形会绕原点转动。下一节用矩阵把顶点变换到不同的坐标空间。
 
@@ -473,13 +476,10 @@ cmake --build --preset mingw-gcc-debug
 ```
 
 ```powershell
-.\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe --translate-vector
-.\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe --static
-.\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe --rotate-translate
 .\build\mingw-gcc-debug\apps\01_getting_started\05_transformations\01_getting_started__05_transformations.exe
 ```
 
-依次观察点的打印结果、固定旋转缩放、右下角自转以及默认的缩放旋转位移组合。窗口中按 Esc 退出。
+启动时显示缩放、旋转、位移的组合。按空格依次切换固定旋转缩放、右下角自转、默认画面。标题显示当前案例。在任意画面按 `T` 可在控制台查看齐次点的平移结果。按 Esc 退出。
 
 ## 本章整体回顾
 

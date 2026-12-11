@@ -8,9 +8,12 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #include <glad/glad.h>
 
@@ -140,12 +143,65 @@ void resize_viewport(GLFWwindow*, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
+/** @brief 当前文件组合及其经过编译、链接和 uniform 校验的程序。 */
+struct shader_selection {
+    std::filesystem::path vertex_path;
+    std::filesystem::path fragment_path;
+    std::unique_ptr<shader_program> program;
+};
+
+/** @brief 编译候选文件，并校验绘制需要的活动 uniform。 */
+std::unique_ptr<shader_program> load_shader(const std::filesystem::path& vertex_path,
+                                            const std::filesystem::path& fragment_path) {
+    auto shader{std::make_unique<shader_program>(vertex_path, fragment_path)};
+    shader->use();
+    shader->set_float("brightness", 1.0F);
+    return shader;
+}
+
+/** @brief 接受一个或一对着色器文件，成功后才替换正在使用的组合。 */
+void drop_shader_files(GLFWwindow* window, int count, const char** paths) {
+    // GLFW: 每个窗口持有自己的着色器状态。路径仅在回调期间有效。
+    auto& selection{*static_cast<shader_selection*>(glfwGetWindowUserPointer(window))};
+    try {
+        std::filesystem::path vertex;
+        std::filesystem::path fragment;
+        for (int index{0}; index < count; ++index) {
+            const std::string_view utf8{paths[index]};
+            std::filesystem::path path{std::u8string{utf8.begin(), utf8.end()}};
+            if (path.extension() == ".vs" && vertex.empty()) {
+                vertex = std::move(path);
+            } else if (path.extension() == ".fs" && fragment.empty()) {
+                fragment = std::move(path);
+            } else {
+                throw std::runtime_error{"Drop at most one .vs and one .fs file"};
+            }
+        }
+        if (vertex.empty()) {
+            vertex = selection.vertex_path;
+        }
+        if (fragment.empty()) {
+            fragment = selection.fragment_path;
+        }
+        auto shader{load_shader(vertex, fragment)};
+        selection = shader_selection{std::move(vertex), std::move(fragment), std::move(shader)};
+        // GLFW: 在窗口里反馈替换结果。完整路径和诊断留在控制台。
+        glfwSetWindowTitle(window, "OpenGL Lab - Shader files: loaded [drop .vs / .fs]");
+    } catch (const std::exception& error) {
+        // OpenGL: 候选程序可能已激活。失败后恢复上一个可用程序。
+        selection.program->use();
+        std::cerr << "Shader replacement failed: " << error.what() << '\n';
+        glfwSetWindowTitle(window, "OpenGL Lab - Shader files: kept previous [see console]");
+    }
+}
+
 /** @brief 读取两个 GLSL 文件，按位置和颜色两个顶点属性绘制三角形。 */
 void draw_triangle(GLFWwindow* window, const std::filesystem::path& vertex_path,
                    const std::filesystem::path& fragment_path) {
-    const shader_program shader{vertex_path, fragment_path};
-    shader.use();
-    shader.set_float("brightness", 1.0F);
+    shader_selection selection{vertex_path, fragment_path, load_shader(vertex_path, fragment_path)};
+    // GLFW: 状态只在渲染循环内有效，退出时先解除回调再销毁程序。
+    glfwSetWindowUserPointer(window, &selection);
+    glfwSetDropCallback(window, drop_shader_files);
 
     constexpr std::array<float, 18> vertices{
         -0.5F, -0.5F, 0.0F,  1.0F, 0.15F, 0.15F, 0.5F,  -0.5F, 0.0F,
@@ -179,18 +235,16 @@ void draw_triangle(GLFWwindow* window, const std::filesystem::path& vertex_path,
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+    glfwSetDropCallback(window, nullptr);
+    glfwSetWindowUserPointer(window, nullptr);
     glDeleteBuffers(1, &vbo);
     glDeleteVertexArrays(1, &vao);
 }
 
 }  // namespace
 
-/** @brief 默认读取随示例提供的源码；也可按顶点、片段顺序传入两个文件路径。 */
-int main(int argc, char** argv) {
-    if (argc != 1 && argc != 3) {
-        std::cerr << "Usage: " << argv[0] << " [vertex.vs fragment.fs]\n";
-        return EXIT_FAILURE;
-    }
+/** @brief 读取默认着色器，打开可拖入着色器文件的示例窗口。 */
+int main() {
     // GLFW: 创建 OpenGL 3.3 核心上下文并使其在当前线程生效。
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
@@ -202,7 +256,8 @@ int main(int argc, char** argv) {
 #if defined(__APPLE__)
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
-    GLFWwindow* window{glfwCreateWindow(800, 600, "OpenGL Lab - Shader files", nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(800, 600, "OpenGL Lab - Shader files [drop .vs / .fs]", nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         glfwTerminate();
@@ -222,9 +277,7 @@ int main(int argc, char** argv) {
         resize_viewport(window, width, height);
         glfwSetFramebufferSizeCallback(window, resize_viewport);
         const std::filesystem::path directory{OPENGL_LAB_SHADER_DIR};
-        draw_triangle(window,
-                      argc == 3 ? std::filesystem::path{argv[1]} : directory / "triangle.vs",
-                      argc == 3 ? std::filesystem::path{argv[2]} : directory / "triangle.fs");
+        draw_triangle(window, directory / "triangle.vs", directory / "triangle.fs");
         result = EXIT_SUCCESS;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -1,23 +1,21 @@
 /**
  * @file main.cpp
  * @brief 高级数据独立示例。
- * @details 使用 OpenGL 3.3 Core；Esc 退出，支持 --frames 与 --capture 有限帧检查。
+ * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
  */
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <memory>
 #include <random>
 #include <string>
-#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <glad/glad.h>
@@ -46,13 +44,6 @@ void after_gl_call(const char* name, void*, int, ...) {
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
 constexpr int window_width{800};
 constexpr int window_height{600};
-
-/** @brief 可选命令行参数用于有限帧冒烟运行和保存最后一帧。 */
-struct run_options {
-    int frame_limit{0};
-    int initial_mode{0};
-    std::string capture_path{};
-};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -183,32 +174,10 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 记录 OpenGL 错误，并按需在交换前读取默认后缓冲保存 PPM。 */
-bool finish_frame(GLFWwindow* window, const run_options& options, int frame, int width,
-                  int height) {
+/** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
+bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
-    if (options.frame_limit > 0 && frame == options.frame_limit && !options.capture_path.empty()) {
-        std::vector<unsigned char> pixels(static_cast<std::size_t>(width) *
-                                          static_cast<std::size_t>(height) * 3U);
-        // OpenGL: 紧密打包 RGB 读回行，避免默认四字节对齐填充。
-        glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        // OpenGL: 从默认双缓冲窗口的后缓冲读取待交换图像。
-        glReadBuffer(GL_BACK);
-        // OpenGL: 读回当前帧用于可重复的视觉检查；常规运行不执行。
-        glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
-        std::ofstream output{options.capture_path, std::ios::binary};
-        output << "P6\n" << width << ' ' << height << "\n255\n";
-        const auto row_bytes{static_cast<std::streamsize>(width) * 3};
-        for (int row{height - 1}; row >= 0; --row) {
-            const auto offset{static_cast<std::size_t>(row) * static_cast<std::size_t>(row_bytes)};
-            output.write(reinterpret_cast<const char*>(pixels.data() + offset), row_bytes);
-        }
-        if (!output) {
-            std::cerr << "Capture write failed: " << options.capture_path << '\n';
-            success = false;
-        }
-    }
-    // OpenGL: 检查运行时 API 错误，有限帧运行以非零退出码报告失败。
+    // OpenGL: 检查运行时 API 错误，使程序以非零退出码报告失败。
     for (GLenum error{glGetError()}; error != GL_NO_ERROR; error = glGetError()) {
         std::cerr << "OpenGL error: " << error << '\n';
         success = false;
@@ -217,10 +186,6 @@ bool finish_frame(GLFWwindow* window, const run_options& options, int frame, int
     glfwSwapBuffers(window);
     // GLFW: 分发窗口和输入事件，从而触发注册的回调。
     glfwPollEvents();
-    if (options.frame_limit > 0 && frame >= options.frame_limit) {
-        // GLFW: 标记结束渲染循环，资源在循环退出后释放。
-        glfwSetWindowShouldClose(window, GLFW_TRUE);
-    }
     return success && !api_error;
 }
 constexpr const char* vertex_shader_source{R"glsl(
@@ -245,7 +210,7 @@ void main()
 )glsl"};
 
 /** @brief 在当前有效上下文内创建资源并运行渲染循环。 */
-int run(GLFWwindow* window, const run_options& options) {
+int run(GLFWwindow* window) {
     gpu_resources resources{};
 
     const GLuint program{create_program(resources, vertex_shader_source, fragment_shader_source)};
@@ -262,40 +227,63 @@ int run(GLFWwindow* window, const run_options& options) {
     GLuint staging{0U};
     glGenBuffers(1, &staging);
     resources.buffers.push_back(staging);
+    constexpr GLintptr color_offset{sizeof(positions)};
     glBindBuffer(GL_COPY_READ_BUFFER, staging);
-    glBufferData(GL_COPY_READ_BUFFER, sizeof(colors), nullptr, GL_STATIC_DRAW);
-    void* mapped{options.initial_mode == 0 ?
-                                           // OpenGL: 映射指定范围；使用前必须检查返回指针。
-                     glMapBufferRange(GL_COPY_READ_BUFFER, 0, sizeof(colors), GL_MAP_WRITE_BIT)
-                                           :
-                                           // OpenGL: 映射整个已分配缓冲，解除映射前检查返回指针。
-                     glMapBuffer(GL_COPY_READ_BUFFER, GL_WRITE_ONLY)};
-    if (mapped == nullptr) {
-        std::cerr << "Buffer mapping failed\n";
+    // OpenGL: 在颜色前保留一段未使用的空间，以演示从非零偏移开始的范围映射。
+    glBufferData(GL_COPY_READ_BUFFER, color_offset + sizeof(colors), nullptr, GL_STATIC_DRAW);
+    const auto upload_colors = [&](bool map_range) {
+        glBindBuffer(GL_COPY_READ_BUFFER, staging);
+        // OpenGL: 可映射指定字节范围或整个存储，使用前均须检查指针。
+        void* mapped{map_range ? glMapBufferRange(GL_COPY_READ_BUFFER, color_offset, sizeof(colors),
+                                                  GL_MAP_WRITE_BIT)
+                               : glMapBuffer(GL_COPY_READ_BUFFER, GL_WRITE_ONLY)};
+        if (mapped == nullptr) {
+            std::cerr << "Buffer mapping failed\n";
+            return false;
+        }
+        // OpenGL: 范围映射返回范围起点，整体映射返回缓冲起点。
+        auto* mapped_bytes{static_cast<std::byte*>(mapped)};
+        auto* color_destination{map_range ? mapped_bytes : mapped_bytes + color_offset};
+        std::memcpy(color_destination, colors.data(), sizeof(colors));
+        // OpenGL: 解除映射后指针失效，GL_FALSE 表示内容已损坏。
+        if (glUnmapBuffer(GL_COPY_READ_BUFFER) != GL_TRUE) {
+            std::cerr << "Mapped buffer contents became invalid\n";
+            return false;
+        }
+        glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
+        // OpenGL: 在两个已分配缓冲的字节区间之间复制数据。
+        glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, color_offset, color_offset,
+                            sizeof(colors));
+        return true;
+    };
+
+    bool map_range{true};
+    if (!upload_colors(map_range)) {
         return EXIT_FAILURE;
     }
-    std::memcpy(mapped, colors.data(), sizeof(colors));
-    // OpenGL: 解除映射后指针失效，GL_FALSE 表示内容已损坏。
-    if (glUnmapBuffer(GL_COPY_READ_BUFFER) != GL_TRUE) {
-        std::cerr << "Mapped buffer contents became invalid\n";
-        return EXIT_FAILURE;
-    }
-    glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
-    // OpenGL: 在两个已分配缓冲的字节区间之间复制数据。
-    glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, sizeof(positions),
-                        sizeof(colors));
+    bool previous_space{false};
+
     // OpenGL: 分块布局 [全部位置][全部颜色]；颜色起点是位置块的字节数。
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float),
                           reinterpret_cast<const void*>(sizeof(positions)));
     glEnableVertexAttribArray(1);
 
-    int frame{0};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         // GLFW: 查询 GLFW 缓存的按键状态。
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
             glfwSetWindowShouldClose(window, GLFW_TRUE);
+        }
+        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (!std::exchange(previous_space, space_down) && space_down) {
+            map_range = !map_range;
+            if (!upload_colors(map_range)) {
+                return EXIT_FAILURE;
+            }
+            // GLFW: 两种方法写入相同颜色数据，标题用于区分当前路径。
+            glfwSetWindowTitle(window, map_range ? "OpenGL Lab - Map buffer range [Space]"
+                                                 : "OpenGL Lab - Map entire buffer [Space]");
         }
         int width{0};
         int height{0};
@@ -317,8 +305,7 @@ int run(GLFWwindow* window, const run_options& options) {
         glBindVertexArray(vao);
         // OpenGL: 按照当前 VAO 和程序解释顶点并提交图元。
         glDrawArrays(GL_TRIANGLES, 0, 3);
-        ++frame;
-        if (!finish_frame(window, options, frame, width, height)) {
+        if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
     }
@@ -328,40 +315,7 @@ int run(GLFWwindow* window, const run_options& options) {
 }  // namespace
 
 /** @brief 初始化 OpenGL 3.3 Core，运行示例后按资源依赖顺序销毁上下文。 */
-int main(int argc, char** argv) {
-    run_options options{};
-    for (int index{1}; index < argc; ++index) {
-        const std::string_view argument{argv[index]};
-        if (argument == "--frames" && index + 1 < argc) {
-            const std::string_view value{argv[++index]};
-            const auto [end, error]{
-                std::from_chars(value.data(), value.data() + value.size(), options.frame_limit)};
-            if (error != std::errc{} || end != value.data() + value.size() ||
-                options.frame_limit <= 0) {
-                std::cerr << "--frames requires a positive integer\n";
-                return EXIT_FAILURE;
-            }
-        } else if (argument == "--mode" && index + 1 < argc) {
-            const std::string_view value{argv[++index]};
-            const auto [end, error]{
-                std::from_chars(value.data(), value.data() + value.size(), options.initial_mode)};
-            if (error != std::errc{} || end != value.data() + value.size() ||
-                options.initial_mode < 0 || options.initial_mode >= 2) {
-                std::cerr << "--mode must be in [0, " << 2 - 1 << "]\n";
-                return EXIT_FAILURE;
-            }
-        } else if (argument == "--capture" && index + 1 < argc) {
-            options.capture_path = argv[++index];
-        } else {
-            std::cerr << "Usage: " << argv[0]
-                      << " [--frames N] [--mode M] [--capture output.ppm]\n";
-            return EXIT_FAILURE;
-        }
-    }
-    if (!options.capture_path.empty() && options.frame_limit == 0) {
-        std::cerr << "--capture requires --frames\n";
-        return EXIT_FAILURE;
-    }
+int main() {
     // GLFW: 初始化窗口系统，失败时不继续创建上下文。
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
@@ -373,15 +327,12 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_DEPTH_BITS, 24);
     glfwWindowHint(GLFW_STENCIL_BITS, 8);
-    if (options.frame_limit > 0) {
-        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-    }
 #if defined(__APPLE__)
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
     GLFWwindow* window{glfwCreateWindow(window_width, window_height,
-                                        "OpenGL Lab - 07_advanced_data", nullptr, nullptr)};
+                                        "OpenGL Lab - Map buffer range [Space]", nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -399,7 +350,7 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 #ifdef GLAD_DEBUG
-    // OpenGL: GLAD 调试版本的回调记录错误到 api_error，使有限帧运行返回失败。
+    // OpenGL: GLAD 调试版本的回调记录错误到 api_error，使程序以失败状态退出。
     glad_set_post_callback(after_gl_call);
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
@@ -407,9 +358,9 @@ int main(int argc, char** argv) {
 
     // GLFW: 请求与显示刷新同步，避免无界空转。
     glfwSwapInterval(1);
-    // OpenGL: 读取当前驱动标识用于冒烟日志。
+    // OpenGL: 读取当前驱动标识用于诊断。
     std::cout << "Renderer: " << glGetString(GL_RENDERER) << '\n';
-    const int result{run(window, options)};
+    const int result{run(window)};
     // OpenGL: 非调试生成器也检查资源销毁或末次事件回调留下的错误。
     for (GLenum error{glGetError()}; error != GL_NO_ERROR; error = glGetError()) {
         std::cerr << "OpenGL error: " << error << '\n';

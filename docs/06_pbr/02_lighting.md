@@ -445,7 +445,7 @@ vec3 material_normal() {
 
 ## 本仓库示例
 
-源码：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)，目标 `06_pbr__02_lighting`。Esc 退出键，WASD/鼠标移动视角，滚轮调整 FOV，空格按下切换模式；`--mode M` 选择初始模式。
+源码：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)，目标 `06_pbr__02_lighting`。Esc 退出键，WASD/鼠标移动视角，滚轮调整 FOV，空格按下切换模式，从模式 0 开始。
 
 | 模式 | 可观察内容 |
 | --- | --- |
@@ -458,10 +458,10 @@ vec3 material_normal() {
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 06_pbr__02_lighting
-.\build\mingw-gcc-debug\apps\06_pbr\02_lighting\06_pbr__02_lighting.exe --frames 3 --mode 0 --capture build/pbr_2.ppm
+.\build\mingw-gcc-debug\apps\06_pbr\02_lighting\06_pbr__02_lighting.exe
 ```
 
-依赖尚未安装时先按[构建指南](../build.md)执行 Conan；资源路径基于编译期资源根。`--frames` 使用隐藏窗口并有限帧退出，`--capture` 需要同时指定 `--frames`。IBL 启动预计算可能先于第一帧花费时间；截图帧数不是预计算时间限制。
+依赖尚未安装时先按[构建指南](../build.md)执行 Conan；资源路径基于编译期资源根。
 
 本仓库默认模式实测截图（与正文上游示意图分开）：
 

@@ -123,7 +123,7 @@ void main()
 
 上游把箱底与地板放在同一高度，并让相机进入箱内向下观察：两个面争夺同一片像素，形成锯齿状花纹。本仓库模式 0 为普通遮挡场景，箱底与地面有间隔；要复现原案例，应启动模式 4。程序会把相机放入第一个箱子内部并朝下，箱子中心 `y=-0.25`、高度 1，箱底为 `-0.75`；地板中心 `y=-0.80`、厚度 0.1，顶面也是 `-0.75`。
 
-1. 以 `--mode 4` 启动，观察橙色箱底中出现的地板条纹；用鼠标微调视角，或轻按 WASD，观察争夺区域如何变化。
+1. 从默认画面按四次空格切到模式 4，观察橙色箱底中出现的地板条纹；用鼠标微调视角，或轻按 WASD，观察争夺区域如何变化。
 2. 按空格切到模式 5。程序恢复相同的箱内观察视角，仅将第一个箱子抬高 0.03，使箱底变成 `-0.72`；地板顶面仍为 `-0.75`，两者不再共面。
 3. 比较模式 4 与 5。为了便于观察，两者都使用 `near=0.001`、`far=100`；这个很小的 near 用于展示精度问题，不是实际场景的推荐设置。条纹形态受深度格式、驱动和视角影响，某个静止视角下没有明显条纹不表示共面布局可靠。
 
@@ -170,12 +170,12 @@ void main()
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__01_depth_testing
-.\build\mingw-gcc-debug\apps\04_advanced_opengl\01_depth_testing\04_advanced_opengl__01_depth_testing.exe --mode 0
+.\build\mingw-gcc-debug\apps\04_advanced_opengl\01_depth_testing\04_advanced_opengl__01_depth_testing.exe
 ```
 
-依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。Esc 是退出键；除 07 的二维数据示例外，三维场景支持 WASD、鼠标与滚轮。空格按表中顺序切换（07 用启动参数选择映射方法）。有限帧检查可追加 `--frames 3 --capture output.ppm`，截图取最后一帧；它验证绘制路径，不能代替交互和视觉检查。
+依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。按 Esc 退出。用 WASD 和鼠标移动视角，滚轮调整视野角。空格从模式 0 起按表中顺序循环切换。
 
-| `--mode` | 可观察内容 |
+| 模式 | 可观察内容 |
 | --- | --- |
 | 0 | GL_LESS 场景 |
 | 1 | 原始深度 |

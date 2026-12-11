@@ -68,7 +68,7 @@ $$
 
 GLM 已经提供了 `glm::lookAt(eye, target, up)`。三个参数分别是观察者位置、要看的**点**和一个上方向参考。只看世界原点时，可以把观察位置放在 $(0,0,3)$，用原点作目标和 $(0,1,0)$ 作上方向；此时得到的观察矩阵与上一节的 Z 轴负向平移相同。`front_` 表示方向，从当前位置沿这个方向走一步才得到目标点 `position_ + front_`。[GLM 1.0.1 的 lookAt 实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)
 
-**绕场景观察。** 让摄像机绕 XZ 平面中的圆转动。取半径 10，把时间作为角度，由正弦和余弦算出相机的 X、Z 坐标，Y 保持 0。每帧重新计算位置，但始终指向原点，所以观察方向也随位置改变。启动 `--orbit` 后，渲染循环每帧用当前时间调用下面的函数。代码摘自 `07_camera/main.cpp`。
+**绕场景观察。** 让摄像机绕 XZ 平面中的圆转动。取半径 10，把时间作为角度，由正弦和余弦算出相机的 X、Z 坐标，Y 保持 0。每帧重新计算位置，但始终指向原点，所以观察方向也随位置改变。从默认画面按一次空格进入环绕模式后，渲染循环每帧用当前时间调用下面的函数。代码摘自 `07_camera/main.cpp`。
 ```c++
 glm::mat4 orbit_view_matrix(double time_seconds) {
     constexpr float orbit_radius{10.0F};
@@ -78,11 +78,11 @@ glm::mat4 orbit_view_matrix(double time_seconds) {
 }
 ```
 
-时间为 0 时，相机在 $(0,0,10)$；经过四分之一圈时位于 $(10,0,0)$，仍然看向同一个点。运行 `--orbit`，观察立方体随视角改变的画面。环绕模式根据时间更新位置，按 Esc 退出。[播放原教程的环绕演示](../img/01/09/camera_circle.mp4) · [环绕参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.1.camera_circle/camera_circle.cpp)
+时间为 0 时，相机在 $(0,0,10)$；经过四分之一圈时位于 $(10,0,0)$，仍然看向同一个点。切到环绕模式，观察立方体随视角改变的画面。环绕模式根据时间更新位置，按 Esc 退出。[播放原教程的环绕演示](../img/01/09/camera_circle.mp4) · [环绕参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.1.camera_circle/camera_circle.cpp)
 
 ## 自由移动
 
-让摄像机绕着场景转很有趣，但自己控制摄像机更有趣。先运行 `--keyboard-fixed`，将方向保持为初始的 `front_`，每帧检测按键。按 W/S 就在原位置上加减前向，按 A/D 就减加右向。下面是 `07_camera/main.cpp` 的键盘处理，`camera_step` 是本次移动的距离。
+让摄像机绕着场景转很有趣，但自己控制摄像机更有趣。从环绕模式再按一次空格，进入每帧固定步幅案例。它将方向保持为初始的 `front_`，每帧检测按键。按 W/S 就在原位置上加减前向，按 A/D 就减加右向。下面是 `07_camera/main.cpp` 的键盘处理，`camera_step` 是本次移动的距离。
 ```c++
 void process_input(GLFWwindow* window, Camera& scene_camera, float camera_step) {
     // GLFW: Esc 请求结束当前窗口的渲染循环。
@@ -125,7 +125,7 @@ void Camera::move_right(float distance) {
 
 ### 移动速度
 
-固定步幅模式每帧移动 0.05 个单位。若每秒绘制的帧数翻倍，同样时间内会处理两倍次数的按键，摄像机也就走出两倍距离。使用 `--keyboard` 对照同一组按键。把速度设为 2.50 个单位每秒，再乘相邻两帧的时间差，得到当前帧应移动的距离。以下摘自 `07_camera/main.cpp` 的渲染循环，从资源准备完成后开始计时。
+固定步幅模式每帧移动 0.05 个单位。若每秒绘制的帧数翻倍，同样时间内会处理两倍次数的按键，摄像机也就走出两倍距离。再按一次空格，使用按时间移动的案例对照同一组按键。把速度设为 2.50 个单位每秒，再乘相邻两帧的时间差，得到当前帧应移动的距离。以下摘自 `07_camera/main.cpp` 的渲染循环，从资源准备完成后开始计时。
 ```c++
     // GLFW: 计时的起点设在资源准备完成后，首帧不会把加载时间算成移动时间。
     double last_frame_time{glfwGetTime()};
@@ -133,7 +133,12 @@ void Camera::move_right(float distance) {
         const double current_frame_time{glfwGetTime()};
         const float delta_time{static_cast<float>(current_frame_time - last_frame_time)};
         last_frame_time = current_frame_time;
+```
 
+下面是同一循环切换案例之后的步幅计算。
+```c++
+        const bool orbit{mode == 1U};
+        const bool fixed_step{mode == 2U};
         float camera_step{camera_speed_units_per_second * delta_time};
         if (fixed_step) {
             camera_step = 0.05F;
@@ -145,7 +150,7 @@ void Camera::move_right(float distance) {
 
 持续按住一个方向时，时间差乘以速度再累加，得到的距离与流逝时间成正比。按键采样仍发生在每帧，短按和界面响应会受帧率影响。[播放原教程的移动演示](../img/01/09/camera_smooth.mp4) · [键盘与时间差参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.2.camera_keyboard_dt/camera_keyboard_dt.cpp)
 
-> **进阶（移动距离与时间步长）：** **摄像机用实时经过的秒数计算距离，物理模拟可以另用固定的逻辑步长。** 固定逻辑步长用累加器收集流逝时间，每攒够一个步长便运行一次逻辑，必要时一帧执行多步。这里的 `--keyboard-fixed` 则是每个渲染帧走固定距离，用来观察帧率差异。
+> **进阶（移动距离与时间步长）：** **摄像机按真实时间计算位移，物理模拟可以独立使用固定逻辑步长。** 例如一帧耗时 35 毫秒，逻辑步长为 10 毫秒，便执行 3 次更新，余下的 5 毫秒留给下一帧。渲染可以在最近两次模拟状态之间插值。固定步长便于比较同一输入的模拟结果，过长的步长仍可能漏掉碰撞。这里的固定步幅案例每个渲染帧只走一次，用来观察帧率差异。
 
 ## 视角移动
 
@@ -198,17 +203,15 @@ void Camera::update_camera_front() {
 
 **一句话核心：** GLFW 分发光标事件，回调把位置交给相机。相机计算偏移，更新偏航和俯仰，限制俯仰角，再重算方向。
 
-首先告诉 GLFW 禁用光标。`GLFW_CURSOR_DISABLED` 隐藏系统光标，同时继续报告虚拟光标位置，便于持续转动视角。默认入口把相机对象的地址关联到窗口，再注册光标与滚轮回调。两个键盘对照入口使用同一个类型处理按键。以下摘自 `07_camera/main.cpp`。
+首先告诉 GLFW 禁用光标。`GLFW_CURSOR_DISABLED` 隐藏系统光标，同时继续报告虚拟光标位置，便于持续转动视角。默认入口把相机对象的地址关联到窗口，再注册光标与滚轮回调。切换到环绕和键盘对照案例时解除鼠标与滚轮回调，同时恢复系统光标。以下摘自 `07_camera/main.cpp`。
 ```c++
     Camera scene_camera{};
-    if (use_mouse) {
-        // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
-        glfwSetWindowUserPointer(window, &scene_camera);
-        // GLFW: 禁用光标后，鼠标回调接收虚拟光标位置，滚轮回调调整视野角。
-        glfwSetCursorPosCallback(window, mouse_callback);
-        glfwSetScrollCallback(window, scroll_callback);
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    }
+    // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
+    glfwSetWindowUserPointer(window, &scene_camera);
+    // GLFW: 禁用光标后，鼠标回调接收虚拟光标位置，滚轮回调调整视野角。
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 ```
 
 鼠标移动时，GLFW 会调用 `mouse_callback`。回调取回与窗口关联的相机并转发坐标，之后由 `Camera::process_mouse_position` 更新相机。
@@ -402,18 +405,17 @@ cmake --build --preset mingw-gcc-debug
 ```
 
 ```powershell
-.\build\mingw-gcc-debug\apps\01_getting_started\07_camera\01_getting_started__07_camera.exe --orbit
-.\build\mingw-gcc-debug\apps\01_getting_started\07_camera\01_getting_started__07_camera.exe --keyboard-fixed
-.\build\mingw-gcc-debug\apps\01_getting_started\07_camera\01_getting_started__07_camera.exe --keyboard
 .\build\mingw-gcc-debug\apps\01_getting_started\07_camera\01_getting_started__07_camera.exe
 ```
 
-| 启动方式 | 可观察行为 |
+按空格依次经过下表的案例，最后一项之后回到默认画面。每次切换时重置相机位置、方向与视野角。
+
+| 顺序 | 可观察行为 |
 | --- | --- |
-| `--orbit` | 围绕原点自动环绕，始终看向场景中心 |
-| `--keyboard-fixed` | WASD 按每帧固定步幅移动，观察方向固定 |
-| `--keyboard` | WASD 按经过的时间移动，观察方向固定 |
 | 默认（摄像机类） | WASD 移动、鼠标转视角、滚轮在 1° 至 45° 间改变视野角 |
+| 环绕观察 | 围绕原点自动环绕，始终看向场景中心 |
+| 键盘固定步幅 | WASD 按每帧固定步幅移动，观察方向固定 |
+| 键盘按时间移动 | WASD 按经过的时间移动，观察方向固定 |
 
 各模式按 Esc 退出。窗口初始尺寸为 800×600，实际投影宽高比来自帧缓冲。本例复用同一份立方体几何和纹理，为每个立方体传入各自的模型矩阵。
 

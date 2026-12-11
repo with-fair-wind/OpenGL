@@ -14,7 +14,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <string_view>
+#include <utility>
 
 #include <glad/glad.h>
 
@@ -32,7 +32,7 @@ namespace {
 constexpr int window_width{800};
 constexpr int window_height{600};
 float framebuffer_aspect{static_cast<float>(window_width) / static_cast<float>(window_height)};
-constexpr const char* window_title{"OpenGL Lab - Camera"};
+constexpr const char* window_title{"OpenGL Lab - Camera: keyboard and mouse [Space]"};
 constexpr float mouse_sensitivity{0.10F};
 constexpr float camera_speed_units_per_second{2.50F};
 constexpr glm::vec3 world_up{0.0F, 1.0F, 0.0F};
@@ -300,8 +300,8 @@ GLuint create_shader_program() {
     }
 
     std::array<char, 1024> info_log{};
-    glGetProgramInfoLog(
-        shader_program, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
+    glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
+                        info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
     glDeleteProgram(shader_program);
     return 0U;
@@ -347,16 +347,8 @@ GLuint create_texture() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        static_cast<GLint>(format),
-        width,
-        height,
-        0,
-        format,
-        GL_UNSIGNED_BYTE,
-        image_data.get());
+    glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, format,
+                 GL_UNSIGNED_BYTE, image_data.get());
     glGenerateMipmap(GL_TEXTURE_2D);
 
     return texture;
@@ -369,17 +361,7 @@ GLuint create_texture() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；初始化或资源创建失败返回 EXIT_FAILURE。
  */
-int main(int argc, char** argv) {
-    const std::string_view mode{argc == 2 ? argv[1] : ""};
-    if (argc != 1 && mode != "--orbit" && mode != "--keyboard-fixed" && mode != "--keyboard") {
-        std::cerr << "Usage: " << argv[0] << " [--orbit|--keyboard-fixed|--keyboard]\n";
-        return EXIT_FAILURE;
-    }
-
-    const bool orbit{mode == "--orbit"};
-    const bool fixed_step{mode == "--keyboard-fixed"};
-    const bool use_mouse{mode.empty()};
-
+int main() {
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -404,14 +386,12 @@ int main(int argc, char** argv) {
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     Camera scene_camera{};
-    if (use_mouse) {
-        // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
-        glfwSetWindowUserPointer(window, &scene_camera);
-        // GLFW: 禁用光标后，鼠标回调接收虚拟光标位置，滚轮回调调整视野角。
-        glfwSetCursorPosCallback(window, mouse_callback);
-        glfwSetScrollCallback(window, scroll_callback);
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    }
+    // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
+    glfwSetWindowUserPointer(window, &scene_camera);
+    // GLFW: 禁用光标后，鼠标回调接收虚拟光标位置，滚轮回调调整视野角。
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
@@ -443,60 +423,37 @@ int main(int argc, char** argv) {
     }
 
     constexpr std::array<float, 180> vertices{
-        -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
-        0.5F, -0.5F, -0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        -0.5F, 0.5F, -0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
+        -0.5F, -0.5F, -0.5F, 0.0F, 0.0F, 0.5F,  -0.5F, -0.5F, 1.0F, 0.0F,
+        0.5F,  0.5F,  -0.5F, 1.0F, 1.0F, 0.5F,  0.5F,  -0.5F, 1.0F, 1.0F,
+        -0.5F, 0.5F,  -0.5F, 0.0F, 1.0F, -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
 
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        0.5F, -0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 1.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 1.0F,
-        -0.5F, 0.5F, 0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
+        -0.5F, -0.5F, 0.5F,  0.0F, 0.0F, 0.5F,  -0.5F, 0.5F,  1.0F, 0.0F,
+        0.5F,  0.5F,  0.5F,  1.0F, 1.0F, 0.5F,  0.5F,  0.5F,  1.0F, 1.0F,
+        -0.5F, 0.5F,  0.5F,  0.0F, 1.0F, -0.5F, -0.5F, 0.5F,  0.0F, 0.0F,
 
-        -0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        -0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        -0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
+        -0.5F, 0.5F,  0.5F,  1.0F, 0.0F, -0.5F, 0.5F,  -0.5F, 1.0F, 1.0F,
+        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F, -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
+        -0.5F, -0.5F, 0.5F,  0.0F, 0.0F, -0.5F, 0.5F,  0.5F,  1.0F, 0.0F,
 
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
+        0.5F,  0.5F,  0.5F,  1.0F, 0.0F, 0.5F,  0.5F,  -0.5F, 1.0F, 1.0F,
+        0.5F,  -0.5F, -0.5F, 0.0F, 1.0F, 0.5F,  -0.5F, -0.5F, 0.0F, 1.0F,
+        0.5F,  -0.5F, 0.5F,  0.0F, 0.0F, 0.5F,  0.5F,  0.5F,  1.0F, 0.0F,
 
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, -0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, -0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, -0.5F, 0.5F, 1.0F, 0.0F,
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
+        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F, 0.5F,  -0.5F, -0.5F, 1.0F, 1.0F,
+        0.5F,  -0.5F, 0.5F,  1.0F, 0.0F, 0.5F,  -0.5F, 0.5F,  1.0F, 0.0F,
+        -0.5F, -0.5F, 0.5F,  0.0F, 0.0F, -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
 
-        -0.5F, 0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        -0.5F, 0.5F, 0.5F, 0.0F, 0.0F,
-        -0.5F, 0.5F, -0.5F, 0.0F, 1.0F,
+        -0.5F, 0.5F,  -0.5F, 0.0F, 1.0F, 0.5F,  0.5F,  -0.5F, 1.0F, 1.0F,
+        0.5F,  0.5F,  0.5F,  1.0F, 0.0F, 0.5F,  0.5F,  0.5F,  1.0F, 0.0F,
+        -0.5F, 0.5F,  0.5F,  0.0F, 0.0F, -0.5F, 0.5F,  -0.5F, 0.0F, 1.0F,
     };
 
     constexpr std::array<glm::vec3, 10> cube_positions{
-        glm::vec3{0.0F, 0.0F, 0.0F},
-        glm::vec3{2.0F, 5.0F, -15.0F},
-        glm::vec3{-1.5F, -2.2F, -2.5F},
-        glm::vec3{-3.8F, -2.0F, -12.3F},
-        glm::vec3{2.4F, -0.4F, -3.5F},
-        glm::vec3{-1.7F, 3.0F, -7.5F},
-        glm::vec3{1.3F, -2.0F, -2.5F},
-        glm::vec3{1.5F, 2.0F, -2.5F},
-        glm::vec3{1.5F, 0.2F, -1.5F},
-        glm::vec3{-1.3F, 1.0F, -1.5F},
+        glm::vec3{0.0F, 0.0F, 0.0F},    glm::vec3{2.0F, 5.0F, -15.0F},
+        glm::vec3{-1.5F, -2.2F, -2.5F}, glm::vec3{-3.8F, -2.0F, -12.3F},
+        glm::vec3{2.4F, -0.4F, -3.5F},  glm::vec3{-1.7F, 3.0F, -7.5F},
+        glm::vec3{1.3F, -2.0F, -2.5F},  glm::vec3{1.5F, 2.0F, -2.5F},
+        glm::vec3{1.5F, 0.2F, -1.5F},   glm::vec3{-1.3F, 1.0F, -1.5F},
     };
 
     GLuint vertex_array_object{0};
@@ -507,11 +464,8 @@ int main(int argc, char** argv) {
 
     glBindVertexArray(vertex_array_object);
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
-        vertices.data(),
-        GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                 vertices.data(), GL_STATIC_DRAW);
 
     constexpr GLsizei vertex_stride{5 * static_cast<GLsizei>(sizeof(float))};
     constexpr auto texture_coord_offset{3 * sizeof(float)};
@@ -519,13 +473,8 @@ int main(int argc, char** argv) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
     glEnableVertexAttribArray(0);
 
-    glVertexAttribPointer(
-        1,
-        2,
-        GL_FLOAT,
-        GL_FALSE,
-        vertex_stride,
-        reinterpret_cast<const void*>(texture_coord_offset));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, vertex_stride,
+                          reinterpret_cast<const void*>(texture_coord_offset));
     glEnableVertexAttribArray(1);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -551,6 +500,15 @@ int main(int argc, char** argv) {
 
     glUniform1i(texture_uniform, 0);
 
+    constexpr std::array titles{
+        window_title,
+        "OpenGL Lab - Camera: orbit [Space]",
+        "OpenGL Lab - Camera: keyboard, distance per frame [Space]",
+        "OpenGL Lab - Camera: keyboard, speed per second [Space]",
+    };
+    std::size_t mode{0U};
+    bool space_was_down{false};
+
     // GLFW: 计时的起点设在资源准备完成后，首帧不会把加载时间算成移动时间。
     double last_frame_time{glfwGetTime()};
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
@@ -558,6 +516,21 @@ int main(int argc, char** argv) {
         const float delta_time{static_cast<float>(current_frame_time - last_frame_time)};
         last_frame_time = current_frame_time;
 
+        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (!std::exchange(space_was_down, space_down) && space_down) {
+            mode = (mode + 1U) % titles.size();
+            // Camera: 从同一机位比较各案例，也重置首次鼠标位置的基准。
+            scene_camera = Camera{};
+            const bool use_mouse{mode == 0U};
+            glfwSetCursorPosCallback(window, use_mouse ? mouse_callback : nullptr);
+            glfwSetScrollCallback(window, use_mouse ? scroll_callback : nullptr);
+            glfwSetInputMode(window, GLFW_CURSOR,
+                             use_mouse ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+            // GLFW: 标题标出当前的观察或移动方式。
+            glfwSetWindowTitle(window, titles[mode]);
+        }
+        const bool orbit{mode == 1U};
+        const bool fixed_step{mode == 2U};
         float camera_step{camera_speed_units_per_second * delta_time};
         if (fixed_step) {
             camera_step = 0.05F;

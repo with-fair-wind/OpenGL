@@ -28,26 +28,38 @@ flowchart LR
 
 另一条路径是映射：`glMapBuffer` 返回可在 CPU 访问的指针，访问方式如 `GL_WRITE_ONLY`；`glMapBufferRange` 选择范围和标志。映射不意味着应用拿到了显卡物理内存地址，实现可能使用可见映射或中转存储。
 
-本例模式 0 映射指定范围，模式 1 映射整个 staging 缓冲。两者都检查空指针，写入后调用 `glUnmapBuffer` 并检查布尔结果。解除映射后原指针失效；返回 `GL_FALSE` 表示内容可能损坏，应重新建立数据，而不是继续绘制。普通非持久映射期间也不能把该缓冲按常规绘制读取方式直接使用。
+本例给 staging 缓冲预留了一段前缀，颜色块从偏移 `color_offset` 开始。启动时只映射颜色块，按空格切到整体映射。前者得到的指针已经指向颜色块，后者得到的是缓冲起点，写入前还要加上偏移。以下摘自 `07_advanced_data/main.cpp` 的 `run`。两者都检查空指针，写入后调用 `glUnmapBuffer` 并检查布尔结果。解除映射后原指针失效；返回 `GL_FALSE` 表示内容可能损坏，应重新建立数据，而不是继续绘制。普通非持久映射期间也不能把该缓冲按常规绘制读取方式直接使用。
 
 ```cpp
-    void* mapped{options.initial_mode == 0 ?
-                                           // OpenGL: 映射指定范围；使用前必须检查返回指针。
-                     glMapBufferRange(GL_COPY_READ_BUFFER, 0, sizeof(colors), GL_MAP_WRITE_BIT)
-                                           :
-                                           // OpenGL: 映射整个已分配缓冲，解除映射前检查返回指针。
-                     glMapBuffer(GL_COPY_READ_BUFFER, GL_WRITE_ONLY)};
-    if (mapped == nullptr) {
-        std::cerr << "Buffer mapping failed\n";
-        return EXIT_FAILURE;
-    }
-    std::memcpy(mapped, colors.data(), sizeof(colors));
-    // OpenGL: 解除映射后指针失效，GL_FALSE 表示内容已损坏。
-    if (glUnmapBuffer(GL_COPY_READ_BUFFER) != GL_TRUE) {
-        std::cerr << "Mapped buffer contents became invalid\n";
-        return EXIT_FAILURE;
-    }
-    glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
+    constexpr GLintptr color_offset{sizeof(positions)};
+    glBindBuffer(GL_COPY_READ_BUFFER, staging);
+    // OpenGL: 在颜色前保留一段未使用的空间，以演示从非零偏移开始的范围映射。
+    glBufferData(GL_COPY_READ_BUFFER, color_offset + sizeof(colors), nullptr, GL_STATIC_DRAW);
+    const auto upload_colors = [&](bool map_range) {
+        glBindBuffer(GL_COPY_READ_BUFFER, staging);
+        // OpenGL: 可映射指定字节范围或整个存储，使用前均须检查指针。
+        void* mapped{map_range ? glMapBufferRange(GL_COPY_READ_BUFFER, color_offset, sizeof(colors),
+                                                  GL_MAP_WRITE_BIT)
+                               : glMapBuffer(GL_COPY_READ_BUFFER, GL_WRITE_ONLY)};
+        if (mapped == nullptr) {
+            std::cerr << "Buffer mapping failed\n";
+            return false;
+        }
+        // OpenGL: 范围映射返回范围起点，整体映射返回缓冲起点。
+        auto* mapped_bytes{static_cast<std::byte*>(mapped)};
+        auto* color_destination{map_range ? mapped_bytes : mapped_bytes + color_offset};
+        std::memcpy(color_destination, colors.data(), sizeof(colors));
+        // OpenGL: 解除映射后指针失效，GL_FALSE 表示内容已损坏。
+        if (glUnmapBuffer(GL_COPY_READ_BUFFER) != GL_TRUE) {
+            std::cerr << "Mapped buffer contents became invalid\n";
+            return false;
+        }
+        glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
+        // OpenGL: 在两个已分配缓冲的字节区间之间复制数据。
+        glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, color_offset, color_offset,
+                            sizeof(colors));
+        return true;
+    };
 ```
 
 失败分支打印错误并返回失败。映射适合直接生成或读取文件数据到目标区域，但不保证比一次上传更快；同步、复制量和使用模式都影响收益。
@@ -88,20 +100,20 @@ flowchart LR
 
 如果两个缓冲平常都用 `GL_ARRAY_BUFFER`，它们仍可分别绑定到 `GL_COPY_READ_BUFFER` 和 `GL_COPY_WRITE_BUFFER`，不需要改变对象本身。这样还能避免为数据搬运而意外改写顶点配置；`GL_ELEMENT_ARRAY_BUFFER` 的绑定尤其属于当前 VAO 状态，应谨慎处理。
 
-本例先给 staging 分配颜色存储，经映射填入颜色，再把它复制到最终顶点缓冲的颜色块：
+本例把 staging 中已经写好的颜色段复制到顶点缓冲的颜色块。这里源、目标的颜色偏移恰好一致，两个偏移参数仍分别指定。
 
 ```cpp
-    glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
-    // OpenGL: 在两个已分配缓冲的字节区间之间复制数据。
-    glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, sizeof(positions),
-                        sizeof(colors));
+        glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
+        // OpenGL: 在两个已分配缓冲的字节区间之间复制数据。
+        glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, color_offset, color_offset,
+                            sizeof(colors));
 ```
 
 底本还展示保留读源在 `GL_ARRAY_BUFFER`、只把写目标设为 `GL_COPY_WRITE_BUFFER` 的等价方案。要点是两个目标能分别指向两个缓冲，而不是必须选择一对特殊名字。复制由实现执行，不要求应用先 `glGetBufferSubData` 读回 CPU 再重新上传。
 
 > **常见误解：** `glBufferData` 是分配/替换存储，`glBufferSubData` 是写已有子区，`glCopyBufferSubData` 是存储间复制。三个函数都带 size，却有不同的前置条件，不能混用。
 
-> **进阶（映射与同步）：** **CPU 可以访问一个指针，不代表 GPU 已经不再使用对应数据。** 常规映射可能等待前面的 GPU 工作，范围映射标志也有各自同步契约。本例在开始绘制前一次性初始化，避免展示未经说明的异步写入。持续流式更新应结合多缓冲、孤立存储或明确同步策略设计；不要随意加入 unsynchronized 标志来掩盖等待。
+> **进阶（映射与同步）：** **CPU 可以访问一个指针，不代表 GPU 已经不再使用对应数据。** 常规映射可能等待前面的 GPU 工作，范围映射标志也有各自同步契约。本例在首次绘制前初始化颜色，每次切换映射方法时再写入一次。持续流式更新应结合多缓冲、孤立存储或明确同步策略设计；不要随意加入 unsynchronized 标志来掩盖等待。
 
 ## 本仓库示例
 
@@ -110,12 +122,12 @@ flowchart LR
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__07_advanced_data
-.\build\mingw-gcc-debug\apps\04_advanced_opengl\07_advanced_data\04_advanced_opengl__07_advanced_data.exe --mode 0
+.\build\mingw-gcc-debug\apps\04_advanced_opengl\07_advanced_data\04_advanced_opengl__07_advanced_data.exe
 ```
 
-依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。Esc 是退出键；除 07 的二维数据示例外，三维场景支持 WASD、鼠标与滚轮。空格按表中顺序切换（07 用启动参数选择映射方法）。有限帧检查可追加 `--frames 3 --capture output.ppm`，截图取最后一帧；它验证绘制路径，不能代替交互和视觉检查。
+依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。按 Esc 退出。按空格在两种映射方法之间切换，窗口标题显示当前方法。两种方法写入相同的顶点颜色，画面应保持一致。
 
-| `--mode` | 可观察内容 |
+| 模式 | 可观察内容 |
 | --- | --- |
 | 0 | 范围映射与复制 |
 | 1 | 完整缓冲映射与复制 |

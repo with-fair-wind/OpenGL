@@ -284,12 +284,12 @@ void main() {
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__09_geometry_shader
-.\build\mingw-gcc-debug\apps\04_advanced_opengl\09_geometry_shader\04_advanced_opengl__09_geometry_shader.exe --mode 0
+.\build\mingw-gcc-debug\apps\04_advanced_opengl\09_geometry_shader\04_advanced_opengl__09_geometry_shader.exe
 ```
 
-依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。Esc 是退出键；除 07 的二维数据示例外，三维场景支持 WASD、鼠标与滚轮。空格按表中顺序切换（07 用启动参数选择映射方法）。有限帧检查可追加 `--frames 3 --capture output.ppm`，截图取最后一帧；它验证绘制路径，不能代替交互和视觉检查。
+依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。按 Esc 退出。用 WASD 和鼠标移动视角，滚轮调整视野角。空格从模式 0 起按表中顺序循环切换。
 
-| `--mode` | 可观察内容 |
+| 模式 | 可观察内容 |
 | --- | --- |
 | 0 | 彩色雪顶房子 |
 | 1 | 点传递 |

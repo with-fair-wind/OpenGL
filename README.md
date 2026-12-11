@@ -83,7 +83,7 @@ Conan 当前管理这些库：
 
 ## 构建
 
-完整构建矩阵、Conan 安装方式、单配置/多配置生成器说明，以及运行示例的命令见 [构建指南](docs/build.md)。
+示例直接启动，多模式案例用窗口按键切换。完整构建矩阵、Conan 安装方式、产物布局和运行命令见 [构建指南](docs/build.md)。
 
 当前以 configure + build 作为冒烟检查，尚未接入 CTest 测试用例、测试框架或 CI。
 
@@ -114,10 +114,10 @@ Conan 当前管理这些库：
 2. Mesh 数据与 GPU 资源生命周期：`apps/03_model_loading/02_mesh/`
 3. Model 多网格、多材质与贴图回退：`apps/03_model_loading/03_model/`
 
-第四阶段进入[高级 OpenGL](docs/04_advanced_opengl/README.md)：深度测试 → 模板测试 → 混合 → 面剔除 → 帧缓冲 → 立方体贴图 → 高级数据 → 高级 GLSL → 几何着色器 → 实例化 → 抗锯齿。每节均有独立示例；键鼠、空格切换与有限帧运行方式见[构建指南](docs/build.md#高级-opengl-示例)。
+第四阶段进入[高级 OpenGL](docs/04_advanced_opengl/README.md)：深度测试 → 模板测试 → 混合 → 面剔除 → 帧缓冲 → 立方体贴图 → 高级数据 → 高级 GLSL → 几何着色器 → 实例化 → 抗锯齿。每节均有独立示例；启动命令、键鼠操作和空格切换方式见[构建指南](docs/build.md#高级-opengl-示例)。
 
 继续扩展时沿用独立示例结构；需要引入可复用封装时，再单独设计公共模块及其测试。
 
-第五阶段进入[高级光照](docs/05_advanced_lighting/README.md)：Blinn-Phong → Gamma → 二维/点光源阴影 → 法线/视差贴图 → HDR/泛光 → 延迟着色与 SSAO。10 个独立目标支持有限帧运行和按模式截图，教学图片、材质和验证边界见该章覆盖清单。
+第五阶段进入[高级光照](docs/05_advanced_lighting/README.md)：Blinn-Phong → Gamma → 二维/点光源阴影 → 法线/视差贴图 → HDR/泛光 → 延迟着色与 SSAO。10 个独立目标可在窗口内切换案例，教学图片、材质和验证边界见该章覆盖清单。
 
 第六阶段进入 [PBR](docs/06_pbr/README.md)：微表面/辐射度量理论 → 直接光 BRDF → 漫反射环境卷积 → 镜面分割求和。五套真实材质、HDR 六面捕获、GGX 预过滤、BRDF LUT、模型导入与双环境均有对应代码或模式；上游编号差异和技术纠错见覆盖清单。

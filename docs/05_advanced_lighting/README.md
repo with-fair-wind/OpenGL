@@ -19,12 +19,12 @@
 
 10 个自包含目标、63 个模式；GLSL 内嵌，helper 在各文件匿名命名空间独立复制。复用 GLFW/GLAD/GLM/stb/Assimp，不增加 Conan 包。首次依赖准备、preset 和全部目标名称见[构建指南](../build.md#高级光照示例)。
 
-Esc 退出，WASD/鼠标移动观察，滚轮改变 FOV，空格按各篇表格循环模式；`--mode M` 选择初始模式，`--frames 3 --capture output.ppm` 隐藏运行并保存末帧。视差示例 Q/E 调深度尺度，HDR/泛光 Q/E 调曝光。
+Esc 退出，WASD/鼠标移动观察，滚轮改变 FOV，空格从模式 0 起按各篇表格循环切换。视差示例 Q/E 调深度尺度，HDR/泛光 Q/E 调曝光。
 
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
-.\build\mingw-gcc-debug\apps\05_advanced_lighting\10_ssao\05_advanced_lighting__10_ssao.exe --mode 0
+.\build\mingw-gcc-debug\apps\05_advanced_lighting\10_ssao\05_advanced_lighting__10_ssao.exe
 ```
 
 ## 章节主线

@@ -716,7 +716,7 @@ LUT 展开式是 F0·A+B，所以本仓库镜面组合使用 f0；上游使用 f
 
 ## 本仓库示例
 
-源码：[`apps/06_pbr/04_specular_ibl/main.cpp`](../../apps/06_pbr/04_specular_ibl/main.cpp)，目标 `06_pbr__04_specular_ibl`。Esc 退出键，WASD/鼠标移动视角，滚轮调整 FOV，空格按下切换模式；`--mode M` 选择初始模式。
+源码：[`apps/06_pbr/04_specular_ibl/main.cpp`](../../apps/06_pbr/04_specular_ibl/main.cpp)，目标 `06_pbr__04_specular_ibl`。Esc 退出键，WASD/鼠标移动视角，滚轮调整 FOV，空格按下切换模式，从模式 0 开始。
 
 | 模式 | 可观察内容 |
 | --- | --- |
@@ -737,10 +737,10 @@ LUT 展开式是 F0·A+B，所以本仓库镜面组合使用 f0；上游使用 f
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 06_pbr__04_specular_ibl
-.\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe --frames 3 --mode 0 --capture build/pbr_4.ppm
+.\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe
 ```
 
-依赖尚未安装时先按[构建指南](../build.md)执行 Conan；资源路径基于编译期资源根。`--frames` 使用隐藏窗口并有限帧退出，`--capture` 需要同时指定 `--frames`。IBL 启动预计算可能先于第一帧花费时间；截图帧数不是预计算时间限制。
+依赖尚未安装时先按[构建指南](../build.md)执行 Conan；资源路径基于编译期资源根。IBL 目标在首帧前会预计算环境贴图，启动时可能需要等待。
 
 本仓库默认模式实测截图（与正文上游示意图分开）：
 

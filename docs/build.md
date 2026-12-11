@@ -289,6 +289,8 @@ build/msvc-vs2026/OpenGLLab.sln
 
 窗口打开后，按 `Esc` 退出。摄像机示例会捕获鼠标光标，使用 `W/A/S/D` 移动、鼠标移动调整视角、滚轮调整 FOV。纹理相关示例会从源码树的 `assets/textures/` 加载图片；模型加载章节（`03_model_loading`）会从 `assets/models/` 读取 OBJ 模型及其材质贴图，并在控制台打印场景统计与材质回退信息。如果移动仓库目录，请重新 configure/build，让 `OPENGL_LAB_ASSET_ROOT` 更新为新的路径。
 
+三角形、着色器、变换、坐标系统和摄像机示例均用空格循环切换案例。在变换示例中按 `T` 可在控制台查看点的平移结果。纹理示例按 `1`–`5` 选择教学类别，按空格切换组内画面。窗口标题显示当前案例及左右对照的顺序。文件着色器目标可将 `.vs` 或 `.fs` 拖入窗口，详见[着色器示例](01_getting_started/05_shaders.md#本仓库示例)。
+
 注意从 MSYS2 Git Bash 运行时，Git 自带的 `mingw64/bin` 可能排在 `ucrt64/bin` 之前，导致 exe 加载到不匹配的 `libstdc++-6.dll`/`libgcc_s_seh-1.dll` 而立即退出（退出码 127）。此时把 `ucrt64/bin` 提到 PATH 最前，或改用 PowerShell/CMD 运行。
 
 ## 高级 OpenGL 示例
@@ -303,7 +305,7 @@ build/msvc-vs2026/OpenGLLab.sln
 | `04_face_culling` | `04_advanced_opengl__04_face_culling` | CCW / CW 正面定义 |
 | `05_framebuffers` | `04_advanced_opengl__05_framebuffers` | 原色 / 反相 / 加权灰度 / 锐化 / 模糊 / 边缘检测 / 平均灰度 |
 | `06_cubemaps` | `04_advanced_opengl__06_cubemaps` | 立方体反射 / 折射 / 模型反射 / 折射 |
-| `07_advanced_data` | `04_advanced_opengl__07_advanced_data` | 无空格切换；`--mode 0` 范围映射，`--mode 1` 整体映射 |
+| `07_advanced_data` | `04_advanced_opengl__07_advanced_data` | 范围映射 / 整体映射，标题标出当前方法 |
 | `08_advanced_glsl` | `04_advanced_opengl__08_advanced_glsl` | UBO / 点尺寸与 ID / 窗口坐标 / 正反面 / 深度输出 |
 | `09_geometry_shader` | `04_advanced_opengl__09_geometry_shader` | 雪顶房子 / 点传递 / 线段 / 彩色房子 / 模型爆破 / 法线叠加 / 绿色房子 |
 | `10_instancing` | `04_advanced_opengl__10_instancing` | 实例数组 / uniform 数组 / 普通小行星 / 矩阵实例小行星 / ID 尺寸渐变 |
@@ -325,18 +327,9 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__05_framebuff
 .\build\msvc-ninja-multi\apps\04_advanced_opengl\05_framebuffers\Debug\04_advanced_opengl__05_framebuffers.exe
 ```
 
-### 有限帧检查与截图
+多模式示例启动后显示模式 0，按空格依表中的顺序循环切换。模板轮廓示例展示固定场景。
 
-本章新示例支持 `--frames N`：N 为正整数，创建隐藏窗口并绘制指定帧数后自动退出，便于驱动上的冒烟检查。配合 `--capture <path.ppm>` 保存最后一帧的默认后缓冲；输出目录需已存在，图像为从上到下的二进制 PPM（P6）。未指定参数时正常显示交互窗口。
-
-`--mode M` 可直接选择初始显示模式，编号从 0 开始，顺序与上表空格切换一致；没有切换模式的示例只接受 0。该参数同时适用于交互窗口和有限帧运行，便于复现深度显示、后处理、反射/折射及 MSAA 开关画面。
-
-```powershell
-.\build\mingw-gcc-debug\apps\04_advanced_opengl\11_anti_aliasing\04_advanced_opengl__11_anti_aliasing.exe --frames 3 --capture build\anti_aliasing.ppm
-.\build\mingw-gcc-debug\apps\04_advanced_opengl\05_framebuffers\04_advanced_opengl__05_framebuffers.exe --frames 3 --mode 2 --capture build\framebuffers_grayscale.ppm
-```
-
-GLFW/GLAD 初始化、shader 编译链接、必需 uniform、缓冲映射、FBO 完整性、截图写入或帧内 OpenGL 错误会报告失败并返回非零退出码。零退出码能证明这些运行路径通过，仍应结合画面检查视觉效果；隐藏窗口运行不会替代实际键鼠和窗口缩放的交互验证。离屏 MSAA 会打印请求的采样数，实际附件是否兼容还由完整性检查确认。
+GLFW/GLAD 初始化、着色器编译链接、必需 uniform、缓冲映射、FBO 完整性或帧内 OpenGL 错误会报告失败并返回非零退出码。离屏 MSAA 会打印请求的采样数，并检查帧缓冲附件是否完整。
 
 ## 高级光照示例
 
@@ -358,15 +351,14 @@ GLFW/GLAD 初始化、shader 编译链接、必需 uniform、缓冲映射、FBO 
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
-.\build\mingw-gcc-debug\apps\05_advanced_lighting\10_ssao\05_advanced_lighting__10_ssao.exe --mode 0
-.\build\mingw-gcc-debug\apps\05_advanced_lighting\09_deferred_shading\05_advanced_lighting__09_deferred_shading.exe --frames 3 --mode 7 --capture build\light_volumes.ppm
+.\build\mingw-gcc-debug\apps\05_advanced_lighting\10_ssao\05_advanced_lighting__10_ssao.exe
 ```
 
-所有示例 Esc 退出，WASD/鼠标控制相机，滚轮缩放 FOV，空格循环模式。06_parallax_mapping 的 Q/E 减少/增加深度尺度，07_hdr 和 08_bloom 的 Q/E 调曝光。`--frames`、`--mode` 和 `--capture` 的约定与第四章一致；多配置生成器运行路径在目标目录下增加 `Debug/Release` 层。
+所有示例 Esc 退出，WASD/鼠标控制相机，滚轮缩放 FOV，空格循环模式。06_parallax_mapping 的 Q/E 减少/增加深度尺度，07_hdr 和 08_bloom 的 Q/E 调曝光。多配置生成器运行路径在目标目录下增加 `Debug/Release` 层。
 
 02_gamma_correction 使用明确的 GL_SRGB8_ALPHA8 离屏附件演示硬件输出编码，随后关闭 sRGB 转换并复制编码值到窗口；不假设默认后缓冲响应 GLFW sRGB 请求。09_deferred_shading 在同尺寸、同 D24S8 格式的两个自建目标之间复制深度，再画正向光源标记，最后统一输出。所有需要可变尺寸附件的目标按帧缓冲物理像素更新，最小化时暂停绘制。
 
-05_normal_mapping、09_deferred_shading 与 10_ssao 使用已有 Assimp 包；所有例子复用 stb_image。新增材质资源与切线/图片方向约定见[资源记录](../assets/chapter05_resources.md)。有限帧运行报告编译链接、必需 uniform、资源、FBO、截图和 OpenGL 错误，仍不能替代完整交互与性能验证。
+05_normal_mapping、09_deferred_shading 与 10_ssao 使用已有 Assimp 包；所有例子复用 stb_image。新增材质资源与切线/图片方向约定见[资源记录](../assets/chapter05_resources.md)。程序会报告着色器、资源加载、帧缓冲与 OpenGL 错误。
 
 ## PBR 示例
 
@@ -381,12 +373,11 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 06_pbr__02_lighting 06_pbr__03_diffuse_irradiance 06_pbr__04_specular_ibl
-.\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe --mode 3
-.\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe --frames 3 --mode 4 --capture build\pbr_model.ppm
+.\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe
 ```
 
-Esc 退出，WASD/鼠标控制相机，滚轮改变 FOV，空格切换模式。镜面示例在切换场景时设置相应初始视角；预过滤天空盒诊断面向两个立方体面的交界，以便观察跨面过滤。模式 8/11 分别启用/禁用无缝过滤。有限帧、模式和截图参数含义与前两章相同，多配置生成器仍需在目标目录下增加 `Debug/Release` 层。
+Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV，空格从模式 0 开始循环切换。镜面示例在切换场景时设置相应初始视角。预过滤天空盒案例面向两个立方体面的交界，以便观察跨面过滤。模式 8/11 分别启用和禁用无缝过滤。多配置生成器在目标目录下增加 `Debug/Release` 层。
 
-IBL 在启动时实际计算环境 cubemap、E/π 卷积、粗糙度 mip 和 BRDF LUT，第一帧前可能花费时间；`--frames` 不包含预计算过程。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
+IBL 在启动时实际计算环境 cubemap、E/π 卷积、粗糙度 mip 和 BRDF LUT，第一帧前可能花费时间。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
 
-资源由 `OPENGL_LAB_ASSET_ROOT` 定位。五套材质共 25 张图片、两张 HDR 和自制模型来源见[资源记录](../assets/chapter06_resources.md)；原始材质保留上游分辨率，镜面程序同时加载五套材质。04 使用已有 Assimp 导入多部件模型，按 MTL 名称映射到明确材质集合，不假定 OBJ/MTL 自带统一 PBR 语义。FBO 完整性、必需 uniform、shader/资源/截图失败会阻止继续运行；最小化时暂停绘制，恢复后按实际帧缓冲尺寸设置视口。
+资源由 `OPENGL_LAB_ASSET_ROOT` 定位。五套材质共 25 张图片、两张 HDR 和自制模型来源见[资源记录](../assets/chapter06_resources.md)；原始材质保留上游分辨率，镜面程序同时加载五套材质。04 使用已有 Assimp 导入多部件模型，按 MTL 名称映射到明确材质集合，不假定 OBJ/MTL 自带统一 PBR 语义。帧缓冲不完整、必需 uniform 缺失、着色器或资源加载错误都会报告失败。最小化时暂停绘制，恢复后按实际帧缓冲尺寸设置视口。

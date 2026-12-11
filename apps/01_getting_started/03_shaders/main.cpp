@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
-#include <string_view>
+#include <utility>
 
 #include <glad/glad.h>
 
@@ -22,7 +22,7 @@ namespace {
 
 constexpr int window_width{800};
 constexpr int window_height{600};
-constexpr const char* window_title{"OpenGL Lab - Shaders"};
+constexpr const char* window_title{"OpenGL Lab - Shaders: vertex colors [Space]"};
 
 constexpr const char* vertex_shader_source{R"glsl(
 #version 330 core
@@ -142,8 +142,8 @@ GLuint create_shader_program(const char* fragment_source) {
     }
 
     std::array<char, 1024> info_log{};
-    glGetProgramInfoLog(
-        shader_program, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
+    glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
+                        info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
     glDeleteProgram(shader_program);
     return 0U;
@@ -156,12 +156,7 @@ GLuint create_shader_program(const char* fragment_source) {
  *
  * @return 正常运行返回 EXIT_SUCCESS；初始化、编译或链接失败返回 EXIT_FAILURE。
  */
-int main(int argc, char** argv) {
-    const bool animate_color{argc == 2 && std::string_view{argv[1]} == "--uniform"};
-    if (argc != 1 && !animate_color) {
-        std::cerr << "Usage: " << argv[0] << " [--uniform]\n";
-        return EXIT_FAILURE;
-    }
+int main() {
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -195,32 +190,31 @@ int main(int argc, char** argv) {
 
     glViewport(0, 0, window_width, window_height);
 
-    const GLuint shader_program{
-        create_shader_program(animate_color ? uniform_fragment_source : fragment_shader_source)};
-    if (shader_program == 0U) {
+    const GLuint vertex_color_program{create_shader_program(fragment_shader_source)};
+    const GLuint uniform_program{create_shader_program(uniform_fragment_source)};
+    if (vertex_color_program == 0U || uniform_program == 0U) {
+        glDeleteProgram(vertex_color_program);
+        glDeleteProgram(uniform_program);
         glfwDestroyWindow(window);
         glfwTerminate();
         return EXIT_FAILURE;
     }
 
-    GLint color_location{-1};
-    if (animate_color) {
-        // OpenGL: 位置属于已链接的程序，可以在首次激活前查询。
-        color_location = glGetUniformLocation(shader_program, "triangle_color");
-        if (color_location == -1) {
-            std::cerr << "Missing active uniform: triangle_color\n";
-            glDeleteProgram(shader_program);
-            glfwDestroyWindow(window);
-            glfwTerminate();
-            return EXIT_FAILURE;
-        }
+    // OpenGL: 位置属于已链接的程序，可以在首次激活前查询。
+    const GLint color_location{glGetUniformLocation(uniform_program, "triangle_color")};
+    if (color_location == -1) {
+        std::cerr << "Missing active uniform: triangle_color\n";
+        glDeleteProgram(vertex_color_program);
+        glDeleteProgram(uniform_program);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return EXIT_FAILURE;
     }
 
     constexpr std::array<float, 18> vertices{
         // 位置坐标            // 顶点颜色
-        -0.5F, -0.5F, 0.0F, 1.0F, 0.15F, 0.15F,
-        0.5F, -0.5F, 0.0F, 0.15F, 0.90F, 0.35F,
-        0.0F, 0.5F, 0.0F, 0.20F, 0.45F, 1.0F,
+        -0.5F, -0.5F, 0.0F,  1.0F, 0.15F, 0.15F, 0.5F,  -0.5F, 0.0F,
+        0.15F, 0.90F, 0.35F, 0.0F, 0.5F,  0.0F,  0.20F, 0.45F, 1.0F,
     };
 
     GLuint vertex_array_object{0};
@@ -231,11 +225,8 @@ int main(int argc, char** argv) {
 
     glBindVertexArray(vertex_array_object);
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
-        vertices.data(),
-        GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                 vertices.data(), GL_STATIC_DRAW);
 
     constexpr GLsizei vertex_stride{6 * static_cast<GLsizei>(sizeof(float))};
     constexpr auto color_offset{3 * sizeof(float)};
@@ -245,20 +236,29 @@ int main(int argc, char** argv) {
     glEnableVertexAttribArray(0);
 
     // OpenGL: attribute 1 解释顶点颜色，偏移 3 个 float 后读取同一份 VBO 中的数据。
-    glVertexAttribPointer(
-        1, 3, GL_FLOAT, GL_FALSE, vertex_stride, reinterpret_cast<const void*>(color_offset));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, vertex_stride,
+                          reinterpret_cast<const void*>(color_offset));
     glEnableVertexAttribArray(1);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
 
+    bool animate_color{false};
+    bool space_was_down{false};
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         process_input(window);
+        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (!std::exchange(space_was_down, space_down) && space_down) {
+            animate_color = !animate_color;
+            // GLFW: 标题标出当前使用的颜色来源。
+            glfwSetWindowTitle(
+                window, animate_color ? "OpenGL Lab - Shaders: uniform [Space]" : window_title);
+        }
 
         glClearColor(0.08F, 0.10F, 0.14F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        glUseProgram(shader_program);
+        glUseProgram(animate_color ? uniform_program : vertex_color_program);
         if (animate_color) {
             // GLFW: 时间单位为秒，正弦值映射到绿色分量的 [0, 1] 区间。
             const float green{static_cast<float>(0.5 * std::sin(glfwGetTime()) + 0.5)};
@@ -274,7 +274,8 @@ int main(int argc, char** argv) {
 
     glDeleteBuffers(1, &vertex_buffer_object);
     glDeleteVertexArrays(1, &vertex_array_object);
-    glDeleteProgram(shader_program);
+    glDeleteProgram(vertex_color_program);
+    glDeleteProgram(uniform_program);
 
     glfwDestroyWindow(window);
     glfwTerminate();

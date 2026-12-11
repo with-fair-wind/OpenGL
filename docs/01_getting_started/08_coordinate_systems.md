@@ -168,11 +168,13 @@ $$
 >
 > 顶点着色器用组合变换给出裁剪坐标，其中有些顶点可能落在裁剪体积之外。OpenGL 裁剪图元后，对留下的坐标做透视除法得到 NDC。接着用 `glViewport` 的参数把 NDC 映射到连续的窗口坐标，这一步叫视口变换。光栅化器再根据图元在窗口中的覆盖范围生成片段。
 
-> **进阶（NDC 到屏幕坐标：视口变换公式）：** 视口变换是「NDC → 像素」的最后一步，`glViewport` 的参数直接决定了映射公式：
+> **进阶（NDC 到窗口坐标：视口变换公式）：** **视口参数决定 NDC 映射到帧缓冲的哪块矩形。** 这一步得到连续的窗口坐标，光栅化随后决定图元覆盖哪些采样位置。
 >
 > - 设视口为 `glViewport(x, y, width, height)`，NDC 点 $(x_n, y_n)$ 映射为屏幕坐标 $((x_n + 1) \cdot width / 2 + x,\ (y_n + 1) \cdot height / 2 + y)$——NDC 的 (-1, -1) 落在视口左下角，(1, 1) 落在右上角。
 > - 因此当视口宽高比与投影矩阵的 aspect 参数不一致时，画面会被拉伸；本仓库用帧缓冲像素宽高同步视口和投影比例。
 > - 窗口被缩放时，`framebuffer_size_callback` 重新调用 `glViewport` 正是在更新这组映射；并在宽、高均大于零时更新透视矩阵使用的宽高比。
+
+> **职责边界：** 投影矩阵决定如何从观察空间得到裁剪坐标，控制视野角、近远平面和投影形状。`glViewport` 作用于裁剪、透视除法之后的 NDC。窗口改变大小时，应用用帧缓冲的物理像素尺寸更新视口，再单独更新透视投影的宽高比。[OpenGL 3.3 Core §2.13.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
 这一章主题较难理解，如果还不确定每个空间的作用也不必担心——接下来看实际代码，之后也会有更多例子。
 
@@ -180,7 +182,7 @@ $$
 
 既然知道了如何将 3D 坐标映射到屏幕上，我们先让上一节的平面看起来像铺在地上，再换成立方体。下面各段源码都来自 `06_coordinate_systems/main.cpp`。
 
-**模型矩阵。** 为了使纹理矩形看起来倾斜，`--plane` 把它绕 X 轴旋转 −55°。矩形仍由四个局部顶点组成，用六个索引绘制两个三角形。顶点着色器乘以模型矩阵后，这些点位于世界空间中。下段是主循环的平面分支。
+**模型矩阵。** 为了使纹理矩形看起来倾斜，从默认画面按一次空格，案例将矩形绕 X 轴旋转 −55°。矩形仍由四个局部顶点组成，用六个索引绘制两个三角形。顶点着色器乘以模型矩阵后，这些点位于世界空间中。下段是主循环的平面分支。
 ```c++
         if (show_plane) {
             const glm::mat4 model{
@@ -230,7 +232,7 @@ void main()
 }
 ```
 
-运行 `--plane`。矩形经 X 轴旋转、观察空间位移和透视投影后，画面中相对较远的一边看起来更窄。下图来自原教程，本例使用仓库的彩色测试纹理。[倾斜平面参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/6.1.coordinate_systems/coordinate_systems.cpp)
+切到倾斜平面案例。矩形经 X 轴旋转、观察空间位移和透视投影后，画面中相对较远的一边看起来更窄。下图来自原教程，本例使用仓库的彩色测试纹理。[倾斜平面参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/6.1.coordinate_systems/coordinate_systems.cpp)
 
 ![原教程的倾斜平面](../img/01/08/coordinate_systems_result.png)
 
@@ -248,7 +250,7 @@ void main()
             glDrawArrays(GL_TRIANGLES, 0, 36);
 ```
 
-先运行 `--cube-no-depth`。立方体在转，但本应被挡住的面会盖到前面。颜色写入只遵循绘制顺序，较晚绘制的三角形可以覆盖已经写入的颜色；没有比较这些片段到相机的远近。[播放未开启深度测试的演示](../img/01/08/coordinate_system_no_depth.mp4)
+从倾斜平面再按一次空格，观察关闭深度测试的单个立方体。立方体在转，但本应被挡住的面会盖到前面。颜色写入只遵循绘制顺序，较晚绘制的三角形可以覆盖已经写入的颜色；没有比较这些片段到相机的远近。[播放未开启深度测试的演示](../img/01/08/coordinate_system_no_depth.mp4)
 
 #### Z 缓冲
 
@@ -256,11 +258,15 @@ void main()
 
 透视除法得到 $z_{\mathrm{ndc}}$ 后，视口变换按默认深度范围把 $[-1,1]$ 映射到 $[0,1]$，得到窗口深度。对本节的透视投影，观察空间深度到窗口深度的映射是非线性的。使用定点深度缓冲时，近平面附近因此能区分更小的深度变化。[OpenGL 3.3 Core §2.13.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [深度值精度](../04_advanced_opengl/01_depth_testing.md#深度值精度)
 
-深度测试默认关闭。`--cube-depth` 进入以下分支，程序启用 `GL_DEPTH_TEST`。
+新建上下文的深度测试默认关闭。默认的十立方体和开启深度测试的单立方体案例都显式启用 `GL_DEPTH_TEST`，另外两种案例则显式关闭它。以下摘自 `06_coordinate_systems/main.cpp` 的渲染循环。
 ```c++
-    if (use_depth) {
-        glEnable(GL_DEPTH_TEST);
-    }
+        const bool use_depth{mode == 0U || mode == 3U};
+        // OpenGL: 每个案例明确设置深度测试，避免继承上一案例的状态。
+        if (use_depth) {
+            glEnable(GL_DEPTH_TEST);
+        } else {
+            glDisable(GL_DEPTH_TEST);
+        }
 ```
 
 深度值属于帧缓冲，所以新一帧要和颜色一起清除，避免用上一帧的深度遮挡这一帧的立方体。以下是渲染循环中的清除调用。
@@ -269,7 +275,7 @@ void main()
         glClear(use_depth ? GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT);
 ```
 
-重新运行 `--cube-depth`，对照之前的结果。几何、纹理、旋转和观察视角都采用同一组参数，后面的面现在会正确被挡住。[播放开启深度测试的演示](../img/01/08/coordinate_system_depth.mp4) · [深度测试参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/6.2.coordinate_systems_depth/coordinate_systems_depth.cpp)
+再按一次空格开启深度测试，对照之前的结果。几何、纹理、旋转和观察视角都采用同一组参数，后面的面现在会正确被挡住。[播放开启深度测试的演示](../img/01/08/coordinate_system_depth.mp4) · [深度测试参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/6.2.coordinate_systems_depth/coordinate_systems_depth.cpp)
 
 #### 更多的立方体！
 
@@ -324,13 +330,10 @@ cmake --build --preset mingw-gcc-debug
 ```
 
 ```powershell
-.\build\mingw-gcc-debug\apps\01_getting_started\06_coordinate_systems\01_getting_started__06_coordinate_systems.exe --plane
-.\build\mingw-gcc-debug\apps\01_getting_started\06_coordinate_systems\01_getting_started__06_coordinate_systems.exe --cube-no-depth
-.\build\mingw-gcc-debug\apps\01_getting_started\06_coordinate_systems\01_getting_started__06_coordinate_systems.exe --cube-depth
 .\build\mingw-gcc-debug\apps\01_getting_started\06_coordinate_systems\01_getting_started__06_coordinate_systems.exe
 ```
 
-依次观察倾斜平面、两个深度测试状态、十立方体场景。窗口中按 Esc 退出。
+启动时显示十立方体。按空格依次切换倾斜平面、关闭深度测试的单立方体、开启深度测试的单立方体，再回到十立方体。标题显示当前案例。按 Esc 退出。
 
 ## 本章整体回顾
 

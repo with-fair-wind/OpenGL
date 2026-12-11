@@ -111,7 +111,7 @@ vec4 other_result = vec4(result.xyz, 1.0);
 
 **顶点着色器**
 
-下面是暗红色的教学变体。复制文件版的 [triangle.vs](../../apps/01_getting_started/03_shaders/files/triangle.vs)，将副本换成以下内容。`vec4(a_pos, 1.0)` 接收一个 `vec3` 并补上第四个分量；`vertex_color` 则给三个顶点写出相同的暗红色。
+下面是暗红色的教学变体。复制文件版的 [triangle.vs](../../apps/01_getting_started/03_shaders/files/triangle.vs)，将副本换成以下内容，保存后拖入文件版窗口。`vec4(a_pos, 1.0)` 接收一个 `vec3` 并补上第四个分量；`vertex_color` 则给三个顶点写出相同的暗红色。
 
 ```glsl
 #version 330 core
@@ -161,7 +161,7 @@ void main()
 
 要在 GLSL 中声明 uniform，我们只需在着色器中使用 `uniform` 关键字，并带上类型和名称。从那时起，我们就可以在着色器中使用新声明的 uniform。我们来看看这次是否能通过 uniform 设置三角形的颜色。
 
-下面摘自 `03_shaders/main.cpp` 中 `--uniform` 模式加载的 `uniform_fragment_source`。
+下面摘自 `03_shaders/main.cpp` 中 动态 uniform 模式所用的 `uniform_fragment_source`。
 
 ```glsl
 #version 330 core
@@ -178,20 +178,18 @@ void main()
 
 > **注意：** 如果你声明了一个 uniform，却在 GLSL 代码中没用到它，链接后的程序可能不会有这个活动变量。即使名字拼写正确，查询它的位置也会返回 `-1`。
 
-我们还没有给这个 uniform 传入颜色。这里没有在 GLSL 声明中指定初值，成功链接后四个分量都是 0。我们首先需要找到着色器程序中这个 uniform 的位置。得到位置后，就可以更新它的值了。这次我们不只给三角形传一个固定的颜色，而是让它随着时间改变。以下是 `03_shaders/main.cpp` 中 `--uniform` 模式的初始化查询。
+我们还没有给这个 uniform 传入颜色。这里没有在 GLSL 声明中指定初值，成功链接后四个分量都是 0。我们首先需要找到着色器程序中这个 uniform 的位置。得到位置后，就可以更新它的值了。这次我们不只给三角形传一个固定的颜色，而是让它随着时间改变。以下是 `03_shaders/main.cpp` 中 动态 uniform 程序的初始化查询。
 
 ```c++
-    GLint color_location{-1};
-    if (animate_color) {
-        // OpenGL: 位置属于已链接的程序，可以在首次激活前查询。
-        color_location = glGetUniformLocation(shader_program, "triangle_color");
-        if (color_location == -1) {
-            std::cerr << "Missing active uniform: triangle_color\n";
-            glDeleteProgram(shader_program);
-            glfwDestroyWindow(window);
-            glfwTerminate();
-            return EXIT_FAILURE;
-        }
+    // OpenGL: 位置属于已链接的程序，可以在首次激活前查询。
+    const GLint color_location{glGetUniformLocation(uniform_program, "triangle_color")};
+    if (color_location == -1) {
+        std::cerr << "Missing active uniform: triangle_color\n";
+        glDeleteProgram(vertex_color_program);
+        glDeleteProgram(uniform_program);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return EXIT_FAILURE;
     }
 ```
 
@@ -202,7 +200,7 @@ void main()
 底本先演示一次写入，再把它放进循环。下面摘出 `03_shaders/main.cpp` 中激活程序、计算并写入颜色的几行，所用的 `color_location` 已在初始化时查好。
 
 ```c++
-        glUseProgram(shader_program);
+        glUseProgram(animate_color ? uniform_program : vertex_color_program);
         if (animate_color) {
             // GLFW: 时间单位为秒，正弦值映射到绿色分量的 [0, 1] 区间。
             const float green{static_cast<float>(0.5 * std::sin(glfwGetTime()) + 0.5)};
@@ -223,16 +221,25 @@ void main()
 
 可以根据这些规则选择与 uniform 的 GLSL 类型对应的函数。在我们的例子里，要分别设定四个 `float` 值，所以通过 `glUniform4f` 传入数据；也可以用 `glUniform4fv`，传入向量个数 1 和四个分量组成的数组的首地址。
 
-现在你知道如何设置 uniform 的值了，我们可以使用它们来渲染。如果打算让颜色慢慢变化，就要在渲染循环的每一次迭代中更新这个 uniform，否则三角形就不会改变颜色。下面我们计算 `green`，然后在每次渲染迭代中更新它。底本在循环里查询位置，本例在进入循环前查询一次。下面摘自 `03_shaders/main.cpp`；启动时传入 `--uniform`。
+现在你知道如何设置 uniform 的值了，我们可以使用它们来渲染。如果打算让颜色慢慢变化，就要在渲染循环的每一次迭代中更新这个 uniform，否则三角形就不会改变颜色。下面我们计算 `green`，然后在每次渲染迭代中更新它。底本在循环里查询位置，本例在进入循环前查询一次。下面摘自 `03_shaders/main.cpp` 的渲染循环。启动后按空格切换到动态绿色。
 
 ```c++
+    bool animate_color{false};
+    bool space_was_down{false};
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         process_input(window);
+        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (!std::exchange(space_was_down, space_down) && space_down) {
+            animate_color = !animate_color;
+            // GLFW: 标题标出当前使用的颜色来源。
+            glfwSetWindowTitle(
+                window, animate_color ? "OpenGL Lab - Shaders: uniform [Space]" : window_title);
+        }
 
         glClearColor(0.08F, 0.10F, 0.14F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        glUseProgram(shader_program);
+        glUseProgram(animate_color ? uniform_program : vertex_color_program);
         if (animate_color) {
             // GLFW: 时间单位为秒，正弦值映射到绿色分量的 [0, 1] 区间。
             const float green{static_cast<float>(0.5 * std::sin(glfwGetTime()) + 0.5)};
@@ -391,6 +398,8 @@ private:
 
 着色器类保存了着色器程序的句柄。它的构造函数需要顶点和片段着色器源码的文件路径，源码可以作为文本文件放在磁盘上。此外，我们还加入了一些工具函数。`use()` 用来激活着色器程序，`set_float()` 查询一个 uniform 的位置并设置它的值。底本的布尔和整型 setter 在下文一并解释。
 
+> **职责边界：** 内嵌着色器示例把编译和链接放在同一源文件的辅助函数里，这样翻开一个 `main.cpp` 就能读完整流程。文件版还需负责读取文件、持有程序和释放句柄，所以把这些职责放到着色器类中，再由窗口处理何时加载、校验和替换程序。
+
 仓库的类独占程序句柄，在调用线程仍有当前 OpenGL 上下文时由析构函数调用 `glDeleteProgram`。如果程序仍在使用，OpenGL 会在停用后释放它。[OpenGL 3.3 Core §2.11.2](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
 ### 从文件读取
@@ -530,12 +539,16 @@ Uniform 的 setter 函数也很类似。它先查询位置，再查这个活动 
 | `int` | `glUniform1i(location, value)` |
 | `float` | `glUniform1f(location, value)` |
 
-现在我们就写完了一个可用的[着色器类](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/shader_s.h)。使用它很简单，只要创建一个着色器对象，就可以激活它、设置 uniform 并绘制。底本在循环中示范这些调用。文件版只有一个程序，亮度也是固定的，所以在循环前激活并设置一次。下面摘自 `files/main.cpp` 的 `draw_triangle`。
+现在我们就写完了一个可用的[着色器类](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/shader_s.h)。使用它很简单，只要创建一个着色器对象，就可以激活它、设置 uniform 并绘制。底本在循环中示范这些调用。文件版把读取、编译、链接和错误检查封装在着色器对象中，`load_shader` 负责激活程序并设置案例需要的固定亮度。默认程序在循环前设置，之后每次拖入文件并成功替换程序才重新设置。下面摘自 `files/main.cpp`。
 
 ```c++
-    const shader_program shader{vertex_path, fragment_path};
-    shader.use();
-    shader.set_float("brightness", 1.0F);
+std::unique_ptr<shader_program> load_shader(const std::filesystem::path& vertex_path,
+                                           const std::filesystem::path& fragment_path) {
+    auto shader{std::make_unique<shader_program>(vertex_path, fragment_path)};
+    shader->use();
+    shader->set_float("brightness", 1.0F);
+    return shader;
+}
 ```
 
 接下来是同一个 `draw_triangle` 函数的绘制循环。前面已经绑定 VAO 并激活了程序，循环里清空颜色缓冲、绘制并交换缓冲。
@@ -598,18 +611,19 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\01_getting_started\03_shaders\01_getting_started__03_shaders.exe
 ```
 
-上面的默认入口绘制逐顶点颜色渐变。下面两个命令分别运行动态绿色和外部 GLSL 版本；按 Esc 关闭当前窗口。
+启动时显示逐顶点颜色渐变。按空格切到动态绿色，再按一次回到渐变。按 Esc 退出。另一个目标演示外部 GLSL 文件。
 
 ```powershell
-.\build\mingw-gcc-debug\apps\01_getting_started\03_shaders\01_getting_started__03_shaders.exe --uniform
 .\build\mingw-gcc-debug\apps\01_getting_started\03_shaders\01_getting_started__03_shaders_files.exe
 ```
 
-文件版默认读取本示例的 `files/triangle.vs` 和 `files/triangle.fs`。也可以按顶点、片段的顺序传入两个自选文件路径。自选文件可以从随示例提供的 GLSL 改起，按以下接口配合文件版的绘制代码。
+文件版默认读取本示例的 `files/triangle.vs` 和 `files/triangle.fs`。可以将一个 `.vs` 或 `.fs` 文件拖入窗口替换对应阶段，也可以一次拖入各一个文件来替换两个阶段。单独替换时，另一个阶段沿用当前文件。修改文件后可再次拖入以重新加载。自选文件可以从随示例提供的 GLSL 改起，按以下接口配合文件版的绘制代码。
 
 - VAO 在位置 0 提供 `vec3` 顶点位置，在位置 1 提供 `vec3` 顶点颜色。顶点着色器在对应位置接收要用的属性，并写入 `gl_Position`。
 - 片段着色器使用的阶段输入须与顶点着色器对应的输出匹配。向窗口绘制颜色时，将 RGBA 颜色写到片段输出位置 0。
-- 在着色器中声明 `uniform float brightness;`，并让它参与输出计算，确保链接后是活动 uniform。应用会给它写入 `1.0F`。如果找不到活动的 `brightness`，或查询到的类型与 `float` 不符，示例会打印诊断并以失败状态退出。
+- 在着色器中声明 `uniform float brightness;`，并让它参与输出计算，确保链接后是活动 uniform。应用会给它写入 `1.0F`。找不到活动的 `brightness` 或查询到的类型与 `float` 不符时，候选程序会校验失败。
+
+启动时若默认文件加载或校验失败，程序会报告错误并退出。运行中拖入的文件若读取、编译、链接或校验失败，窗口会继续用上一个成功加载的程序绘制，并在标题和控制台报告结果。
 
 ## 本章整体回顾
 

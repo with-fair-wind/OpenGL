@@ -48,7 +48,7 @@
 
 ## 本仓库实测图
 
-本仓库在 Windows、MinGW GCC Debug、NVIDIA GTX 1660 上以 `--frames 3 --mode M --capture` 保存 RGB PPM 后无损转为 PNG。示例使用相同显示映射；这些实测图不替代上游原理图。
+截图使用当时的示例版本，在 Windows、MinGW GCC Debug、NVIDIA GTX 1660 上以 `--frames 3 --mode M --capture` 保存 RGB PPM 后无损转为 PNG。示例使用相同显示映射；这些实测图不替代上游原理图。
 
 | 图片 | 实际模式 |
 | --- | --- |

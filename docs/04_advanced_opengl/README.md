@@ -22,7 +22,7 @@
 
 本章承接[模型加载](../03_model_loading/README.md)。仍为 11 个自包含程序，各文件的 helper 在匿名命名空间内复制；使用已有 GLAD、GLFW、GLM，以及部分示例需要的 stb_image/Assimp，不新增 Conan 包。源码入口在 [`apps/04_advanced_opengl/`](../../apps/04_advanced_opengl/)，代码块逐字摘取各篇指定的 `main.cpp`。
 
-首次准备依赖、全部 preset 和产物布局见[构建指南](../build.md#高级-opengl-示例)。Esc 退出，三维模式支持 WASD、鼠标和滚轮；07 为固定二维视图。`--mode M` 选择模式，空格循环切换（07 用启动参数选择映射方法）。有限帧运行用 `--frames N`，配合 `--capture output.ppm` 保存末帧。各篇模式表按实际程序编号给出。
+首次准备依赖、全部 preset 和产物布局见[构建指南](../build.md#高级-opengl-示例)。按 Esc 退出。三维场景支持 WASD、鼠标和滚轮。多模式示例从模式 0 开始，按空格循环切换。高级数据示例以同样方式切换映射方法，模板测试展示固定场景。
 
 上游 67 个教学图片/图像资源已复制到 `docs/img/04/`，文件名和 blob 来源见[图片记录](../img/04/README.md)。本仓库截图独立标注；天空盒和透明 PNG 有[程序资源记录](../../assets/chapter04_resources.md)。模型爆破与小行星使用本仓库模型，实际执行导入、属性上传、变换和绘制，保留原教学目标。
 

@@ -10,8 +10,10 @@
  */
 
 #include <array>
+#include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <span>
 
 #include <glad/glad.h>
 
@@ -43,27 +45,46 @@ void main()
 }
 )glsl"};
 
-/**
- * @brief 同步 OpenGL 视口和 GLFW 帧缓冲尺寸。
- *
- * @param width 新帧缓冲宽度，单位为物理像素。
- * @param height 新帧缓冲高度，单位为物理像素。
- *
- * @pre 当前线程已经绑定本窗口对应的 OpenGL 上下文。
- */
-void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    // OpenGL: 视口决定裁剪空间坐标最终映射到帧缓冲的哪一块像素区域。
-    glViewport(0, 0, width, height);
-}
+/** @brief 可交互切换的绘制顺序。 */
+enum class TriangleView {
+    triangle,
+    rectangle,
+    wireframe,
+};
+
+constexpr std::array view_titles{
+    "OpenGL Lab | Triangle | Space: Rectangle | Esc: Quit",
+    "OpenGL Lab | Filled rectangle | Space: Compare | Esc: Quit",
+    "OpenGL Lab | Fill (L) / Wireframe (R) | Space: Triangle | Esc: Quit",
+};
+
+/** @brief 一个图形的顶点配置及其缓冲对象。 */
+struct mesh {
+    GLuint vao{};
+    GLuint vbo{};
+    GLuint ebo{};
+};
 
 /**
- * @brief 处理示例中的每帧输入。
- *
- * @param window 需要查询键盘状态的 GLFW 窗口。
- *
- * @pre @p window 必须是仍然存活的 GLFWwindow。
+ * @brief 每次按下空格切换一次，长按产生的重复事件不会切换。
+ * @pre 窗口用户指针已关联当前窗口的模式。
  */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (key != GLFW_KEY_SPACE || action != GLFW_PRESS) {
+        return;
+    }
+
+    // GLFW: 窗口借用主函数中模式变量的地址，回调将它取回。
+    auto& view{*static_cast<TriangleView*>(glfwGetWindowUserPointer(window))};
+    const auto index{(static_cast<std::size_t>(view) + 1U) % view_titles.size()};
+    view = static_cast<TriangleView>(index);
+    // GLFW: 标题显示当前图形和下一个操作。
+    glfwSetWindowTitle(window, view_titles[index]);
+}
+
+/** @brief 当退出键按下时请求关闭当前窗口。 */
 void process_input(GLFWwindow* window) {
+    // GLFW: 键盘状态用于处理退出，切换模式使用按下事件。
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, GLFW_TRUE);
     }
@@ -138,11 +159,57 @@ GLuint create_shader_program() {
     }
 
     std::array<char, 1024> info_log{};
-    glGetProgramInfoLog(
-        shader_program, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
+    glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
+                        info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
     glDeleteProgram(shader_program);
     return 0U;
+}
+
+/**
+ * @brief 把位置和可选索引上传到各自的 VAO。
+ * @pre 当前线程已绑定上下文并初始化 GLAD。
+ */
+mesh create_mesh(std::span<const float> positions, std::span<const unsigned int> indices) {
+    mesh geometry{};
+
+    // OpenGL: VAO 记录顶点配置，之后重新绑定就能恢复它。
+    glGenVertexArrays(1, &geometry.vao);
+    glBindVertexArray(geometry.vao);
+
+    // OpenGL: 向当前绑定的 VBO 上传这一个图形的位置。
+    glGenBuffers(1, &geometry.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, geometry.vbo);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(positions.size_bytes()), positions.data(),
+                 GL_STATIC_DRAW);
+
+    if (!indices.empty()) {
+        glGenBuffers(1, &geometry.ebo);
+        // OpenGL: 元素缓冲绑定保存在当前 VAO 中，绘制时随 VAO 一起恢复。
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, geometry.ebo);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(indices.size_bytes()),
+                     indices.data(), GL_STATIC_DRAW);
+    }
+
+    constexpr GLsizei vertex_stride{3 * static_cast<GLsizei>(sizeof(float))};
+
+    // OpenGL: location = 0 对应顶点着色器里的 a_pos。
+    // 每个顶点由 3 个 float 组成，不需要归一化，数据从当前绑定的 GL_ARRAY_BUFFER 读取。
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindVertexArray(0);
+    return geometry;
+}
+
+/** @brief 以指定光栅化模式绘制共用 EBO 的两个三角形。 */
+void draw_rectangle(const mesh& rectangle, GLsizei index_count, GLenum polygon_mode) {
+    // OpenGL: 仍提交三角形，polygon_mode 只改变光栅化的方式。
+    glPolygonMode(GL_FRONT_AND_BACK, polygon_mode);
+    glBindVertexArray(rectangle.vao);
+    // OpenGL: 从当前 VAO 的 EBO 读取索引，nullptr 表示字节偏移为 0。
+    glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, nullptr);
 }
 
 }  // namespace
@@ -153,6 +220,8 @@ GLuint create_shader_program() {
  * @return 初始化、资源创建和渲染循环都正常时返回 EXIT_SUCCESS；任一步失败返回 EXIT_FAILURE。
  */
 int main() {
+    TriangleView view{TriangleView::triangle};
+
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -175,7 +244,6 @@ int main() {
     }
 
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
@@ -184,7 +252,10 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    glViewport(0, 0, window_width, window_height);
+    // GLFW: 关联当前模式，窗口销毁前该变量一直有效。
+    glfwSetWindowUserPointer(window, &view);
+    glfwSetKeyCallback(window, key_callback);
+    glfwSetWindowTitle(window, view_titles.front());
 
     const GLuint shader_program{create_shader_program()};
     if (shader_program == 0U) {
@@ -194,58 +265,73 @@ int main() {
     }
 
     constexpr std::array<float, 9> vertices{
-        -0.5F, -0.5F, 0.0F,
-        0.5F, -0.5F, 0.0F,
-        0.0F, 0.5F, 0.0F,
+        -0.5F, -0.5F, 0.0F, 0.5F, -0.5F, 0.0F, 0.0F, 0.5F, 0.0F,
     };
 
-    GLuint vertex_array_object{0};
-    GLuint vertex_buffer_object{0};
+    // clang-format off
+    constexpr std::array<float, 12> rectangle_vertices{
+         0.5F,  0.5F, 0.0F,
+         0.5F, -0.5F, 0.0F,
+        -0.5F, -0.5F, 0.0F,
+        -0.5F,  0.5F, 0.0F,
+    };
+    constexpr std::array<unsigned int, 6> indices{
+        0U, 1U, 3U,
+        1U, 2U, 3U,
+    };
+    // clang-format on
 
-    // OpenGL: VAO 记录“如何解释顶点缓冲”的状态，后续绘制只需重新绑定 VAO。
-    glGenVertexArrays(1, &vertex_array_object);
-
-    // OpenGL: VBO 是 GPU 侧缓冲区，本例用它保存三角形的三个顶点坐标。
-    glGenBuffers(1, &vertex_buffer_object);
-
-    glBindVertexArray(vertex_array_object);
-
-    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
-        vertices.data(),
-        GL_STATIC_DRAW);
-
-    constexpr GLsizei vertex_stride{3 * static_cast<GLsizei>(sizeof(float))};
-
-    // OpenGL: location = 0 对应顶点着色器里的 a_pos。
-    // 每个顶点由 3 个 float 组成，不需要归一化，数据从当前绑定的 GL_ARRAY_BUFFER 读取。
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    const mesh triangle{create_mesh(vertices, {})};
+    const mesh rectangle{create_mesh(rectangle_vertices, indices)};
+    const auto index_count{static_cast<GLsizei>(indices.size())};
 
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         process_input(window);
 
+        int width{};
+        int height{};
+        // GLFW: 以实际帧缓冲像素划分视口，适应高 DPI 和窗口缩放。
+        glfwGetFramebufferSize(window, &width, &height);
+
         glClearColor(0.10F, 0.12F, 0.16F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // OpenGL: glUseProgram 让后续 draw call 使用这个已链接的 GPU 程序。
+        // OpenGL: 后续绘制共用同一组已链接的着色器。
         glUseProgram(shader_program);
-        glBindVertexArray(vertex_array_object);
 
-        // OpenGL: 当前 VAO 中有 3 个顶点，GL_TRIANGLES 表示每 3 个顶点组成一个三角形。
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        if (view == TriangleView::wireframe) {
+            if (width >= 2 && height >= 2) {
+                const int pane_width{width / 2};
+                const int pane_height{height / 2};
+                const int pane_y{(height - pane_height) / 2};
+                // OpenGL: 同一帧缓冲中划出等尺寸的两个视口，左右共用一个矩形 VAO。
+                glViewport(0, pane_y, pane_width, pane_height);
+                draw_rectangle(rectangle, index_count, GL_FILL);
+                glViewport(width - pane_width, pane_y, pane_width, pane_height);
+                draw_rectangle(rectangle, index_count, GL_LINE);
+            }
+        } else if (width > 0 && height > 0) {
+            glViewport(0, 0, width, height);
+            if (view == TriangleView::triangle) {
+                // OpenGL: 从三角形 VAO 顺序读取三个顶点，恢复填充模式。
+                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+                glBindVertexArray(triangle.vao);
+                glDrawArrays(GL_TRIANGLES, 0, 3);
+            } else {
+                draw_rectangle(rectangle, index_count, GL_FILL);
+            }
+        }
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    glDeleteBuffers(1, &vertex_buffer_object);
-    glDeleteVertexArrays(1, &vertex_array_object);
+    // OpenGL: 在当前上下文有效时删除缓冲和顶点数组，0 号 EBO 会被忽略。
+    for (const mesh& geometry : std::array{triangle, rectangle}) {
+        glDeleteBuffers(1, &geometry.ebo);
+        glDeleteBuffers(1, &geometry.vbo);
+        glDeleteVertexArrays(1, &geometry.vao);
+    }
     glDeleteProgram(shader_program);
 
     glfwDestroyWindow(window);

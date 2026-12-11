@@ -82,7 +82,7 @@ void main() {
 
 ![上游教学图：advanced_lighting_comparrison2.png](../img/05/01/advanced_lighting_comparrison2.png)
 
-原示例用 B 键切换。本仓库用空格依次经过四个模式，或用 `--mode` 直接指定，以便统一自动截图和交互方式。两种模型的环境项、漫反射项与采样方式保持相同，因此观察到的差别主要来自镜面曲线。
+原示例用 B 键切换。本仓库用空格依次经过四个模式。两种模型的环境项、漫反射项与采样方式保持相同，因此观察到的差别主要来自镜面曲线。
 
 > **常见误解：** Blinn-Phong 不会自动解决所有高光问题，也不能直接替代基于物理的微表面 BRDF；贴图精度、法线插值、颜色空间和能量归一化仍会影响结果。
 
@@ -102,12 +102,12 @@ void main() {
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__01_advanced_lighting
-.\build\mingw-gcc-debug\apps\05_advanced_lighting\01_advanced_lighting\05_advanced_lighting__01_advanced_lighting.exe --mode 0
+.\build\mingw-gcc-debug\apps\05_advanced_lighting\01_advanced_lighting\05_advanced_lighting__01_advanced_lighting.exe
 ```
 
-依赖安装与其他 preset 见[构建指南](../build.md)。Esc 退出，WASD 移动，鼠标转向，滚轮调整 FOV，空格依次切换以下模式；`--mode M` 选择初始模式。 有限帧检查使用 `--frames 3 --capture output.ppm`，隐藏窗口并保存末帧。
+依赖安装与其他 preset 见[构建指南](../build.md)。Esc 退出，WASD 移动，鼠标转向，滚轮调整 FOV，空格依次切换以下模式，从模式 0 开始。
 
-| `--mode` | 可观察内容 |
+| 模式 | 可观察内容 |
 | --- | --- |
 | 0 | Blinn-Phong 4，低指数高光 |
 | 1 | Phong 1，低指数截断对照 |

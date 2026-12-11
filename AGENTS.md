@@ -2,13 +2,13 @@
 
 ## 项目概述
 
-OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（http://learnopengl.com）学习仓库，目标平台为 Windows。每个示例是独立可执行程序，按教程章节分组。当前代码进度：`01_getting_started`（7 例 + 03_shaders 文件读取教学目标及 3 个练习目标）、`02_lighting`（6 例）、`03_model_loading`（3 例）、`04_advanced_opengl`（11 例、48 个模式）、`05_advanced_lighting`（10 例、63 个模式）与 `06_pbr`（3 例、23 个模式；4 篇教程含理论篇）；现有配套教程文件共 45 篇。第 04 章按官方中文上游固定提交 `331560886468e28f28326429334fc48470f9c27b` 重修，74 项标题及非标题教学内容对应见 `docs/04_advanced_opengl/coverage.md`；第 05 章使用同一上游提交，68 项标题及非标题内容对应见 `docs/05_advanced_lighting/coverage.md`；第 06 章保留同一固定上游版本的 38 项标题与非标题教学内容，对应见 `docs/06_pbr/coverage.md`；前 01–03 章已按同一底本建立首轮覆盖清单（20 篇、163 个标题、93 次媒体引用），已确认教学缺口与待复核项，尚未通过完整内容验收。无 CI、无测试框架（尚未配置）。
+OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（http://learnopengl.com）学习仓库，目标平台为 Windows。每个示例是独立可执行程序，按教程章节分组。直接启动示例，多模式案例在窗口内切换。当前代码进度：`01_getting_started`（7 例 + 03_shaders 文件读取教学目标及 3 个练习目标）、`02_lighting`（6 例）、`03_model_loading`（3 例）、`04_advanced_opengl`（11 例、48 个模式）、`05_advanced_lighting`（10 例、63 个模式）与 `06_pbr`（3 例、23 个模式；4 篇教程含理论篇）；现有配套教程文件共 45 篇。第 04 章按官方中文上游固定提交 `331560886468e28f28326429334fc48470f9c27b` 重修，74 项标题及非标题教学内容对应见 `docs/04_advanced_opengl/coverage.md`；第 05 章使用同一上游提交，68 项标题及非标题内容对应见 `docs/05_advanced_lighting/coverage.md`；第 06 章保留同一固定上游版本的 38 项标题与非标题教学内容，对应见 `docs/06_pbr/coverage.md`；前 01–03 章已按同一底本建立首轮覆盖清单（20 篇、163 个标题、93 次媒体引用），已确认教学缺口与待复核项，尚未通过完整内容验收。无 CI、无测试框架（尚未配置）。
 
 ## 架构与数据流
 
 - **无共享库/公共头文件**：每个示例 = 一个 `main.cpp` + 一个 `CMakeLists.txt`。GLFW/GLAD 初始化、`compile_shader`/`create_shader_program`、纹理 RAII 等 helper 全部复制粘贴在各文件匿名命名空间 `namespace { ... }` 内——这是刻意的教学方式。新增示例时沿用复制模式，不要擅自抽取共享代码到 `src/`（除非用户明确要求）。
 - **渲染主循环**（所有示例一致）：`process_input` → `glClearColor`/`glClear` → `glUseProgram` → 设置 uniform → `glActiveTexture`/`glBindTexture`（纹理示例）→ `glBindVertexArray` → `glDrawArrays` → `glfwSwapBuffers` → `glfwPollEvents`。自 `06_coordinate_systems` 起启用 `GL_DEPTH_TEST`。
-- **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入。专讲从文件读取的 `03_shaders/files` 教学目标使用 `std::ifstream` 加载独立的 `.vs` 与 `.fs`。
+- **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入。专讲从文件读取的 `03_shaders/files` 教学目标使用 `std::ifstream` 加载独立的 `.vs` 与 `.fs`。可将一个或一对不同阶段的着色器文件拖入窗口，校验通过后才替换正在绘制的程序。
 - **纹理**：stb_image（`#define STB_IMAGE_IMPLEMENTATION` + `<stb_image.h>`），路径由编译期宏 `OPENGL_LAB_ASSET_ROOT`（指向 `assets/`，未定义时回退 `"."`）经 `std::filesystem` 拼接，`stbi_image_free` 由 `stbi_image_deleter` + `std::unique_ptr` RAII 管理。
 - **矩阵**：GLM 列主序，`glm::value_ptr` + `glUniformMatrix4fv(..., GL_FALSE, ...)`；`glm::lookAt/perspective/rotate/scale/radians`。
 - **数据流**：CPU 顶点数据 → VBO/VAO(EBO) → vertex shader → fragment shader → 帧缓冲 → 窗口。
@@ -18,8 +18,8 @@ OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（
 - `apps/01_getting_started/` — 入门章节 7 例：`01_hello_window`（无 OpenGL 对象）… `07_camera`（EBO/纹理/变换/坐标系/第一人称相机逐步引入）。
 - `apps/02_lighting/` — 光照章节 6 例：`01_colors` … `06_multiple_lights`（Phong 光照、材质/光源 struct uniform、光照贴图、点光源衰减、多光源数组 uniform）。`03_shaders` 下另有 `exercise1-3.cpp` 练习目标。
 - `apps/03_model_loading/` — 模型加载章节 3 例：`01_assimp`（导入 OBJ、打印 aiScene 统计、沿 aiNode 节点树递归渲染、法线可视化着色）、`02_mesh`（Vertex/Mesh 结构 + make/draw/destroy 函数封装）、`03_model`（Model 递归加载多 mesh/多材质，贴图相对模型目录解析，无贴图回退 1x1 纯色纹理）。
-- `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 模式：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。支持 `--frames N` 隐藏窗口冒烟、`--mode M` 选择初始模式、`--capture path.ppm` 保存末帧；来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
-- `apps/05_advanced_lighting/` — 高级光照 10 例、63 模式：Blinn-Phong、Gamma/sRGB 路径、二维与点光源阴影、Assimp 切线材质、视差/POM、HDR、MRT 泛光、G 缓冲与球形光体积、SSAO。helper 仍逐例复制，无新 Conan 包；05/09/10 使用 Assimp。`--frames/--mode/--capture` 与第四章一致，06 的 Q/E 调深度尺度、07/08 调曝光。资源见 `assets/chapter05_resources.md` 与 `docs/img/05/README.md`。
+- `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 模式：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。多模式示例在窗口内按空格切换，高级数据的标题显示当前缓冲映射方式。来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
+- `apps/05_advanced_lighting/` — 高级光照 10 例、63 模式：Blinn-Phong、Gamma/sRGB 路径、二维与点光源阴影、Assimp 切线材质、视差/POM、HDR、MRT 泛光、G 缓冲与球形光体积、SSAO。helper 仍逐例复制，无新 Conan 包；05/09/10 使用 Assimp。空格切换模式，06 的 Q/E 调深度尺度、07/08 调曝光。资源见 `assets/chapter05_resources.md` 与 `docs/img/05/README.md`。
 - `apps/06_pbr/` — PBR 3 例、23 模式：四点光源与五贴图、HDR 六面转换与 E/π 卷积、GGX 重要性预过滤与 RG16F BRDF LUT、五材质、Assimp 六部件模型和双环境。上游 `07 PBR` 在本地按英文主线顺序编号为 06，理论篇无独立程序。helper 逐例复制，不新增包，04 使用已有 Assimp；来源见 `assets/chapter06_resources.md`、`docs/img/06/README.md`。
 - `cmake/` — `OpenGLLabOptions.cmake`：公共选项、C++23 标准、警告标志、clangd compile_commands 镜像目标。
 - `conan/` — `conanfile.py` 在仓库根（不在 conan/ 下）；`conan/profiles/` 存 7 个 Conan profile（mingw-gcc、mingw-clang、msvc-ninja、msvc-ninja-multi、clang-cl、clang-cl-ninja-multi、msvc-vs2026）。

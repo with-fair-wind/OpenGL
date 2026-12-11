@@ -14,7 +14,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <string_view>
+#include <utility>
 
 #include <glad/glad.h>
 
@@ -31,7 +31,7 @@ namespace {
 
 constexpr int window_width{800};
 constexpr int window_height{600};
-constexpr const char* window_title{"OpenGL Lab - Transformations"};
+constexpr const char* window_title{"OpenGL Lab - Transformations: combined [Space] [T]"};
 
 #if !defined(OPENGL_LAB_ASSET_ROOT)
 #define OPENGL_LAB_ASSET_ROOT "."
@@ -153,8 +153,8 @@ GLuint create_shader_program() {
     }
 
     std::array<char, 1024> info_log{};
-    glGetProgramInfoLog(
-        shader_program, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
+    glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
+                        info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
     glDeleteProgram(shader_program);
     return 0U;
@@ -210,16 +210,8 @@ GLuint create_texture() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     // OpenGL: 图片像素从 CPU 内存复制到当前 GL_TEXTURE_2D 对象的 0 级 mipmap。
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        static_cast<GLint>(format),
-        width,
-        height,
-        0,
-        format,
-        GL_UNSIGNED_BYTE,
-        image_data.get());
+    glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, format,
+                 GL_UNSIGNED_BYTE, image_data.get());
     glGenerateMipmap(GL_TEXTURE_2D);
 
     return texture;
@@ -232,22 +224,7 @@ GLuint create_texture() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；初始化、shader、纹理或 uniform 查询失败返回 EXIT_FAILURE。
  */
-int main(int argc, char** argv) {
-    const std::string_view mode{argc == 2 ? argv[1] : ""};
-    if (argc != 1 && mode != "--translate-vector" && mode != "--static" &&
-        mode != "--rotate-translate") {
-        std::cerr << "Usage: " << argv[0] << " [--translate-vector|--static|--rotate-translate]\n";
-        return EXIT_FAILURE;
-    }
-
-    if (mode == "--translate-vector") {
-        const glm::vec4 position{1.0F, 0.0F, 0.0F, 1.0F};
-        const glm::mat4 translation{glm::translate(glm::mat4{1.0F}, glm::vec3{1.0F, 1.0F, 0.0F})};
-        const glm::vec4 moved{translation * position};
-        std::cout << '(' << moved.x << ", " << moved.y << ", " << moved.z << ")\n";
-        return EXIT_SUCCESS;
-    }
-
+int main() {
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -298,15 +275,12 @@ int main(int argc, char** argv) {
 
     constexpr std::array<float, 20> vertices{
         // 位置坐标             // 纹理坐标
-        0.5F, 0.5F, 0.0F, 1.0F, 1.0F,
-        0.5F, -0.5F, 0.0F, 1.0F, 0.0F,
-        -0.5F, -0.5F, 0.0F, 0.0F, 0.0F,
-        -0.5F, 0.5F, 0.0F, 0.0F, 1.0F,
+        0.5F,  0.5F,  0.0F, 1.0F, 1.0F, 0.5F,  -0.5F, 0.0F, 1.0F, 0.0F,
+        -0.5F, -0.5F, 0.0F, 0.0F, 0.0F, -0.5F, 0.5F,  0.0F, 0.0F, 1.0F,
     };
 
     constexpr std::array<unsigned int, 6> indices{
-        0U, 1U, 3U,
-        1U, 2U, 3U,
+        0U, 1U, 3U, 1U, 2U, 3U,
     };
 
     GLuint vertex_array_object{0};
@@ -320,18 +294,13 @@ int main(int argc, char** argv) {
     glBindVertexArray(vertex_array_object);
 
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
-        vertices.data(),
-        GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                 vertices.data(), GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, element_buffer_object);
-    glBufferData(
-        GL_ELEMENT_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned int)),
-        indices.data(),
-        GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned int)), indices.data(),
+                 GL_STATIC_DRAW);
 
     constexpr GLsizei vertex_stride{5 * static_cast<GLsizei>(sizeof(float))};
     constexpr auto texture_coord_offset{3 * sizeof(float)};
@@ -339,13 +308,8 @@ int main(int argc, char** argv) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
     glEnableVertexAttribArray(0);
 
-    glVertexAttribPointer(
-        1,
-        2,
-        GL_FLOAT,
-        GL_FALSE,
-        vertex_stride,
-        reinterpret_cast<const void*>(texture_coord_offset));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, vertex_stride,
+                          reinterpret_cast<const void*>(texture_coord_offset));
     glEnableVertexAttribArray(1);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -370,19 +334,41 @@ int main(int argc, char** argv) {
     // OpenGL: sampler uniform 绑定纹理单元编号。这里的 0 对应 GL_TEXTURE0。
     glUniform1i(texture_uniform, 0);
 
+    constexpr std::array titles{
+        window_title,
+        "OpenGL Lab - Transformations: rotate and scale [Space] [T]",
+        "OpenGL Lab - Transformations: spin at an offset [Space] [T]",
+    };
+    std::size_t mode{0U};
+    bool space_was_down{false};
+    bool translation_was_down{false};
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         process_input(window);
+        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (!std::exchange(space_was_down, space_down) && space_down) {
+            mode = (mode + 1U) % titles.size();
+            // GLFW: 标题标出正在演示的矩阵组合。
+            glfwSetWindowTitle(window, titles[mode]);
+        }
+        const bool translation_down{glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS};
+        if (!std::exchange(translation_was_down, translation_down) && translation_down) {
+            const glm::vec4 position{1.0F, 0.0F, 0.0F, 1.0F};
+            const glm::mat4 translation{
+                glm::translate(glm::mat4{1.0F}, glm::vec3{1.0F, 1.0F, 0.0F})};
+            const glm::vec4 moved{translation * position};
+            std::cout << '(' << moved.x << ", " << moved.y << ", " << moved.z << ")\n";
+        }
 
         glClearColor(0.08F, 0.10F, 0.14F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT);
 
         glm::mat4 transform{1.0F};
         constexpr glm::vec3 z_axis{0.0F, 0.0F, 1.0F};
-        if (mode == "--static") {
+        if (mode == 1U) {
             // GLM: R * S 对列向量先缩放，再绕 Z 轴旋转。
             transform = glm::rotate(transform, glm::radians(90.0F), z_axis);
             transform = glm::scale(transform, glm::vec3{0.5F, 0.5F, 0.5F});
-        } else if (mode == "--rotate-translate") {
+        } else if (mode == 2U) {
             // GLFW: 时间以秒计；每秒旋转 1 弧度。
             const float angle{static_cast<float>(glfwGetTime())};
             transform = glm::translate(transform, glm::vec3{0.5F, -0.5F, 0.0F});
@@ -401,8 +387,8 @@ int main(int argc, char** argv) {
         glBindTexture(GL_TEXTURE_2D, texture);
 
         glBindVertexArray(vertex_array_object);
-        glDrawElements(
-            GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, nullptr);
+        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT,
+                       nullptr);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -14,7 +14,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <string_view>
+#include <utility>
 
 #include <glad/glad.h>
 
@@ -32,7 +32,7 @@ namespace {
 constexpr int window_width{800};
 constexpr int window_height{600};
 float framebuffer_aspect{static_cast<float>(window_width) / static_cast<float>(window_height)};
-constexpr const char* window_title{"OpenGL Lab - Coordinate Systems"};
+constexpr const char* window_title{"OpenGL Lab - Coordinate Systems: ten cubes [Space]"};
 
 #if !defined(OPENGL_LAB_ASSET_ROOT)
 #define OPENGL_LAB_ASSET_ROOT "."
@@ -136,8 +136,8 @@ GLuint create_shader_program() {
     }
 
     std::array<char, 1024> info_log{};
-    glGetProgramInfoLog(
-        shader_program, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
+    glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
+                        info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
     glDeleteProgram(shader_program);
     return 0U;
@@ -183,16 +183,8 @@ GLuint create_texture() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        static_cast<GLint>(format),
-        width,
-        height,
-        0,
-        format,
-        GL_UNSIGNED_BYTE,
-        image_data.get());
+    glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, format,
+                 GL_UNSIGNED_BYTE, image_data.get());
     glGenerateMipmap(GL_TEXTURE_2D);
 
     return texture;
@@ -205,17 +197,7 @@ GLuint create_texture() {
  *
  * @return 正常运行返回 EXIT_SUCCESS；资源创建失败返回 EXIT_FAILURE。
  */
-int main(int argc, char** argv) {
-    const std::string_view mode{argc == 2 ? argv[1] : ""};
-    if (argc != 1 && mode != "--plane" && mode != "--cube-no-depth" && mode != "--cube-depth") {
-        std::cerr << "Usage: " << argv[0] << " [--plane|--cube-no-depth|--cube-depth]\n";
-        return EXIT_FAILURE;
-    }
-
-    const bool show_plane{mode == "--plane"};
-    const bool show_single_cube{mode == "--cube-no-depth" || mode == "--cube-depth"};
-    const bool use_depth{!show_plane && mode != "--cube-no-depth"};
-
+int main() {
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -253,11 +235,6 @@ int main(int argc, char** argv) {
     glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
     framebuffer_size_callback(window, framebuffer_width, framebuffer_height);
 
-    // OpenGL: 深度测试会用深度缓冲记录离相机最近的片段，避免后面的面覆盖前面的面。
-    if (use_depth) {
-        glEnable(GL_DEPTH_TEST);
-    }
-
     const GLuint shader_program{create_shader_program()};
     if (shader_program == 0U) {
         glfwDestroyWindow(window);
@@ -280,97 +257,70 @@ int main(int argc, char** argv) {
     constexpr std::array<unsigned int, 6> plane_indices{0U, 1U, 2U, 2U, 3U, 0U};
 
     constexpr std::array<float, 180> vertices{
-        -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
-        0.5F, -0.5F, -0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        -0.5F, 0.5F, -0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
+        -0.5F, -0.5F, -0.5F, 0.0F, 0.0F, 0.5F,  -0.5F, -0.5F, 1.0F, 0.0F,
+        0.5F,  0.5F,  -0.5F, 1.0F, 1.0F, 0.5F,  0.5F,  -0.5F, 1.0F, 1.0F,
+        -0.5F, 0.5F,  -0.5F, 0.0F, 1.0F, -0.5F, -0.5F, -0.5F, 0.0F, 0.0F,
 
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        0.5F, -0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 1.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 1.0F,
-        -0.5F, 0.5F, 0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
+        -0.5F, -0.5F, 0.5F,  0.0F, 0.0F, 0.5F,  -0.5F, 0.5F,  1.0F, 0.0F,
+        0.5F,  0.5F,  0.5F,  1.0F, 1.0F, 0.5F,  0.5F,  0.5F,  1.0F, 1.0F,
+        -0.5F, 0.5F,  0.5F,  0.0F, 1.0F, -0.5F, -0.5F, 0.5F,  0.0F, 0.0F,
 
-        -0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        -0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        -0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
+        -0.5F, 0.5F,  0.5F,  1.0F, 0.0F, -0.5F, 0.5F,  -0.5F, 1.0F, 1.0F,
+        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F, -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
+        -0.5F, -0.5F, 0.5F,  0.0F, 0.0F, -0.5F, 0.5F,  0.5F,  1.0F, 0.0F,
 
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
+        0.5F,  0.5F,  0.5F,  1.0F, 0.0F, 0.5F,  0.5F,  -0.5F, 1.0F, 1.0F,
+        0.5F,  -0.5F, -0.5F, 0.0F, 1.0F, 0.5F,  -0.5F, -0.5F, 0.0F, 1.0F,
+        0.5F,  -0.5F, 0.5F,  0.0F, 0.0F, 0.5F,  0.5F,  0.5F,  1.0F, 0.0F,
 
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, -0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, -0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, -0.5F, 0.5F, 1.0F, 0.0F,
-        -0.5F, -0.5F, 0.5F, 0.0F, 0.0F,
-        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
+        -0.5F, -0.5F, -0.5F, 0.0F, 1.0F, 0.5F,  -0.5F, -0.5F, 1.0F, 1.0F,
+        0.5F,  -0.5F, 0.5F,  1.0F, 0.0F, 0.5F,  -0.5F, 0.5F,  1.0F, 0.0F,
+        -0.5F, -0.5F, 0.5F,  0.0F, 0.0F, -0.5F, -0.5F, -0.5F, 0.0F, 1.0F,
 
-        -0.5F, 0.5F, -0.5F, 0.0F, 1.0F,
-        0.5F, 0.5F, -0.5F, 1.0F, 1.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        0.5F, 0.5F, 0.5F, 1.0F, 0.0F,
-        -0.5F, 0.5F, 0.5F, 0.0F, 0.0F,
-        -0.5F, 0.5F, -0.5F, 0.0F, 1.0F,
+        -0.5F, 0.5F,  -0.5F, 0.0F, 1.0F, 0.5F,  0.5F,  -0.5F, 1.0F, 1.0F,
+        0.5F,  0.5F,  0.5F,  1.0F, 0.0F, 0.5F,  0.5F,  0.5F,  1.0F, 0.0F,
+        -0.5F, 0.5F,  0.5F,  0.0F, 0.0F, -0.5F, 0.5F,  -0.5F, 0.0F, 1.0F,
     };
 
     constexpr std::array<glm::vec3, 10> cube_positions{
-        glm::vec3{0.0F, 0.0F, 0.0F},
-        glm::vec3{2.0F, 5.0F, -15.0F},
-        glm::vec3{-1.5F, -2.2F, -2.5F},
-        glm::vec3{-3.8F, -2.0F, -12.3F},
-        glm::vec3{2.4F, -0.4F, -3.5F},
-        glm::vec3{-1.7F, 3.0F, -7.5F},
-        glm::vec3{1.3F, -2.0F, -2.5F},
-        glm::vec3{1.5F, 2.0F, -2.5F},
-        glm::vec3{1.5F, 0.2F, -1.5F},
-        glm::vec3{-1.3F, 1.0F, -1.5F},
+        glm::vec3{0.0F, 0.0F, 0.0F},    glm::vec3{2.0F, 5.0F, -15.0F},
+        glm::vec3{-1.5F, -2.2F, -2.5F}, glm::vec3{-3.8F, -2.0F, -12.3F},
+        glm::vec3{2.4F, -0.4F, -3.5F},  glm::vec3{-1.7F, 3.0F, -7.5F},
+        glm::vec3{1.3F, -2.0F, -2.5F},  glm::vec3{1.5F, 2.0F, -2.5F},
+        glm::vec3{1.5F, 0.2F, -1.5F},   glm::vec3{-1.3F, 1.0F, -1.5F},
     };
 
-    GLuint vertex_array_object{0};
-    GLuint vertex_buffer_object{0};
-    GLuint element_buffer_object{0};
+    constexpr std::size_t plane_mesh{0U};
+    constexpr std::size_t cube_mesh{1U};
+    std::array<GLuint, 2> vertex_array_objects{};
+    std::array<GLuint, 2> vertex_buffer_objects{};
+    GLuint element_buffer_object{0U};
 
-    glGenVertexArrays(1, &vertex_array_object);
-    glGenBuffers(1, &vertex_buffer_object);
+    glGenVertexArrays(static_cast<GLsizei>(vertex_array_objects.size()),
+                      vertex_array_objects.data());
+    glGenBuffers(static_cast<GLsizei>(vertex_buffer_objects.size()), vertex_buffer_objects.data());
 
-    glBindVertexArray(vertex_array_object);
-    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    if (show_plane) {
-        glBufferData(GL_ARRAY_BUFFER, sizeof(plane_vertices), plane_vertices.data(),
-                     GL_STATIC_DRAW);
-        // OpenGL: 平面的索引缓冲绑定保存在当前 VAO 中。
-        glGenBuffers(1, &element_buffer_object);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, element_buffer_object);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(plane_indices), plane_indices.data(),
-                     GL_STATIC_DRAW);
-    } else {
-        glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices.data(), GL_STATIC_DRAW);
-    }
+    const auto configure_vertices = [&](std::size_t mesh, const auto& data) {
+        glBindVertexArray(vertex_array_objects[mesh]);
+        glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_objects[mesh]);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(data), data.data(), GL_STATIC_DRAW);
 
-    constexpr GLsizei vertex_stride{5 * static_cast<GLsizei>(sizeof(float))};
-    constexpr auto texture_coord_offset{3 * sizeof(float)};
+        constexpr GLsizei vertex_stride{5 * static_cast<GLsizei>(sizeof(float))};
+        constexpr auto texture_coord_offset{3 * sizeof(float)};
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, vertex_stride,
+                              reinterpret_cast<const void*>(texture_coord_offset));
+        glEnableVertexAttribArray(1);
+    };
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
-    glEnableVertexAttribArray(0);
-
-    glVertexAttribPointer(
-        1,
-        2,
-        GL_FLOAT,
-        GL_FALSE,
-        vertex_stride,
-        reinterpret_cast<const void*>(texture_coord_offset));
-    glEnableVertexAttribArray(1);
+    configure_vertices(cube_mesh, vertices);
+    configure_vertices(plane_mesh, plane_vertices);
+    // OpenGL: 平面的索引缓冲绑定保存在当前 VAO 中。
+    glGenBuffers(1, &element_buffer_object);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, element_buffer_object);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(plane_indices), plane_indices.data(),
+                 GL_STATIC_DRAW);
 
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindVertexArray(0);
@@ -385,8 +335,10 @@ int main(int argc, char** argv) {
         projection_uniform == -1) {
         std::cerr << "Failed to find required shader uniforms\n";
         glDeleteBuffers(1, &element_buffer_object);
-        glDeleteBuffers(1, &vertex_buffer_object);
-        glDeleteVertexArrays(1, &vertex_array_object);
+        glDeleteBuffers(static_cast<GLsizei>(vertex_buffer_objects.size()),
+                        vertex_buffer_objects.data());
+        glDeleteVertexArrays(static_cast<GLsizei>(vertex_array_objects.size()),
+                             vertex_array_objects.data());
         glDeleteTextures(1, &texture);
         glDeleteProgram(shader_program);
         glfwDestroyWindow(window);
@@ -396,8 +348,31 @@ int main(int argc, char** argv) {
 
     glUniform1i(texture_uniform, 0);
 
+    constexpr std::array titles{
+        window_title,
+        "OpenGL Lab - Coordinate Systems: tilted plane [Space]",
+        "OpenGL Lab - Coordinate Systems: cube, depth off [Space]",
+        "OpenGL Lab - Coordinate Systems: cube, depth on [Space]",
+    };
+    std::size_t mode{0U};
+    bool space_was_down{false};
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         process_input(window);
+        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (!std::exchange(space_was_down, space_down) && space_down) {
+            mode = (mode + 1U) % titles.size();
+            // GLFW: 标题标出当前几何和立方体的深度状态。
+            glfwSetWindowTitle(window, titles[mode]);
+        }
+        const bool show_plane{mode == 1U};
+        const bool show_single_cube{mode >= 2U};
+        const bool use_depth{mode == 0U || mode == 3U};
+        // OpenGL: 每个案例明确设置深度测试，避免继承上一案例的状态。
+        if (use_depth) {
+            glEnable(GL_DEPTH_TEST);
+        } else {
+            glDisable(GL_DEPTH_TEST);
+        }
 
         glClearColor(0.06F, 0.08F, 0.12F, 1.0F);
         glClear(use_depth ? GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT);
@@ -412,7 +387,7 @@ int main(int argc, char** argv) {
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
-        glBindVertexArray(vertex_array_object);
+        glBindVertexArray(vertex_array_objects[show_plane ? plane_mesh : cube_mesh]);
 
         if (show_plane) {
             const glm::mat4 model{
@@ -448,8 +423,10 @@ int main(int argc, char** argv) {
     }
 
     glDeleteBuffers(1, &element_buffer_object);
-    glDeleteBuffers(1, &vertex_buffer_object);
-    glDeleteVertexArrays(1, &vertex_array_object);
+    glDeleteBuffers(static_cast<GLsizei>(vertex_buffer_objects.size()),
+                    vertex_buffer_objects.data());
+    glDeleteVertexArrays(static_cast<GLsizei>(vertex_array_objects.size()),
+                         vertex_array_objects.data());
     glDeleteTextures(1, &texture);
     glDeleteProgram(shader_program);
 

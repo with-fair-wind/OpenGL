@@ -269,12 +269,12 @@ OBJ 的 `map_Bump` 常被导入为 `aiTextureType_HEIGHT`，但 bump 语义本�
 ```powershell
 cmake --preset mingw-gcc-debug
 cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__05_normal_mapping
-.\build\mingw-gcc-debug\apps\05_advanced_lighting\05_normal_mapping\05_advanced_lighting__05_normal_mapping.exe --mode 0
+.\build\mingw-gcc-debug\apps\05_advanced_lighting\05_normal_mapping\05_advanced_lighting__05_normal_mapping.exe
 ```
 
-依赖安装与其他 preset 见[构建指南](../build.md)。Esc 退出，WASD 移动，鼠标转向，滚轮调整 FOV，空格依次切换以下模式；`--mode M` 选择初始模式。 有限帧检查使用 `--frames 3 --capture output.ppm`，隐藏窗口并保存末帧。
+依赖安装与其他 preset 见[构建指南](../build.md)。Esc 退出，WASD 移动，鼠标转向，滚轮调整 FOV，空格依次切换以下模式，从模式 0 开始。
 
-| `--mode` | 可观察内容 |
+| 模式 | 可观察内容 |
 | --- | --- |
 | 0 | 几何法线基准 |
 | 1 | 忽略 TBN 的错误对照 |
