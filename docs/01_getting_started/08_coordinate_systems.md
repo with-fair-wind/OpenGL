@@ -4,12 +4,12 @@
 | --- | --- |
 | 原文 | [Coordinate Systems](https://learnopengl.com/Getting-started/Coordinate-Systems) |
 | 作者 | JoeyDeVries |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/08%20Coordinate%20Systems.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/01%20Getting%20started/08%20Coordinate%20Systems/) |
 | 本仓库示例 | [`apps/01_getting_started/06_coordinate_systems/`](../../apps/01_getting_started/06_coordinate_systems/) |
 | 翻译 | linkoln, Geequlim, Krasjet, [BLumia](https://github.com/blumia/) |
 | 校对 | AoZhang |
 
-上一节我们学会了用矩阵变换顶点。OpenGL 需要顶点着色器给出齐次裁剪坐标。裁剪以后，OpenGL 对保留的坐标做透视除法，把它们变成标准化设备坐标（Normalized Device Coordinates，NDC）。这时可见范围在三个轴上都是 $[-1,1]$。然后视口变换把 NDC 映射到窗口坐标。
+上一节我们学会了用矩阵变换顶点。但变换**发生在哪个坐标系里**？接下来看看一个顶点在画到屏幕上之前，要经过哪些坐标空间。OpenGL 需要顶点着色器给出齐次裁剪坐标。裁剪以后，OpenGL 对保留的坐标做透视除法，把它们变成标准化设备坐标（Normalized Device Coordinates，NDC）。这时可见范围在三个轴上都是 $[-1,1]$。然后视口变换把 NDC 映射到窗口坐标。
 
 **一句话核心：** 模型、观察和投影矩阵把局部坐标依次变换到世界、观察和裁剪空间。裁剪后，OpenGL 通过透视除法和视口变换得到窗口坐标。
 
@@ -32,6 +32,8 @@
 3. 再把世界坐标变换为观察坐标：每个坐标都从摄像机/观察者的角度观察。
 4. 将观察坐标投影到裁剪空间，再裁剪图元。对保留的裁剪坐标除以 $w$，得到各轴范围为 $[-1,1]$ 的标准化设备坐标。
 5. 最后，**视口变换**（Viewport Transform）把标准化设备坐标映射到 `glViewport` 定义的窗口区域。光栅化器用变换后的图元产生片段。
+
+上图给出了顶点变成片段以前经过的几个阶段。刚看到这么多坐标空间，可能还不容易分清它们各有什么用途。接下来我们会逐个解释。
 
 可以把三个矩阵预先相乘，从局部坐标直接算出裁剪坐标。分开构造时，同一个观察和投影矩阵可以给多个物体复用，每个物体只换模型矩阵。下面是分步变换的全景链路。
 
@@ -113,13 +115,21 @@ $$
 
 ### 正射投影
 
-**一句话核心：** 正射投影定义一个长方体视锥，内部坐标被平直地映射到 NDC——没有近大远小，适合 2D 渲染和工程制图。
+**一句话核心：** 正射投影用长方体限定可见范围，同样大小的物体放得更远，投影不会变小。
 
 正射投影矩阵定义一个类似立方体的平截头箱，宽、高、**近**（Near）平面和**远**（Far）平面之外的坐标都会被裁剪：
 
 ![](../img/01/08/orthographic_frustum.png)
 
-正射投影也先得到裁剪坐标。对于输入 $w=1$ 的位置顶点，正射投影保持 $w_c=1$，因此裁剪完成后再做透视除法，前三个分量的数值保持不变。用 GLM 创建正射投影矩阵：调用 `glm::ortho(left, right, bottom, top, near, far)`，前两个参数是平截头体的左右坐标，第三、四个参数是底部和顶部坐标，由此确定近/远平面的大小；第五、六个参数是近/远平面的距离。由于没有透视，远处物体不会显得更小，视觉上不太真实——所以需要透视投影。
+用 GLM 创建正射投影矩阵时，可以像下面这样指定六个边界。这是独立概念示例，假定已包含 `<glm/gtc/matrix_transform.hpp>`，并使用本章的右手坐标、默认深度范围。仓库的倾斜平面和立方体案例在后文使用透视投影。
+
+```text
+const glm::mat4 projection{glm::ortho(0.0F, 800.0F, 0.0F, 600.0F, 0.1F, 100.0F)};
+```
+
+前两个参数指定左、右平面的 X 坐标，第三、第四个参数指定下、上平面的 Y 坐标。这四个边界决定了长方体横截面的大小。最后两个参数指定本例中近平面和远平面到观察空间原点的距离，近平面在 $z_{view}=-0.1$，远平面在 $z_{view}=-100$。观察空间中的点 $(400,300,-10)$ 会投影到画面中心。在同一深度，把点沿 X 轴右移 100 个单位，在宽 800 像素的视口中也会向右移 100 像素。
+
+正射投影保持位置顶点的 $w_c=1$，所以裁剪后的透视除法不改变前三个分量。把上面的点沿观察方向移得更远，只会改变它的深度，屏幕上的横纵位置不变。要得到近大远小的效果，我们接下来使用透视投影。[GLM 1.0.1 投影矩阵实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_clip_space.inl)
 
 ### 透视投影
 
@@ -142,7 +152,7 @@ $$
             glm::perspective(glm::radians(45.0F), framebuffer_aspect, 0.1F, 100.0F)};
 ```
 
-第一个参数是 **fov**（**视野**，Field of View），设置观察空间的大小：真实感效果通常取 45.0f，想做出《毁灭战士》式的效果可以取更大值。第二个参数是宽高比（视口宽 ÷ 高）。第三、四个参数是平截头体的近、远平面，通常取 0.1f 和 100.0f。透视平截头体像一个不均匀的箱子：
+第一个参数是 **fov**（**视野**，Field of View），这里是以弧度传入的垂直视野角。本例取 45°，想让画面包含更宽的范围，可以增大视野角。第二个参数是宽高比（视口宽 ÷ 高）。第三、四个参数是平截头体的近、远平面，通常取 0.1f 和 100.0f。透视平截头体像一个不均匀的箱子：
 
 ![](../img/01/08/perspective_frustum.png)
 
@@ -168,33 +178,27 @@ $$
 >
 > 顶点着色器用组合变换给出裁剪坐标，其中有些顶点可能落在裁剪体积之外。OpenGL 裁剪图元后，对留下的坐标做透视除法得到 NDC。接着用 `glViewport` 的参数把 NDC 映射到连续的窗口坐标，这一步叫视口变换。光栅化器再根据图元在窗口中的覆盖范围生成片段。
 
-> **进阶（NDC 到窗口坐标：视口变换公式）：** **视口参数决定 NDC 映射到帧缓冲的哪块矩形。** 这一步得到连续的窗口坐标，光栅化随后决定图元覆盖哪些采样位置。
->
-> - 设视口为 `glViewport(x, y, width, height)`，NDC 点 $(x_n, y_n)$ 映射为屏幕坐标 $((x_n + 1) \cdot width / 2 + x,\ (y_n + 1) \cdot height / 2 + y)$——NDC 的 (-1, -1) 落在视口左下角，(1, 1) 落在右上角。
-> - 因此当视口宽高比与投影矩阵的 aspect 参数不一致时，画面会被拉伸；本仓库用帧缓冲像素宽高同步视口和投影比例。
-> - 窗口被缩放时，`framebuffer_size_callback` 重新调用 `glViewport` 正是在更新这组映射；并在宽、高均大于零时更新透视矩阵使用的宽高比。
+> **进阶（NDC 到窗口坐标：视口变换公式）：** **视口参数决定 NDC 映射到帧缓冲的哪块矩形。** NDC 左下角映射到视口左下角，右上角映射到视口右上角。视口变换得到连续坐标，随后光栅化才决定哪些采样位置被图元覆盖。视口宽高比与投影矩阵使用的宽高比不一致时，画面会被拉伸。
+
+设视口为 `glViewport(x, y, width, height)`，NDC 点 $(x_n,y_n)$ 映射到 $((x_n+1)\cdot width/2+x,\ (y_n+1)\cdot height/2+y)$。窗口大小改变时，本例用 `framebuffer_size_callback` 更新视口，并在帧缓冲宽、高均大于零时更新透视投影使用的宽高比。
 
 > **职责边界：** 投影矩阵决定如何从观察空间得到裁剪坐标，控制视野角、近远平面和投影形状。`glViewport` 作用于裁剪、透视除法之后的 NDC。窗口改变大小时，应用用帧缓冲的物理像素尺寸更新视口，再单独更新透视投影的宽高比。[OpenGL 3.3 Core §2.13.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
-这一章主题较难理解，如果还不确定每个空间的作用也不必担心——接下来看实际代码，之后也会有更多例子。
+这一节的主题较难理解，如果还不确定每个空间的作用也不必太担心。接下来我们会在实际代码中用到这些空间，之后也会有更多例子。
 
 ## 进入 3D
 
-既然知道了如何将 3D 坐标映射到屏幕上，我们先让上一节的平面看起来像铺在地上，再换成立方体。下面各段源码都来自 `06_coordinate_systems/main.cpp`。
+知道怎样将 3D 坐标变成屏幕上的 2D 坐标之后，我们就可以开始画立体的物体了。先用手头的纹理矩形试一下这三种变换，再把它换成立方体。下面各段源码都来自 `06_coordinate_systems/main.cpp`。
 
-**模型矩阵。** 为了使纹理矩形看起来倾斜，从默认画面按一次空格，案例将矩形绕 X 轴旋转 −55°。矩形仍由四个局部顶点组成，用六个索引绘制两个三角形。顶点着色器乘以模型矩阵后，这些点位于世界空间中。下段是主循环的平面分支。
+**模型矩阵。** 在开始绘制 3D 场景时，先创建一个模型矩阵。它可以把物体局部坐标中的顶点平移、缩放或旋转到世界空间。让我们把这块平面绕 X 轴旋转，使它看起来像是放在地面上。从默认画面按一次空格，能看到本例将矩形倾斜 −55°。
 ```c++
-        if (show_plane) {
             const glm::mat4 model{
                 glm::rotate(glm::mat4{1.0F}, glm::radians(-55.0F), glm::vec3{1.0F, 0.0F, 0.0F})};
-            glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-            // OpenGL: 从平面 VAO 的 EBO 读取六个索引。
-            glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(plane_indices.size()),
-                           GL_UNSIGNED_INT, nullptr);
-        }
 ```
 
-**观察矩阵。** 把摄像机在世界空间中向后移，固定物体在观察空间中便会向相反的方向移动。这里把整个场景沿 Z 轴负方向平移 3 个单位，等同于让摄像机位于 $(0,0,3)$、看向原点、上方向为 $+Y$。下一节会用 `glm::lookAt` 根据三个参数生成这类观察矩阵。
+将局部顶点乘以这个模型矩阵，便得到平面在世界空间中的坐标。接下来创建观察矩阵。为了看清平面，可以把摄像机从原点向后移一点。
+
+**观察矩阵。** 想一想，从画面上看，摄像机向后移动，等效于整个场景向相反的方向移动。本例把场景沿 Z 轴负方向平移 3 个单位，摄像机就相当于位于 $(0,0,3)$、看向原点、上方向为 $+Y$。下一节会用 `glm::lookAt` 构造这样的观察矩阵。
 
 > **重要：右手坐标系。** 对本例的观察空间，伸出右手的拇指、食指和中指，使它们相互垂直，分别指向 $+X$、$+Y$、$+Z$。例如面向屏幕时，$+X$ 向右，$+Y$ 向上，$+Z$ 指向观察者，摄像机看向 $-Z$。
 >
@@ -202,18 +206,14 @@ $$
 >
 > 换成左手时，在保持 X、Y 朝向的条件下，Z 朝向会反过来。应用可以选择自己的世界与观察坐标约定。本例的 OpenGL 投影将观察空间从近到远的位置映射到由小到大的 NDC 深度。
 
-**投影矩阵。** 使用 45° 垂直视野角、0.1 的近平面距离和 100 的远平面距离。投影宽高比与帧缓冲像素尺寸一致。下面是每帧建立并上传观察、投影矩阵的代码。
+**投影矩阵。** 最后还要给场景加上透视。这里选择 45° 的垂直视野角、0.1 的近平面距离和 100 的远平面距离，宽高比用帧缓冲的像素尺寸计算。下面是每帧构造观察、投影矩阵的代码。
 ```c++
         const glm::mat4 view{glm::translate(glm::mat4{1.0F}, glm::vec3{0.0F, 0.0F, -3.0F})};
         const glm::mat4 projection{
             glm::perspective(glm::radians(45.0F), framebuffer_aspect, 0.1F, 100.0F)};
-
-        glUseProgram(shader_program);
-        glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
 ```
 
-**组合三次变换。** 顶点着色器用三个 `mat4` uniform，按模型、观察、投影的顺序作用到局部点上。写作 $P V M p$ 时从右边读起。应用在绘制每个物体前上传对应的模型矩阵。以下是同一程序的 `vertex_shader_source`。
+**组合三次变换。** 矩阵都准备好之后，就要把它们交给着色器。先在顶点着色器中声明三个 `mat4` uniform，将矩阵与顶点位置相乘。式子 $P V M p$ 从右往左读，先模型变换，再观察变换，最后投影。下面是同一程序的 `vertex_shader_source`。
 ```glsl
 #version 330 core
 layout (location = 0) in vec3 a_pos;
@@ -232,15 +232,34 @@ void main()
 }
 ```
 
-切到倾斜平面案例。矩形经 X 轴旋转、观察空间位移和透视投影后，画面中相对较远的一边看起来更窄。下图来自原教程，本例使用仓库的彩色测试纹理。[倾斜平面参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/6.1.coordinate_systems/coordinate_systems.cpp)
+还要在每帧把矩阵传入着色器。本例先激活程序并上传这一帧共用的观察、投影矩阵。
+
+```c++
+        glUseProgram(shader_program);
+        glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
+```
+
+接着绑定对应的 VAO，并在绘制平面前上传它自己的模型矩阵。矩形仍由四个顶点组成，用六个索引绘制两个三角形。
+
+```c++
+            glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+            // OpenGL: 从平面 VAO 的 EBO 读取六个索引。
+            glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(plane_indices.size()),
+                           GL_UNSIGNED_INT, nullptr);
+```
+
+切到倾斜平面案例，检查三个矩阵各带来了什么效果。平面倾斜了，与摄像机有一段距离，还能看见近宽远窄的透视效果。下图是原教程的结果，本例用的是仓库自己的纹理。
 
 ![原教程的倾斜平面](../img/01/08/coordinate_systems_result.png)
 
+如果结果不同，可以从模型、观察、投影三个矩阵逐个检查，再对照参考实现。[倾斜平面参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/6.1.coordinate_systems/coordinate_systems.cpp)
+
 ### 更加 3D
 
-到目前为止，我们一直在 3D 空间里使用平面。换成立方体后，六个面各由两个三角形组成。每个三角形有三个顶点，按非索引方式提交就需要 36 条顶点记录，其中有些位置重复。位置与纹理坐标仍然交错存放，立方体数据可以在本例的 `vertices` 数组中找到。[原教程的立方体顶点数据](https://learnopengl.com/code_viewer.php?code=getting-started/cube_vertices)
+到目前为止，我们一直在 3D 空间里使用平面。换成立方体后，六个面各由两个三角形组成。每个三角形有三个顶点，按非索引方式提交就需要 36 条顶点记录，其中有些位置重复。位置与纹理坐标仍然交错存放，每条记录有 3 个位置分量和 2 个纹理坐标分量，一共是 180 个 `float`。这些数据可以在本例的 `vertices` 数组中找到。[原教程的立方体顶点数据](https://learnopengl.com/code_viewer.php?code=getting-started/cube_vertices)
 
-用 GLFW 的秒数乘以每秒 50° 对应的弧度，作为绕斜轴旋转的角度。两个单立方体模式使用相同的顶点数据和模型矩阵。以下是渲染循环中的单立方体分支。
+为了好玩一点，让立方体随着时间旋转。用 GLFW 返回的秒数乘以角速度，得到它绕斜轴转过的弧度。两个单立方体模式使用相同的顶点数据和模型矩阵。以下是渲染循环中的单立方体分支。
 ```c++
             // GLFW/GLM: 秒数乘以角速度得到绕斜轴旋转的弧度数。
             const float angle{static_cast<float>(glfwGetTime()) * glm::radians(50.0F)};
@@ -250,11 +269,13 @@ void main()
             glDrawArrays(GL_TRIANGLES, 0, 36);
 ```
 
-从倾斜平面再按一次空格，观察关闭深度测试的单个立方体。立方体在转，但本应被挡住的面会盖到前面。颜色写入只遵循绘制顺序，较晚绘制的三角形可以覆盖已经写入的颜色；没有比较这些片段到相机的远近。[播放未开启深度测试的演示](../img/01/08/coordinate_system_no_depth.mp4)
+从倾斜平面再按一次空格，就会看到一个旋转的立方体。[播放未开启深度测试的演示](../img/01/08/coordinate_system_no_depth.mp4)
+
+它看起来确实像一个立方体，却有点奇怪。一些本应被挡住的面出现在前面。我们用 `glDrawArrays` 画出的三角形按顺序提交，此时没有启用深度测试，后面画的三角形就可以覆盖已经写入的颜色。要让 OpenGL 决定哪一层该挡住另一层，就需要用 Z 缓冲做深度测试。
 
 #### Z 缓冲
 
-解决办法是使用 **Z 缓冲**（Z-buffer），也就是深度缓冲。GLFW 的默认帧缓冲配置会请求深度位数，深度缓冲实际由所创建的上下文提供。默认的深度比较函数是 `GL_LESS`。启用深度测试后，当前片段只有在深度小于该位置已存的深度时才通过测试，深度写入开启时还会更新缓冲。默认清除深度值是 1，本例保留这一设置。[OpenGL 3.3 Core §4.1.5、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
+OpenGL 把用于比较的深度值保存在 **Z 缓冲**（Z-buffer）里，它也叫深度缓冲。GLFW 的默认帧缓冲配置会请求深度位数，深度缓冲实际由所创建的上下文提供。默认的深度比较函数是 `GL_LESS`。启用深度测试后，当前片段只有在深度小于该位置已存的深度时才通过测试，深度写入开启时还会更新缓冲。默认清除深度值是 1，本例保留这一设置。[OpenGL 3.3 Core §4.1.5、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
 透视除法得到 $z_{\mathrm{ndc}}$ 后，视口变换按默认深度范围把 $[-1,1]$ 映射到 $[0,1]$，得到窗口深度。对本节的透视投影，观察空间深度到窗口深度的映射是非线性的。使用定点深度缓冲时，近平面附近因此能区分更小的深度变化。[OpenGL 3.3 Core §2.13.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [深度值精度](../04_advanced_opengl/01_depth_testing.md#深度值精度)
 
@@ -279,7 +300,9 @@ void main()
 
 #### 更多的立方体！
 
-最后在不同位置放置十个立方体。它们使用相同的模型几何和纹理，因此可以复用 VAO、VBO 和纹理。先在数组中定义各个立方体的世界空间位置。以下是同一文件使用的 `cube_positions`。
+现在我们想在屏幕上画十个立方体。它们使用同一个模型和同一张纹理，区别在于摆放的位置和旋转角度。因此顶点缓冲和属性配置可以继续使用，只需为每个立方体生成不同的模型矩阵。
+
+先在数组中为每个立方体定义一个位置向量，把它放到世界空间中相应的位置。以下是同一文件使用的 `cube_positions`。
 ```c++
     constexpr std::array<glm::vec3, 10> cube_positions{
         glm::vec3{0.0F, 0.0F, 0.0F},

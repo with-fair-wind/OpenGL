@@ -5,7 +5,7 @@
  * @details
  * 本示例对应 LearnOpenGL 路线中的第一个基础目标：初始化 GLFW，
  * 创建原生窗口和 OpenGL 上下文，通过 GLAD 加载 OpenGL 函数指针，
- * 然后保持一个渲染循环，直到用户关闭窗口或按下 Escape。
+ * 然后在渲染循环中展示清屏。空格切换清屏颜色，Esc 请求关闭窗口。
  *
  * 代码刻意把状态都保留在当前翻译单元中，方便初学阶段完整观察
  * “初始化 -> 创建上下文 -> 加载函数 -> 渲染循环 -> 释放资源” 的顺序。
@@ -22,7 +22,7 @@
 namespace {
 
 /**
- * @brief 示例窗口的初始客户区宽度，单位为屏幕像素。
+ * @brief 示例窗口请求的初始客户区宽度，单位为屏幕坐标。
  *
  * @details
  * GLFW 创建窗口时会把这个值当作期望的窗口大小。注意窗口大小和
@@ -33,7 +33,7 @@ namespace {
 constexpr int window_width{800};
 
 /**
- * @brief 示例窗口的初始客户区高度，单位为屏幕像素。
+ * @brief 示例窗口请求的初始客户区高度，单位为屏幕坐标。
  *
  * @see window_width
  */
@@ -61,7 +61,7 @@ constexpr const char* window_title{"OpenGL Lab - Hello Window"};
  *       GLFW 回调传入的帧缓冲宽高。
  */
 void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    // OpenGL: glViewport 设置“标准化设备坐标 -> 帧缓冲像素”的映射区域。
+    // OpenGL: glViewport 设置从标准化设备坐标到帧缓冲内窗口坐标的映射。
     // 这里从左下角 (0, 0) 开始，覆盖整个 GLFW 报告的帧缓冲。
     glViewport(0, 0, width, height);
 }
@@ -70,7 +70,7 @@ void framebuffer_size_callback(GLFWwindow*, int width, int height) {
  * @brief 处理当前帧需要响应的键盘输入。
  *
  * @details
- * 这个入门示例只保留一个输入行为：按下 Escape 时请求关闭窗口。
+ * 按下 Esc 时请求关闭窗口。
  * `glfwSetWindowShouldClose` 不会立刻销毁窗口，而是设置 GLFW 窗口状态；
  * 渲染循环会在下一次检查 `glfwWindowShouldClose` 时自然退出。
  *
@@ -79,9 +79,16 @@ void framebuffer_size_callback(GLFWwindow*, int width, int height) {
  * @pre @p window 指向一个仍然存活的 GLFWwindow，它由 glfwCreateWindow 创建。
  */
 void process_input(GLFWwindow* window) {
+    // GLFW: 查询由事件处理更新的按键状态，再设置关闭标志。
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, GLFW_TRUE);
     }
+}
+
+/** @brief 从当前上下文查询函数地址，按 GLAD 1 的回调签名返回。 */
+void* load_gl_function(const char* name) {
+    // GLFW: 地址由平台和当前上下文决定。这里适配 GLFW 和 GLAD 的返回类型。
+    return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }
 
 }  // namespace
@@ -105,6 +112,7 @@ void process_input(GLFWwindow* window) {
  *       Shader、纹理，以及用于管理 OpenGL 资源生命周期的 RAII 封装。
  */
 int main() {
+    // GLFW: 初始化窗口系统，成功后才能创建窗口。
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
@@ -123,10 +131,12 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
-    GLFWwindow* window =
-        glfwCreateWindow(window_width, window_height, window_title, nullptr, nullptr);
+    // GLFW: 创建窗口及其 OpenGL 上下文，失败时没有窗口可销毁。
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, window_title, nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
+        // GLFW: 释放初始化所得资源。
         glfwTerminate();
         return EXIT_FAILURE;
     }
@@ -134,34 +144,49 @@ int main() {
     // OpenGL: 大多数 OpenGL API 都作用于“当前上下文”。
     // 在调用 GLAD 或任何 gl* 函数之前，必须先把窗口的上下文设为当前上下文。
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
-    // GLAD/OpenGL: OpenGL 函数地址由显卡驱动在运行时提供。
-    // GLAD 需要借助 glfwGetProcAddress，在当前上下文存在后加载这些函数指针。
-    if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
+    // GLAD/OpenGL: 通过 load_gl_function 批量填充当前上下文支持的入口。
+    if (gladLoadGLLoader(load_gl_function) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
+        // GLFW: 窗口也持有它的上下文，失败时一并释放。
         glfwDestroyWindow(window);
         glfwTerminate();
         return EXIT_FAILURE;
     }
 
-    // OpenGL: 初始视口不会由 GLFW 自动设置。这里先覆盖整个初始窗口尺寸；
-    // 后续窗口尺寸变化再由 framebuffer_size_callback 负责同步。
-    glViewport(0, 0, window_width, window_height);
+    // GLFW: 回调内会调用 glViewport，须等 GLAD 加载成功后注册。
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    int framebuffer_width{};
+    int framebuffer_height{};
+    // GLFW: 首帧按帧缓冲的实际像素尺寸设置视口。
+    glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+    framebuffer_size_callback(window, framebuffer_width, framebuffer_height);
 
+    bool use_color{true};
+    bool space_was_pressed{false};
+    // GLFW: 窗口关闭按钮和 Esc 使用同一个关闭标志。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
         process_input(window);
 
+        const bool space_pressed{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
+        if (space_pressed && !space_was_pressed) {
+            use_color = !use_color;
+        }
+        space_was_pressed = space_pressed;
+
         // OpenGL: glClearColor 只是在 OpenGL 状态机中设置“清屏颜色”，
         // 并不会立即绘制；真正写入颜色缓冲的是下面的 glClear。
-        glClearColor(0.10F, 0.14F, 0.18F, 1.0F);
+        if (use_color) {
+            glClearColor(0.10F, 0.14F, 0.18F, 1.0F);
+        } else {
+            glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
+        }
 
         // OpenGL: GL_COLOR_BUFFER_BIT 表示清空颜色缓冲，也就是当前帧要显示
         // 到窗口中的颜色图像。这里会用 glClearColor 设置的颜色填满它。
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // GLFW/OpenGL: 默认使用双缓冲。OpenGL 先画到后台缓冲，swap 后才显示到屏幕，
-        // 这样可以避免用户看到半帧内容或闪烁。
+        // GLFW/OpenGL: 默认使用双缓冲。先绘制到后缓冲，再将这一帧交给窗口系统。
         glfwSwapBuffers(window);
 
         // GLFW: 处理系统窗口事件，并触发尺寸变化、键鼠输入等回调。

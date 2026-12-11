@@ -4,22 +4,22 @@
 | --- | --- |
 | 原文 | [Camera](https://learnopengl.com/Getting-started/Camera) |
 | 作者 | JoeyDeVries |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/09%20Camera.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/01%20Getting%20started/09%20Camera/) |
 | 本仓库示例 | [`apps/01_getting_started/07_camera/`](../../apps/01_getting_started/07_camera/) |
 | 翻译 | [Django](http://bullteacher.com/), Krasjet, Geequlim, [BLumia](https://github.com/blumia/) |
 | 校对 | 暂未校对 |
 
-上一节我们讨论了观察矩阵，并把场景沿 Z 轴负方向平移了 3 个单位。OpenGL 3.3 核心配置没有摄像机对象，应用用观察矩阵把世界中的坐标变换到观察空间。改变这个矩阵，看上去就像我们在场景中移动。
+前一节讨论了观察矩阵，以及怎样用它移动场景。我们把场景向远处移了 3 个单位，看起来就像摄像机退后了一点。OpenGL 3.3 核心配置没有摄像机对象，我们可以把场景中的物体朝相反方向变换，模拟摄像机在场景中的移动。
 
 **一句话核心：** 摄像机不是 OpenGL 实体，而是三个向量（位置、朝向、上方向）加一个 `lookAt` 函数：只要每帧根据输入更新这些向量、重新生成 view 矩阵，就得到了一个可自由移动的第一人称摄像机。
 
 > **职责边界：** 应用维护相机状态，GLFW 提供键盘查询、光标与滚轮事件，GLM 在 CPU 上构造观察和投影矩阵。OpenGL 规范定义 uniform 的更新与使用，驱动和 GPU 执行绘制，顶点着色器把这些矩阵应用到顶点上。
 
-本节我们会在 3D 场景中配置一个 FPS 风格的摄像机，支持键盘移动、鼠标转视角、滚轮缩放，最终完成一个可交互的漫游体验。
+本节来看看怎样配置一个 FPS 风格的摄像机，让我们可以在 3D 场景中自由移动。我们会处理键盘和鼠标输入，最后把它们封装到自己的摄像机类中。
 
 ## 摄像机/观察空间
 
-当我们讨论摄像机/观察空间（Camera/View Space）时，是在讨论「以摄像机的视角作为场景原点」时所有顶点的坐标：观察矩阵把世界坐标变换为相对于摄像机位置与方向的观察坐标。要定义一个摄像机，需要它在世界空间中的**位置**、**观察方向**、一个指向它**右侧**的向量，以及一个指向它**上方**的向量——这实际上创建了一个以摄像机位置为原点、三个单位轴互相垂直的坐标系：
+当我们讨论摄像机/观察空间（Camera/View Space）时，是在讨论以摄像机的位置为原点、从它的朝向看过去时场景中所有顶点的坐标。观察矩阵把世界坐标变换到这个空间。要定义一个摄像机，需要它在世界空间中的**位置**、**观察方向**、一个指向它**右侧**的向量，以及一个指向它**上方**的向量。这样就创建了一个以摄像机位置为原点、三个单位轴相互垂直的坐标系。
 
 ![](../img/01/09/camera_axes.png)
 
@@ -27,7 +27,7 @@
 
 **一句话核心：** 摄像机位置就是世界空间中一个指向相机位置的向量。
 
-本仓库用一个相机对象记录位置与朝向。位置从 `(0, 0, 3)` 开始，初始视线沿 Z 轴负方向。以下是 `07_camera/main.cpp` 中的两个相机数据成员。
+先确定摄像机的位置。这一步很简单，把它放在与上一节相同的世界空间位置 $(0,0,3)$，初始视线沿 Z 轴负方向。本例用两个相机数据成员记录位置和朝向，摘自 `07_camera/main.cpp`。
 
 ```c++
     glm::vec3 position_{0.0F, 0.0F, 3.0F};
@@ -38,17 +38,19 @@
 
 ### 2. 摄像机方向
 
-下一个向量描述相机看向的方向。这里的 `front_` 初始沿 Z 轴负方向，随着输入转动。从相机位置沿这个方向走一步，`position_ + front_` 就是可以传给 `glm::lookAt` 的目标点。
+下一个向量描述摄像机的朝向。还记得两个位置相减会得到从一个点指向另一个点的向量吗？用原点减去机位 $(0,0,3)$ 得到 $(0,0,-3)$，归一化就是前向 $(0,0,-1)$。如果交换相减顺序，就会得到用于构造观察坐标系的后向轴 $D=(0,0,1)$。
+
+> **注意：** 图中蓝色箭头表示观察空间的正 Z 轴，即后向轴 $D$，与视线相反。本例的 `front_` 保存视线方向。从相机位置沿这个方向走一步，`position_ + front_` 就是可以传给 `glm::lookAt` 的目标点。
 
 ### 3. 右轴
 
 **一句话核心：** 若 `front_` 指向视线前方，右轴是 `normalize(cross(front_, world_up))`，观察上轴是 `cross(right, front_)`。底本用后向轴 $D=-\mathrm{front}$，写成 $R=\operatorname{normalize}(\mathrm{world\_up}\times D)$、$U=D\times R$。使用哪种记号，叉乘顺序就要与之对应。
 
-- **右向量**（Right Vector，相机空间 X 轴正方向）同时垂直于前向和世界上方向。本例的 `Camera::move_right` 用 `glm::cross(front_, world_up)` 计算右向。将两个参数换位会把结果变成左向。
+我们还需要一个**右向量**（Right Vector），它指向摄像机空间的 X 轴正方向。这里用一个小技巧：先取世界上方向 $(0,1,0)$，再与第二步得到的后向轴 $D$ 做叉乘。叉乘结果同时垂直于这两个向量，归一化之后就是右向量。本例的相机对象保存的是前向 `front_`，所以 `Camera::move_right` 用 `glm::cross(front_, world_up)` 得到相同的方向。互换叉乘的两个参数会得到左向。
 
 ### 4. 上轴
 
-观察上轴是右轴与前向的叉乘结果，垂直于这两个向量。传给 `glm::lookAt` 的 `world_up` 固定为 $(0,1,0)$，作为构造正交基的参考。抬头或低头时，由相机基构造出来的观察上轴会随之倾斜。
+有了 X 轴和 Z 轴，再找 Y 轴就容易了。用后向轴 $D$ 叉乘右向量，就得到与两者垂直的观察上向量。传给 `glm::lookAt` 的 `world_up` 固定为 $(0,1,0)$，用作构造这三个轴的参考。抬头或低头时，算出的观察上轴也会跟着倾斜。
 
 修订依据见英文对方向、右轴和上轴的推导。观察矩阵第三行使用后向轴 $D$，即本例前向向量 `front_` 的相反方向。[LearnOpenGL Camera](https://learnopengl.com/Getting-started/Camera)
 
@@ -66,9 +68,13 @@ $$
 
 其中 $\color{red}R$ 是右向量、$\color{green}U$ 是正交化后的观察上向量、$\color{blue}D$ 是指向观察者后方的轴（`-front_`）、$\color{purple}P$ 是摄像机位置。位置取反是因为我们最终要把世界平移到与我们自身移动的**相反方向**。把这个矩阵作为观察矩阵，就能把所有世界坐标变换到观察空间。
 
-GLM 已经提供了 `glm::lookAt(eye, target, up)`。三个参数分别是观察者位置、要看的**点**和一个上方向参考。只看世界原点时，可以把观察位置放在 $(0,0,3)$，用原点作目标和 $(0,1,0)$ 作上方向；此时得到的观察矩阵与上一节的 Z 轴负向平移相同。`front_` 表示方向，从当前位置沿这个方向走一步才得到目标点 `position_ + front_`。[GLM 1.0.1 的 lookAt 实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)
+幸运的是，GLM 已经替我们实现了 `glm::lookAt(eye, target, up)`。只要给它摄像机位置、注视的目标点，以及计算右向量时用到的世界上方向，就能得到观察矩阵。
 
-**绕场景观察。** 让摄像机绕 XZ 平面中的圆转动。取半径 10，把时间作为角度，由正弦和余弦算出相机的 X、Z 坐标，Y 保持 0。每帧重新计算位置，但始终指向原点，所以观察方向也随位置改变。从默认画面按一次空格进入环绕模式后，渲染循环每帧用当前时间调用下面的函数。代码摘自 `07_camera/main.cpp`。
+让位于 $(0,0,3)$ 的摄像机看向原点，并用 $(0,1,0)$ 作为上方向，就会得到和上一节沿 Z 轴负方向平移相同的观察矩阵。`front_` 表示朝向，程序沿它从相机位置走一步，用 `position_ + front_` 得到目标点。[GLM 1.0.1 的 lookAt 实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)
+
+**绕场景观察。** 在讨论用户输入之前，先让摄像机绕场景转一圈。让它的注视点一直保持在 $(0,0,0)$，只改变它的位置。
+
+在 XZ 平面上取半径为 10 的圆。把从正 Z 轴量起的角度记为 $\alpha$，那么圆上的点就是 $(10\sin\alpha,0,10\cos\alpha)$。从默认画面按一次空格进入环绕模式。渲染循环每帧传入当前时间，函数将秒数用作弧度，从而以每秒 1 弧度绕行。相机位置绕圆变化，注视点保持不动，观察方向便会跟着改变。代码摘自 `07_camera/main.cpp`。
 ```c++
 glm::mat4 orbit_view_matrix(double time_seconds) {
     constexpr float orbit_radius{10.0F};
@@ -78,11 +84,13 @@ glm::mat4 orbit_view_matrix(double time_seconds) {
 }
 ```
 
-时间为 0 时，相机在 $(0,0,10)$；经过四分之一圈时位于 $(10,0,0)$，仍然看向同一个点。切到环绕模式，观察立方体随视角改变的画面。环绕模式根据时间更新位置，按 Esc 退出。[播放原教程的环绕演示](../img/01/09/camera_circle.mp4) · [环绕参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.1.camera_circle/camera_circle.cpp)
+时间为 0 时，相机在 $(0,0,10)$；经过四分之一圈时位于 $(10,0,0)$，仍然看向同一个点。运行后，试着改动半径或把注视点从原点移开，再比较观察结果，就能看出这两个参数各自改变了什么。[播放原教程的环绕演示](../img/01/09/camera_circle.mp4) · [环绕参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.1.camera_circle/camera_circle.cpp)
 
 ## 自由移动
 
-让摄像机绕着场景转很有趣，但自己控制摄像机更有趣。从环绕模式再按一次空格，进入每帧固定步幅案例。它将方向保持为初始的 `front_`，每帧检测按键。按 W/S 就在原位置上加减前向，按 A/D 就减加右向。下面是 `07_camera/main.cpp` 的键盘处理，`camera_step` 是本次移动的距离。
+让摄像机绕着场景转已经很有趣了，接下来试试自己移动它。先用前面定义的位置、前向和世界上方向建立观察矩阵。向前走时移动位置，注视点也跟着移动，所以摄像机保持原来的朝向。
+
+从环绕模式再按一次空格，进入每帧固定步幅案例。我们已经在前面定义过处理输入的 `process_input`，现在给它加入几个按键。按 W/S 沿前向移动，按 A/D 沿右向横移。下面是 `07_camera/main.cpp` 的键盘处理，`camera_step` 是本次移动的距离。
 ```c++
 void process_input(GLFWwindow* window, Camera& scene_camera, float camera_step) {
     // GLFW: Esc 请求结束当前窗口的渲染循环。
@@ -125,7 +133,7 @@ void Camera::move_right(float distance) {
 
 ### 移动速度
 
-固定步幅模式每帧移动 0.05 个单位。若每秒绘制的帧数翻倍，同样时间内会处理两倍次数的按键，摄像机也就走出两倍距离。再按一次空格，使用按时间移动的案例对照同一组按键。把速度设为 2.50 个单位每秒，再乘相邻两帧的时间差，得到当前帧应移动的距离。以下摘自 `07_camera/main.cpp` 的渲染循环，从资源准备完成后开始计时。
+目前我们给每次移动用的是一个常量。固定步幅模式每帧移动 0.05 个单位。看上去没什么问题，但同样按住 W 一秒，如果一台机器渲染的帧数是另一台的两倍，它就会调用两倍次数的输入处理，摄像机自然也走得更远。再按一次空格，用按时间移动的案例重新试一下这些按键。把速度设为 2.50 个单位每秒，再乘相邻两帧的时间差，得到当前帧应移动的距离。以下摘自 `07_camera/main.cpp` 的渲染循环，从资源准备完成后开始计时。
 ```c++
     // GLFW: 计时的起点设在资源准备完成后，首帧不会把加载时间算成移动时间。
     double last_frame_time{glfwGetTime()};
@@ -170,11 +178,11 @@ void Camera::move_right(float distance) {
 
 ![](../img/01/09/camera_triangle.png)
 
-由此，俯仰角决定 y 分量（向上看多少）和 x/z 方向的长度（从三角形可知 x、z 分量都含 $\cos(pitch)$）：
+先从侧面看单位长度的视线。俯仰角 $\theta$ 决定它的竖直分量 $\sin\theta$，以及投影到 XZ 平面上的长度 $\cos\theta$。只要抬高视线，竖直分量就会增加，水平投影也会缩短。
 
 ![](../img/01/09/camera_pitch.png)
 
-偏航角则决定 x、z 分量如何在水平面分配：
+再从上往下看水平投影。偏航角 $\phi$ 从正 X 轴量起，决定把水平长度按 $\cos\phi$ 和 $\sin\phi$ 分给 X、Z 两轴。两项还要分别乘上上一步算出的水平长度 $\cos\theta$。
 
 ![](../img/01/09/camera_yaw.png)
 
@@ -203,7 +211,11 @@ void Camera::update_camera_front() {
 
 **一句话核心：** GLFW 分发光标事件，回调把位置交给相机。相机计算偏移，更新偏航和俯仰，限制俯仰角，再重算方向。
 
-首先告诉 GLFW 禁用光标。`GLFW_CURSOR_DISABLED` 隐藏系统光标，同时继续报告虚拟光标位置，便于持续转动视角。默认入口把相机对象的地址关联到窗口，再注册光标与滚轮回调。切换到环绕和键盘对照案例时解除鼠标与滚轮回调，同时恢复系统光标。以下摘自 `07_camera/main.cpp`。
+鼠标水平移动会改变偏航角，竖直移动会改变俯仰角。每次收到位置更新时，先与上次记录比较，移动越远，角度的变化就越大。
+
+首先告诉 GLFW 捕获并隐藏光标。`GLFW_CURSOR_DISABLED` 在窗口获得输入焦点时隐藏并控制系统光标，同时继续报告虚拟光标位置，所以转头时不会被窗口边缘卡住。[GLFW 光标模式](https://www.glfw.org/docs/3.4/input_guide.html#cursor_mode)
+
+默认入口把相机对象的地址关联到窗口，再注册光标与滚轮回调。切换到环绕和键盘对照案例时解除鼠标与滚轮回调，同时恢复系统光标。以下摘自 `07_camera/main.cpp`。
 ```c++
     Camera scene_camera{};
     // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
@@ -214,7 +226,7 @@ void Camera::update_camera_front() {
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 ```
 
-鼠标移动时，GLFW 会调用 `mouse_callback`。回调取回与窗口关联的相机并转发坐标，之后由 `Camera::process_mouse_position` 更新相机。
+鼠标移动时，GLFW 会调用 `mouse_callback`。回调取回与窗口关联的相机并转发坐标，之后由 `Camera::process_mouse_position` 更新相机。处理顺序是先算光标偏移，再按灵敏度调整角度增量，更新偏航角和俯仰角，最后限制俯仰范围并用新角度重算方向。初次收到的位置用来建立基准。
 
 ```c++
 void Camera::process_mouse_position(float x_position, float y_position) {
@@ -246,7 +258,7 @@ void Camera::process_mouse_position(float x_position, float y_position) {
 
 关键细节：
 
-1. **首次进入窗口的跳变**：第一次收到的虚拟光标位置可能离预设值很远，从这两个值求差会造成视角跳变。`first_mouse_` 标志解决这个问题：第一次回调只记录初始位置、不更新角度。
+1. **第一次收到光标位置时的跳变**：第一次收到的虚拟光标位置可能离预设值很远，从这两个值求差会造成视角跳变。`first_mouse_` 标志解决这个问题：第一次回调只记录初始位置、不更新角度。
 2. **y 轴方向相反**：`last_mouse_y_ - y_position`——GLFW 的窗口光标坐标 y 向下增大，而相机 pitch 向上为正，所以要取反。
 3. **灵敏度**：`mouse_sensitivity` 是常量 0.10F（定义于文件顶部），把光标坐标偏移量缩放到合适的角度增量。
 4. **pitch 钳制在 [−89°, 89°]**：在 ±90° 时前向与参考上向量平行，构造右轴的叉乘结果为零。钳制让两者始终留有夹角。偏航角可以越过一整圈，读者可以继续水平转动。
@@ -255,7 +267,7 @@ void Camera::process_mouse_position(float x_position, float y_position) {
 
 **一句话核心：** 滚轮改变 fov，fov 改变透视投影矩阵——fov 变小 = 视野收窄 = 放大。
 
-视野（Field of View，FOV）定义相机能看到的角度范围。视野缩小时，同一个物体在画面中显得更大。滚轮回调把竖直滚动量交给相机来处理。
+视野（Field of View，FOV）定义了我们能看到场景中多大的范围。视野变小时，投影里能看到的角度范围变小，同一个物体在画面里显得更大，产生放大（Zoom In）的感觉。下面的滚轮回调把竖直滚动量交给相机处理。
 
 ```c++
 void Camera::process_mouse_scroll(float y_offset) {
@@ -276,7 +288,7 @@ void Camera::process_mouse_scroll(float y_offset) {
                                                     framebuffer_aspect, 0.1F, 100.0F)};
 ```
 
-至此，一个完整的交互摄像机系统就位了。下图把键鼠输入、相机状态和矩阵上传连起来。[播放原教程的交互演示](../img/01/09/camera_mouse.mp4) · [交互参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.3.camera_mouse_zoom/camera_mouse_zoom.cpp)
+现在，我们的摄像机能在 3D 场景中自由移动，也能转头和缩放了。可以试着走近一些，用滚轮改变视野，对比走动和缩放的画面。下图把键鼠输入、相机状态和矩阵上传连起来。[播放原教程的交互演示](../img/01/09/camera_mouse.mp4) · [交互参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.3.camera_mouse_zoom/camera_mouse_zoom.cpp)
 
 ```mermaid
 flowchart LR
@@ -294,9 +306,13 @@ flowchart LR
 
 > **局部→整体：** 三个输入源（键盘、鼠标、滚轮）分别驱动三个状态（位置、角度、fov），三个状态分别决定 view 矩阵的两要素（位置 + 朝向）和 projection 矩阵的 fov——最终全部汇入顶点着色器的那一行乘法。输入与渲染之间唯一的桥梁就是每帧重新生成矩阵并上传，这正是整个章节一直在练习的「数据流」模式。
 
+> **注意：** 本例使用固定的世界上方向 $(0,1,0)$，俯仰角限制在 ±89°，适合第一人称浏览。飞行相机若需要滚转，得保存相机自身的姿态并相应更新上方向。以欧拉角表示完整姿态时需考虑[万向节死锁](http://en.wikipedia.org/wiki/Gimbal_lock)。单位四元数是可选的姿态表示。[四元数摄像机译注](https://github.com/cybercser/OpenGL_3_3_Tutorial_Translation/blob/master/Tutorial%2017%20Rotations.md)
+
+> **进阶（欧拉角与万向锁）：** **三轴欧拉角在某些姿态下会失去一个旋转自由度。** 以偏航、俯仰、滚转为例，当俯仰达到 ±90° 时，偏航和滚转的旋转轴可能重合。本例只控制偏航和俯仰，钳制俯仰是为了让前向与世界上方向保持夹角。需要完整姿态时，可以用单位四元数保存旋转并做球面插值。实现时仍要明确旋转轴和组合顺序，转换回欧拉角也仍可能遇到奇异位置。
+
 ## 摄像机类
 
-接下来的教程会继续用摄像机从不同角度观察场景。可以把前面处理位置、方向、视野角的逻辑封装进一个 `Camera`，让渲染循环通过它取得矩阵。本仓库的默认入口使用这个类，类型定义和调用都在 `07_camera/main.cpp` 中。
+接下来的教程中，我们会经常用摄像机浏览场景，从各个角度观察绘制结果。如果每次都重新写一遍键盘、鼠标和观察矩阵的代码，篇幅会很长。我们把这些细节放进一个 `Camera` 对象，之后只需读取它算好的观察矩阵和视野角。本仓库的默认入口使用这个类，类型定义和调用都在 `07_camera/main.cpp` 中。
 
 **封装状态。** 位置、前向、角度和首次鼠标采样都由相机对象保存。应用通过公开方法移动相机、转发鼠标输入，或读取观察矩阵和视野角。以下是示例中完整的类定义。
 
@@ -385,11 +401,7 @@ float Camera::vertical_fov() const {
 
 运行默认入口，用 WASD 移动、鼠标转头、滚轮调整视野，观察同一个相机对象如何把三路输入变成渲染矩阵。
 
-> **注意：** 本例使用固定的世界上方向 $(0,1,0)$，俯仰角限制在 ±89°，适合第一人称浏览。飞行相机若需要滚转，得保存相机自身的姿态并相应更新上方向。以欧拉角表示完整姿态时需考虑[万向节死锁](http://en.wikipedia.org/wiki/Gimbal_lock)。单位四元数是可选的姿态表示。
-
-> **进阶（欧拉角与万向锁）：** **三轴欧拉角在某些姿态下会失去一个旋转自由度。** 以偏航、俯仰、滚转为例，当俯仰达到 ±90° 时，偏航和滚转的旋转轴可能重合。本例只控制偏航和俯仰，钳制俯仰是为了让前向与世界上方向保持夹角。需要完整姿态时，可以用单位四元数保存旋转并做球面插值。实现时仍要明确旋转轴和组合顺序，转换回欧拉角也仍可能遇到奇异位置。
-
-可进一步对照原教程单独头文件中的类及其调用方式。[Camera 类参考实现](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/camera.h) · [使用 Camera 类的示例](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.4.camera_class/camera_class.cpp) · [四元数摄像机译注](https://github.com/cybercser/OpenGL_3_3_Tutorial_Translation/blob/master/Tutorial%2017%20Rotations.md)
+可进一步对照原教程单独头文件中的类及其调用方式。[Camera 类参考实现](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/camera.h) · [使用 Camera 类的示例](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.4.camera_class/camera_class.cpp)
 
 ### 练习
 

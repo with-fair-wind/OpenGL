@@ -2,32 +2,32 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文 | [Creating a window](http://learnopengl.com/#!Getting-started/Creating-a-window) |
+| 原文 | [Creating a window](https://learnopengl.com/Getting-started/Creating-a-window) |
 | 作者 | JoeyDeVries |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/02%20Creating%20a%20window.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/01%20Getting%20started/02%20Creating%20a%20window/) |
 | 翻译 | gjy_1992, Krasjet |
 | 校对 | 暂未校对 |
 
-> **译注：** 注意，由于作者对教程做出了更新，之前本节使用的是 GLEW 库，但现在改为了使用 GLAD 库，关于 GLEW 配置的部分现在已经被修改。本仓库同样采用 GLAD 方案。
+> **译注：** 注意，由于作者更新了教程，之前本节使用的 GLEW 库改为了 GLAD。原来的 GLEW 配置步骤仍保留在历史存档中，有需要的读者可以查阅。[编译和链接 GLEW](https://learnopengl-cn.github.io/legacy/#glew)
 
-在我们画出出色的效果之前，首先要做的就是创建一个 OpenGL 上下文（Context）和一个用于显示的窗口。然而，这些操作在每个系统上都是不一样的，OpenGL 有意将这些操作抽象（Abstract）出去。这意味着我们不得不自己处理创建窗口、定义 OpenGL 上下文以及处理用户输入。
+在我们画出出色的效果之前，首先要做的就是创建一个 OpenGL 上下文（Context）和一个用于显示的窗口。然而，这些操作在每个系统上都是不一样的，OpenGL 有意将这些操作抽象（Abstract）出去。这意味着我们不得不自己处理创建窗口、创建 OpenGL 上下文以及处理用户输入。
 
-**一句话核心：窗口、上下文和输入属于操作系统层，OpenGL 规范明确不管这些；GLFW 这类库的作用，就是替你把"每个平台都不一样"的部分统一封装起来。**
+幸运的是，有一些库已经提供了我们所需的功能，其中一部分是特别针对 OpenGL 的。这些库节省了我们书写操作系统相关代码的时间，提供给我们一个窗口和一个 OpenGL 上下文用来渲染。常见的库有 GLUT、SDL、SFML 和 GLFW。在教程里我们将使用 **GLFW**。也可以选用其他类似的库，再按它的文档配置依赖。
+
+**一句话核心：GLFW 是一个 C 库，提供创建窗口和上下文、设置窗口属性、读取输入等入门所需的接口。**
 
 ### 职责边界：谁负责什么
 
-这里的"抽象出去"不是指"OpenGL 定义了一个窗口接口但不实现"，而是更彻底：**OpenGL 规范本身就不负责窗口创建、上下文创建和用户输入，它把这些事情排除在自身职责范围之外。**
+窗口、上下文的创建和输入事件由各平台的窗口系统接口处理。OpenGL 核心 API 从已有上下文中的渲染状态讲起，GLFW 把各平台的窗口和上下文操作封装为同一套接口。
 
 | 组件 | 职责 | 属于 |
 | --- | --- | --- |
 | OpenGL | 规定图形渲染函数的行为（规范） | 一份文档 |
-| 显卡驱动 | 实现 OpenGL 规范（真正的机器码） | 操作系统层 |
+| OpenGL 实现 | 执行 OpenGL 命令 | 驱动或软件实现 |
 | GLFW | 创建窗口、创建 OpenGL 上下文、处理输入 | 第三方 C 库 |
 | 应用程序 | 调用以上 API 完成渲染 | 你的代码 |
 
-窗口是操作系统相关的资源：Windows 上有 Win32/WGL，Linux 上有 X11/Wayland 与 GLX/EGL，macOS 上有 Cocoa/NSOpenGLContext。如果 OpenGL 自己定义 `glCreateWindow`，就必须逐一考虑这些平台差异。OpenGL 的设计选择是：**平台相关问题一概不管，只规定跨平台的图形渲染接口。**
-
-幸运的是，有一些库已经提供了我们所需的功能，其中一部分是特别针对 OpenGL 的。这些库节省了我们书写操作系统相关代码的时间，提供给我们一个窗口和一个 OpenGL 上下文用来渲染。最流行的几个库有 GLUT、SDL、SFML 和 GLFW。在教程里我们将使用 **GLFW**。你可以随意选用其他类似的库，大多数库的配置方法和 GLFW 差不多。
+窗口是操作系统相关的资源。Windows 一般用 Win32 创建窗口、用 WGL 管理 OpenGL 上下文。Linux 可用 X11/GLX、X11/EGL 或 Wayland/EGL，具体路径取决于构建和平台。macOS 的 GLFW 后端使用 Cocoa 和 NSOpenGLContext。[GLFW 上下文指南](https://www.glfw.org/docs/3.4/context_guide.html)
 
 ```mermaid
 graph LR
@@ -42,20 +42,15 @@ graph LR
 
 **一句话核心：GLFW 是一个专门面向 OpenGL 的 C 语言库，提供创建窗口、创建 OpenGL 上下文和处理输入这三项最小能力。**
 
-GLFW 是一个专门针对 OpenGL 的 C 语言库，它提供了一些渲染物体所需的最低限度的接口。它允许用户创建 OpenGL 上下文、定义窗口参数以及处理用户输入，对我们来说这就够了。
+GLFW 是一个 C 语言库，提供创建 OpenGL 上下文、设置窗口参数以及处理用户输入所需的接口。对我们来说这就够了。GLFW 也支持其它客户端 API，本教程使用桌面 OpenGL。
 
-> **进阶（多窗口与离屏渲染）：** GLFW 并不限制只能创建一个窗口——`glfwCreateWindow` 可多次调用，每次返回独立的窗口与上下文：
->
-> - 新窗口默认**可见**；创建不可见的离屏窗口，创建前加 `glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)`，配合 `glfwMakeContextCurrent` 切换当前上下文。
-> - 多窗口可**共享资源**：`glfwCreateWindow` 的第五个参数（share）指向另一窗口，两个上下文共用纹理/缓冲/着色器资源池，但状态各自独立。
-> - `glfwPollEvents` 调用一次即处理所有窗口的事件；渲染循环中对每个窗口分别 `glfwSwapBuffers`。
-> - 本仓库示例都只创建一个可见窗口；理解"窗口/上下文可多实例"是后续离屏渲染（后处理、阴影贴图）的基础。
+本节和下一节的目标是把 GLFW 环境配好并跑起来，创建 OpenGL 上下文，再显示出一个简单的窗口。这篇教程会一步步教你如何获取、编译、链接 GLFW 库。图中使用的是 Microsoft Visual Studio 2019。使用其它版本时，选择本机已安装的生成器与工具集，再按相同的顺序配置。
 
-本节和下一节的目标是把 GLFW 环境配好、能够跑起来，并保证它正确创建了 OpenGL 上下文并显示出一个简单的窗口来让我们随意使用。这篇教程会一步步教你如何获取、编译、链接 GLFW 库。我们使用的是 Microsoft Visual Studio 2019 IDE（操作过程在更新的 Visual Studio 上都是相同的）。如果你用的不是 Visual Studio（或者用的是它的旧版本）请不要担心，大多数 IDE 上的操作都是类似的。
+> **进阶（多窗口与共享资源）：** **每个有 OpenGL 上下文的 GLFW 窗口都可以单独渲染。** 新窗口默认可见，可通过 `GLFW_VISIBLE` 创建隐藏窗口。创建时给 `share` 传入已有窗口，可以共享缓冲、纹理等对象，当前绑定和视口仍各自独立。事件可以统一处理，绘制时切换到相应上下文，再为对应窗口交换缓冲。[GLFW 上下文指南](https://www.glfw.org/docs/3.4/context_guide.html)
 
 ## 构建 GLFW
 
-GLFW 可以从它官方网站的[下载页](http://www.glfw.org/download.html)上获取。GLFW 已提供为 Visual Studio（2012 到 2019 都有）预编译好的二进制版本和相应的头文件，但是为了完整性我们将从编译源代码开始。所以我们需要下载**源代码包**。
+GLFW 可以从它的官方网站获取。下载页提供源码包，也为部分工具链提供预编译好的二进制库和相应的头文件。为了完整走一遍构建过程，我们将从编译源代码开始，所以先下载**源代码包**。[GLFW 下载页](https://www.glfw.org/download.html)
 
 > **注意：** 本教程中，我们将采用 64 位构建所有的库。因此如果您使用的是预编译的二进制文件，请确保你下载的是 64 位的二进制文件。
 
@@ -64,23 +59,23 @@ GLFW 可以从它官方网站的[下载页](http://www.glfw.org/download.html)�
 - 编译生成的库
 - **include** 文件夹
 
-从源代码编译库可以保证生成的库完全适合你的操作系统和 CPU，而预编译的二进制文件则并非总是提供（有时候，即便提供了预编译的二进制文件，也可能不适用于您的系统）。开放源代码所产生的问题在于：并不是每个人都用相同的 IDE 或者构建系统来搞开发，因而提供的项目/解决方案文件可能和一些人的 IDE 不兼容。所以人们必须使用给定的 .c/.cpp 和 .h/.hpp 文件来自己建立项目/解决方案，这是一项很枯燥的工作。但因此也诞生了一个叫做 CMake 的工具。
+从源代码编译，可以按自己的操作系统、CPU 架构、编译器和构建配置生成 GLFW。预编译的二进制库并非总是提供；选用时应确认它和应用的工具链与架构匹配。由于大家使用的 IDE 与构建系统不同，同一份项目或解决方案文件可能无法直接使用。过去需要把给定的源文件和头文件手工加到工程中，CMake 可以根据一份构建配置生成所需的工程文件。
 
 ### CMake
 
 **一句话核心：CMake 是工程文件生成工具——你用一份 CMake 脚本描述"这个工程需要哪些源文件、链接哪些库"，它帮你生成对应 IDE/构建系统的工程文件。**
 
-CMake 是一个工程文件生成工具。用户可以使用预定义好的 CMake 脚本，根据自己的选择（像是 Visual Studio、Code::Blocks、Eclipse）生成不同 IDE 的工程文件。这允许我们从 GLFW 源码创建一个 Visual Studio 2019 工程文件，之后进行编译。首先，我们需要从[这里](http://www.cmake.org/cmake/resources/software.html)下载安装 CMake。
+CMake 是一个工程文件生成工具。用户可以使用预定义好的 CMake 脚本，根据自己的选择（像是 Visual Studio、Code::Blocks、Eclipse）生成不同 IDE 的工程文件。这允许我们从 GLFW 源码创建一个 Visual Studio 2019 工程文件，之后进行编译。首先，我们需要从[这里](https://cmake.org/download/)下载安装 CMake。
 
 当 CMake 安装成功后，你可以选择从命令行或者 GUI 启动 CMake，由于我们不想让事情变得太过复杂，我们选择用 GUI。CMake 需要一个源代码目录和一个存放编译结果的目标文件目录。源代码目录我们选择 GLFW 的源代码的根目录，然后我们新建一个 *build* 文件夹，选中作为目标目录。
 
 ![](../img/01/02/cmake.png)
 
-在设置完源代码目录和目标目录之后，点击 **Configure（设置）** 按钮，让 CMake 读取设置和源代码。我们接下来需要选择工程的生成器，由于我们使用的是 Visual Studio 2019，我们选择 **Visual Studio 16** 选项（因为 Visual Studio 2019 的内部版本号是 16）。CMake 会显示可选的编译选项用来配置最终生成的库。这里我们使用默认设置，并再次点击 **Configure（设置）** 按钮保存设置。保存之后，点击 **Generate（生成）** 按钮，生成的工程文件会在你的 **build** 文件夹中。
+在设置完源代码目录和目标目录之后，点击 **Configure（配置）** 按钮，让 CMake 读取设置和源代码。我们接下来需要选择工程的生成器，由于我们使用的是 Visual Studio 2019，我们选择 **Visual Studio 16 2019**，目标平台选 **x64**。CMake 会显示可选的编译选项用来配置最终生成的库。这里我们编译静态库，保持 `BUILD_SHARED_LIBS=OFF`，再点击 **Configure（配置）** 确认设置。保存之后，点击 **Generate（生成）** 按钮，生成的工程文件会在你的 **build** 文件夹中。[GLFW 编译指南](https://www.glfw.org/docs/3.4/compile_guide.html)
 
 ### 编译
 
-在 **build** 文件夹里可以找到 **GLFW.sln** 文件，用 Visual Studio 2019 打开。因为 CMake 已经配置好了项目，并按照默认配置将其编译为 64 位的库，所以我们直接点击 **Build Solution（生成解决方案）** 按钮，然后在 **build/src/Debug** 文件夹内就会出现我们编译出的库文件 **glfw3.lib**。
+在 **build** 文件夹里找到 GLFW 解决方案，用 Visual Studio 打开。确认平台是 **x64** 并选中 **Debug** 后，点击 **Build Solution（生成解决方案）**。这套 Visual Studio 静态库配置通常在 `build/src/Debug` 生成 `glfw3.lib`。若切换到 Release，应使用对应配置的库，生成器不同也可能改变输出位置。
 
 库生成完毕之后，我们需要让 IDE 知道库和头文件的位置。有两种方法：
 
@@ -89,27 +84,9 @@ CMake 是一个工程文件生成工具。用户可以使用预定义好的 CMak
 
 完成上面步骤后，我们就可以使用 GLFW 创建我们的第一个 OpenGL 工程了！
 
-### 本仓库的做法：用 Conan 2 统一管理第三方库
-
-上面这套"下载源码 → 用 CMake 生成工程 → 手动配置 include/lib 路径 → 手动写链接器依赖"的流程，是 LearnOpenGL 原教程基于 Visual Studio 手工配置的路线。本仓库把它换成了 **Conan 2 + CMake Presets** 的自动化路线，原理完全一致，只是把"手工下载和链接"这一步交给了工具：
-
-- **Conan 2 负责下载并构建第三方库**。本仓库根目录的 `conanfile.py` 声明了四个依赖：`glfw/3.4`、`glad/0.1.36`、`glm/1.0.1`、`stb/cci.20240531`。执行 `conan install` 后，Conan 会通过 CMakeDeps 生成 `find_package` 可以直接找到的 `*-config.cmake` 文件，并提供 CMakeToolchain（编译参数）。
-- **CMake Presets 负责配置与构建**。项目根目录的 `CMakePresets.json` 定义了多种工具链的 preset（MinGW GCC、MSYS2 Clang、MSVC、clang-cl 等，各有 Debug/Release）。`CMakeUserPresets.json`（已被 gitignore）由 `conan install` 自动生成，负责把 Conan 生成的 `conan_toolchain.cmake` 接入 CMake 配置流程——你不需要手动修改它。
-- **链接依赖的声明集中在 CMakeLists.txt**。每个示例的 `CMakeLists.txt` 里用 `target_link_libraries(<target> PRIVATE glad::glad glfw glm::glm-header-only)` 一句话声明链接目标，链接器需要的库文件由 Conan 生成的配置自动提供，不再需要像原教程那样手工添加 `glfw3.lib` 和 `opengl32.lib`。
-
-以默认的 MinGW GCC Debug preset 为例，完整的构建命令只有三步：
-
-```powershell
-conan install . -of build/mingw-gcc-debug -pr:h conan/profiles/mingw-gcc -pr:b conan/profiles/mingw-gcc -s build_type=Debug --build=missing
-cmake --preset mingw-gcc-debug
-cmake --build --preset mingw-gcc-debug
-```
-
-不同工具链对应的 preset 名称和完整的构建矩阵，请直接查阅仓库内的 `docs/build.md`，这里不再重复罗列。无论用哪个 preset，理解本章内容时都可以把 `conan install` 对应原教程的"下载并编译 GLFW 源码"，把 `cmake configure + build` 对应原教程的"用 CMake 生成 VS 工程并编译"。
-
 ## 我们的第一个工程
 
-首先，打开 Visual Studio，创建一个新的项目。如果 VS 提供了多个选项，选择 Visual C++，然后选择 **Empty Project（空项目）**（别忘了给你的项目起一个合适的名字）。由于我们将在 64 位模式中执行所有操作，而新项目默认是 32 位的，因此我们需要将 Debug 旁边顶部的下拉列表从 x86 更改为 x64：
+首先，打开 Visual Studio，创建一个新的 C++ 项目，选择 **Empty Project（空项目）** 并给它起一个名字。由于前面构建的是 64 位的库，如果新项目当前选中了 x86，就在 Debug 旁边的下拉列表把它切换到 x64，再核对构建配置：
 
 ![](../img/01/02/x64.png)
 
@@ -117,7 +94,7 @@ cmake --build --preset mingw-gcc-debug
 
 ## 链接
 
-**一句话核心：链接（Link）是把"你写的代码"和"库里的代码"拼装成最终可执行文件的一步；编译报错与链接报错是两类不同的问题，`undefined reference` 几乎都是链接器找不到对应库。**
+**一句话核心：头文件让编译器知道接口的声明，链接器根据库中的定义解析调用，生成可执行文件。**
 
 为了使我们的程序使用 GLFW，我们需要把 GLFW 库**链接**（Link）进工程。这可以通过在链接器的设置里指定我们要使用 **glfw3.lib** 来完成，但是由于我们将第三方库放在另外的目录中，我们的工程还不知道在哪寻找这个文件。于是我们首先需要将我们放第三方库的目录添加进设置。
 
@@ -135,31 +112,33 @@ cmake --build --preset mingw-gcc-debug
 
 ![](../img/01/02/linker_input.png)
 
-要链接一个库我们必须告诉链接器它的文件名。库名字是 **glfw3.lib**，我们把它加到 **Additional Dependencies（附加依赖项）** 字段中（手动或者使用 **\<Edit..\>** 选项都可以）。这样 GLFW 在编译的时候就会被链接进来了。除了 GLFW 之外，你还需要添加一个链接条目链接到 OpenGL 的库，但是这个库可能因为系统的不同而有一些差别。
+要链接一个库我们必须告诉链接器它的文件名。库名字是 **glfw3.lib**，我们把它加到 **Additional Dependencies（附加依赖项）** 字段中（直接输入，或使用编辑对话框）。这样链接器就能用 GLFW 的库解析程序里的调用。系统 OpenGL 库的链接方式因平台而异，下面分别说明。
+
+> **补充（GLFW 动态库）：** 选择 DLL 版时链接导入库 `glfw3dll.lib`，在包含头文件前定义 `GLFW_DLL`，并让系统能在运行时找到 `glfw3.dll`，例如将它放在可执行文件旁。[GLFW 3.4 应用构建指南](https://www.glfw.org/docs/3.4/build_guide.html)
 
 ### Windows 上的 OpenGL 库
 
-如果你是 Windows 平台，**opengl32.lib** 已经包含在 Microsoft SDK 里了，它在 Visual Studio 安装的时候就默认安装了。由于这篇教程用的是 VS 编译器，并且是在 Windows 操作系统上，我们只需将 **opengl32.lib** 添加进链接器设置里就行了。值得注意的是，OpenGL 库 64 位版本的文件名仍然是 **opengl32.lib**（和 32 位版本一样），虽然很奇怪但确实如此。
+如果你使用 Windows，Windows SDK 已经提供 `opengl32.lib`。需要直接链接由系统导出的 OpenGL 函数时，把它添加到链接器的附加依赖项。值得注意的是，64 位和 32 位的导入库名字同样是 `opengl32.lib`，Visual Studio 按目标架构选择相应文件。后面通过 GLFW 和 GLAD 在运行时查询入口，本仓库示例由 CMake 处理依赖。[Windows OpenGL 函数地址查询](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-wglgetprocaddress)
 
 ### Linux 上的 OpenGL 库
 
-在 Linux 下你需要链接 **libGL.so** 库文件，这需要添加 `-lGL` 到你的链接器设置中。如果找不到这个库你可能需要安装 Mesa、NVIDIA 或 AMD 的开发包，这部分因平台而异（而且我也不是很熟悉 Linux）就不仔细讲解了。
+在 Linux 下直接链接桌面 OpenGL 时，可以将 `-lGL` 加到链接器设置里。如果找不到相应的库，需要按发行版安装 OpenGL 开发包。GLFW 还需要哪些窗口系统依赖，取决于构建时启用的后端。
 
-接下来，如果你已经添加 GLFW 和 OpenGL 库到链接器设置中，你可以用如下方式添加 GLFW 头文件：
+手工验证 GLFW 头文件可见时，可以先在一个独立源文件中写下这条包含指令。下节同时包含 GLAD 时会把 GLAD 放在 GLFW 前面。
 
 ```c++
 #include <GLFW/glfw3.h>
 ```
 
-> **重要：** 对于用 GCC 编译的 Linux 用户，建议使用这个命令行选项 `-lglfw3 -lGL -lX11 -lpthread -lXrandr -lXi -ldl`。没有正确链接相应的库会产生 *undefined reference*（未定义的引用）这个错误。
+> **重要：** 历史 X11 构建曾手工列出 `-lglfw3 -lGL -lX11 -lpthread -lXrandr -lXi -ldl`。使用安装好的 GLFW 3.4 时，可让 CMake 的 `glfw` 目标提供依赖，或用 `pkg-config --cflags --libs glfw3` 取得编译和链接参数。静态链接时用 `--static` 查询额外依赖。若直接调用系统 OpenGL 导出，链接时另加 `-lGL` 或使用 CMake 的 `OpenGL::GL`。[GLFW 3.4 Unix 链接指南](https://www.glfw.org/docs/3.4/build_guide.html#build_link_pkgconfig)
 
 GLFW 的安装与配置就到此为止。
 
 ## GLAD
 
-**一句话核心：OpenGL 函数地址由显卡驱动在运行时提供，编译期根本不知道它们在哪；GLAD 是一个"批量替你查询函数地址并保存为函数指针"的加载器。**
+**一句话核心：GLAD 用平台提供的查询函数取得 OpenGL 入口地址，并填入程序使用的函数指针。**
 
-到这里还没有结束，我们仍然还有一件事要做。因为 OpenGL 只是一个标准/规范，具体的实现是由驱动开发商针对特定显卡实现的。由于 OpenGL 驱动版本众多，它大多数函数的位置都无法在编译时确定下来，需要在运行时查询。所以任务就落在了开发者身上：开发者需要在运行时获取函数地址并将其保存在一个函数指针中供以后使用。取得地址的方法[因平台而异](https://www.khronos.org/opengl/wiki/Load_OpenGL_Functions)，在 Windows 上会是类似这样：
+到这里还没有结束，我们还需要让程序取得 OpenGL 函数的入口。OpenGL 规范定义了函数的接口，具体实现由驱动或其它实现提供。许多函数的地址要在运行时查询，应用需要把得到的地址保存为函数指针，供以后调用。查询方法因平台而异。例如，Windows 上通常需要通过 `wglGetProcAddress` 查询较新的 OpenGL 入口。下面用 GLFW 提供的查询函数演示同一过程：
 
 独立概念示例（不是 `apps/` 源码摘录；需结合本节说明的上下文使用）：
 
@@ -177,7 +156,7 @@ GLuint buffer{};
 generate_buffers(1, &buffer);
 ```
 
-Windows 上的底层加载通常涉及 `wglGetProcAddress` 与系统库导出查询；上面用 GLFW 的跨平台接口表达同一过程，避免把未经检查的地址直接当成函数调用。真实示例由 GLAD 批量完成加载，不需要应用逐个维护这样的指针。函数地址对应当前上下文，且必须检查查询失败，见 [GLFW 3.4 上下文接口](https://www.glfw.org/docs/3.4/group__context.html)。
+可以看到，为了调用一个函数，我们已经写了不少代码。如果每个要用的 OpenGL 函数都得查地址、核对签名和检查结果，代码就会非常繁琐。幸运的是，GLAD 可以帮我们完成这些重复的工作。[GLFW 上下文接口](https://www.glfw.org/docs/3.4/group__context.html)
 
 ### 分层解释：为什么函数地址必须运行时查询
 
@@ -192,23 +171,23 @@ glGenBuffers         NVIDIA: 0x7FFA...      glGenBuffers 只是声明
                                            把真实地址填入函数指针
 ```
 
-- **编译期**：编译器只知道 `glGenBuffers` 的类型（参数和返回值），不知道它的地址——因为地址取决于你机器上的显卡驱动。
-- **运行期**：上下文创建之后，通过 `wglGetProcAddress`（Windows）/`glXGetProcAddress`（Linux）向驱动查询真实地址。
+- **编译期**：头文件声明函数类型，让编译器检查参数及调用约定。
+- **运行期**：GLFW 根据当前上下文选择查询后端。Windows 上可能查 WGL 或系统库的导出，Linux 上可能经 GLX 或 EGL 查询。
 - **GLAD**：把上面这套繁琐的查询过程自动化。`gladLoadGLLoader(...)` 按生成配置和当前上下文支持情况填充函数指针。加载成功不表示任意版本、任意扩展的 `gl*` 入口都可用。
 
-> **常见误解：** 有人以为 `#include <glad/glad.h>` 之后，`glGenBuffers` 的实现就来自头文件。其实头文件只告诉编译器函数的类型（参数、返回值），函数本体位于显卡驱动中；`gladLoadGLLoader` 运行之后，函数指针才真正指向驱动里的实现。你可以把 GLAD 理解为"批量替你做 `GetProcAddress` 的 OpenGL 函数加载器"。
+> **常见误解：** 引入 `<glad/glad.h>` 后，`glGenBuffers` 就可以调用。头文件提供声明和 GLAD 的入口映射，应用完成运行时加载后才可以通过有效的函数指针调用实现。
 
 ### 配置 GLAD
 
-GLAD 是一个[开源](https://github.com/Dav1dde/glad)的库，它能解决我们上面提到的那个繁琐的问题。GLAD 的配置与大多数的开源库有些许的不同：GLAD 使用了一个[在线服务](http://glad.dav1d.de/)，在这里我们能够告诉 GLAD 需要定义的 OpenGL 版本，并且根据这个版本加载所有相关的 OpenGL 函数。
+GLAD 是一个开源加载器生成器，它能简化上面提到的步骤。它的配置方式是通过在线服务选择所用的 API、版本、配置和扩展，然后生成相应的声明与加载代码。下面使用和本仓库示例匹配的 GLAD 1。[GLAD v0.1.36 源码](https://github.com/Dav1dde/glad/tree/v0.1.36)
 
-打开 GLAD 的[在线服务](http://glad.dav1d.de/)，将语言（Language）设置为 **C/C++**，在 API 选项中，选择 **3.3** 以上的 OpenGL（gl）版本（我们的教程中将使用 3.3 版本，但更新的版本也能用）。之后将模式（Profile）设置为 **Core**，并且保证选中了 **生成加载器**（Generate a loader）选项。现在可以先（暂时）忽略扩展（Extensions）中的内容。都选择完之后，点击 **生成**（Generate）按钮来生成库文件。
+打开 [GLAD 1 在线生成器](https://glad.dav1d.de/)，将语言（Language）设为 **C/C++**，在 API 中选择 OpenGL（gl）**3.3**，然后将模式（Profile）设为 **Core**，勾选 **生成加载器（Generate a loader）**。可以暂时忽略扩展（Extensions），选完后点击 **Generate（生成）**。
 
-GLAD 现在应该提供给你了一个 zip 压缩文件，包含两个头文件目录，和一个 **glad.c** 文件。将两个头文件目录（**glad** 和 **KHR**）复制到你的 **Include** 文件夹中（或者增加一个额外的项目指向这些目录），并添加 **glad.c** 文件到你的工程中。
+GLAD 会提供一个压缩包，包含 `glad` 和 `KHR` 头文件目录，以及 `glad.c`。保持压缩包中的目录结构，将同时包含 `glad/` 和 `KHR/` 的上级目录 `include/` 加入工程的头文件搜索路径，再把 `src/glad.c` 加入工程，作为 C 源文件编译并链接。
 
-> 在本仓库中这一步同样由 Conan 代劳：`glad/0.1.36` 这个包会提供 `glad/glad.h` 头文件，并预先配置好与 OpenGL 3.3 Core 对应的加载器，你只需要在 CMakeLists.txt 里链接 `glad::glad` 目标即可。
+> **本仓库配置：** Conan 提供 `glad/0.1.36` 的头文件和已编译加载器，通过 `glad::glad` 链接。经核查，当前 MinGW GCC Debug 包的头文件按 OpenGL 3.3 compatibility 生成。应用创建的上下文由 GLFW 的窗口提示决定，本章请求并实际使用 3.3 Core，只依赖其支持的入口。
 
-经过前面的这些步骤之后，你就应该可以将以下的指令加到你的文件顶部了：
+经过前面这些步骤，就可以在源文件顶部加上下面的包含指令，检查工程能否找到 GLAD 的头文件。
 
 ```c++
 #include <glad/glad.h>
@@ -218,12 +197,30 @@ GLAD 现在应该提供给你了一个 zip 压缩文件，包含两个头文件�
 
 ## 附加资源
 
-- [GLFW: Window Guide](http://www.glfw.org/docs/latest/window_guide.html)：GLFW 官方的配置 GLFW 窗口的指南。
+- [GLFW: Window Guide](https://www.glfw.org/docs/3.4/window_guide.html)：GLFW 官方的配置 GLFW 窗口的指南。
 - [Building applications](http://www.opengl-tutorial.org/miscellaneous/building-your-own-c-application/)：提供了很多编译或链接相关的信息和一大列错误及对应的解决方案。
 - [GLFW with Code::Blocks](http://wiki.codeblocks.org/index.php?title=Using_GLFW_with_Code::Blocks)：使用 Code::Blocks IDE 编译 GLFW。
-- [Running CMake](http://www.cmake.org/runningcmake/)：简要的介绍如何在 Windows 和 Linux 上使用 CMake。
+- [Running CMake](https://cmake.org/runningcmake/)：简要的介绍如何在 Windows 和 Linux 上使用 CMake。
 - [Writing a build system under Linux](http://learnopengl.com/demo/autotools_tutorial.txt)：Wouter Verholst 写的一个 autotools 的教程，讲的是如何在 Linux 上编写构建系统，尤其是针对这些教程。
 - [Polytonic/Glitter](https://github.com/Polytonic/Glitter)：一个简单的样板项目，它已经提前配置了所有相关的库；如果你想要很方便地搞到一个 LearnOpenGL 教程的范例工程，这也是很不错的。
+
+## 仓库补充：用 Conan 2 统一管理第三方库
+
+上面这套"下载源码 → 用 CMake 生成工程 → 手动配置 include/lib 路径 → 手动写链接器依赖"的流程，是 LearnOpenGL 原教程基于 Visual Studio 手工配置的路线。本仓库把它换成了 **Conan 2 + CMake Presets** 的自动化路线，原理完全一致，只是把"手工下载和链接"这一步交给了工具：
+
+- **Conan 2 负责解析并准备第三方库**。仓库根目录的 `conanfile.py` 声明了 GLFW、GLAD、GLM、stb 和 Assimp，其中空窗口目标直接链接 GLFW、GLAD 和 GLM。Conan 可复用可用的二进制包；`--build=missing` 让它在缺少对应配置的包时尝试从源码构建。CMakeDeps 生成供 `find_package` 读取的包配置，CMakeToolchain 提供构建设置。
+- **CMake Presets 负责配置与构建**。项目根目录的 `CMakePresets.json` 定义了多种工具链的 preset（MinGW GCC、MSYS2 Clang、MSVC、clang-cl 等，各有 Debug/Release）。`CMakeUserPresets.json`（已被 gitignore）由 `conan install` 自动生成，负责把 Conan 生成的 `conan_toolchain.cmake` 接入 CMake 配置流程——你不需要手动修改它。
+- **CMake 目标负责传递依赖信息**。空窗口的叶子 `CMakeLists.txt` 链接 `glad::glad`、`glfw` 和 `glm::glm-header-only`。目标提供其头文件路径和需要传给链接器的信息，本仓库通过这些目标配置依赖。
+
+以默认的 MinGW GCC Debug preset 为例，完整的构建命令只有三步：
+
+```powershell
+conan install . -of build/mingw-gcc-debug -pr:h conan/profiles/mingw-gcc -pr:b conan/profiles/mingw-gcc -s build_type=Debug --build=missing
+cmake --preset mingw-gcc-debug
+cmake --build --preset mingw-gcc-debug
+```
+
+其它工具链和构建配置见[构建指南](../build.md)。把这条流程与手工配置对应起来看：Conan 准备匹配的依赖，CMake 生成构建规则，再按目标声明编译和链接应用。
 
 ## 本章整体回顾
 

@@ -28,7 +28,9 @@ flowchart LR
 
 另一条路径是映射：`glMapBuffer` 返回可在 CPU 访问的指针，访问方式如 `GL_WRITE_ONLY`；`glMapBufferRange` 选择范围和标志。映射不意味着应用拿到了显卡物理内存地址，实现可能使用可见映射或中转存储。
 
-本例给 staging 缓冲预留了一段前缀，颜色块从偏移 `color_offset` 开始。启动时只映射颜色块，按空格切到整体映射。前者得到的指针已经指向颜色块，后者得到的是缓冲起点，写入前还要加上偏移。以下摘自 `07_advanced_data/main.cpp` 的 `run`。两者都检查空指针，写入后调用 `glUnmapBuffer` 并检查布尔结果。解除映射后原指针失效；返回 `GL_FALSE` 表示内容可能损坏，应重新建立数据，而不是继续绘制。普通非持久映射期间也不能把该缓冲按常规绘制读取方式直接使用。
+本例给 staging 缓冲预留了一段前缀，颜色块从偏移 `color_offset` 开始。启动时只映射颜色块，按空格切到整体映射。前者得到的指针已经指向颜色块，后者得到的是缓冲起点，写入前还要加上偏移。以下摘自 `07_advanced_data/main.cpp` 的 `run`。
+
+使用映射指针前要先检查它是否为空。写完以后调用 `glUnmapBuffer`，这时原指针就失效了。如果解除映射返回 `GL_FALSE`，缓冲数据存储的内容未定义。本例会报告错误并在复制、绘制之前退出。如果应用希望继续运行，需要先重新建立所需的数据。普通映射尚未解除时，也不能让绘制命令读取该缓冲。[OpenGL 3.3 Core §2.9](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
 ```cpp
     constexpr GLintptr color_offset{sizeof(positions)};

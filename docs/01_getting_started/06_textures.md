@@ -4,16 +4,16 @@
 | --- | --- |
 | 原文 | [Textures](https://learnopengl.com/Getting-started/Textures) |
 | 作者 | JoeyDeVries |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/06%20Textures.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/01%20Getting%20started/06%20Textures/) |
 | 本仓库示例 | [`04_textures/main.cpp`](../../apps/01_getting_started/04_textures/main.cpp) |
 | 翻译 | [Django](http://bullteacher.com/), Krasjet, Geequlim, [BLumia](https://github.com/blumia/) |
 | 校对 | AoZhang |
 
-> **译注：** 原教程早期使用 SOIL，现在已改用 `stb_image.h`。需要了解早期配置时，可以查阅[历史存档](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/legacy.md)。
+> **译注：** 原教程早期使用 SOIL，现在已改用 `stb_image.h`。需要了解早期配置时，可以查阅历史存档。[SOIL 配置与用法](https://learnopengl-cn.github.io/legacy/#soil)
 
 我们已经了解到，可以给每个顶点添加颜色来增加图形的细节，创建有趣的图像。但是，如果想让图形看起来更真实，只靠顶点颜色就可能需要更多顶点和相应的颜色属性，增加数据量。
 
-艺术家和程序员更喜欢使用**纹理**（Texture）。可以把二维纹理想象成一张绘有砖块的纸，贴在三维房子的表面，房子就会看起来有砖墙外观。因为一张图片能容纳很多细节，就可以让物体更精细，减少增加顶点的需要。OpenGL 也支持一维、三维等其他类型的纹理。
+艺术家和程序员更喜欢使用**纹理**（Texture）。我们可以用一张二维图片来给物体添加细节，OpenGL 也支持一维、三维等其他纹理。你可以把二维纹理想象成一张绘有砖块的纸，无缝折叠贴合到三维房子上，房子看上去就有了砖墙外表。因为一张图片里可以塞进非常多的细节，物体可以做到非常精细，而不需要为了这些表面细节增加顶点。
 
 > **重要：** 除了图像，纹理也可以储存供着色器访问的数据。本节先用它来获取表面颜色。
 
@@ -21,7 +21,7 @@
 
 ![](../img/01/06/textures.png)
 
-为了把纹理映射到三角形上，需要指定每个顶点对应纹理的哪个部分。每个顶点关联的这组坐标叫作**纹理坐标**（Texture Coordinate）。顶点着色器传出顶点的纹理坐标，光栅化过程中得到各片段的插值坐标，片段着色器再用它来取颜色。
+要把纹理映射（Map）到三角形上，需要指定每个顶点对应纹理图片的哪个部分。每个顶点因此关联一个**纹理坐标**（Texture Coordinate），它标明该从纹理图像的什么位置**采样**（Sample）。对光栅化产生的片段，OpenGL 会用顶点着色器传出的纹理坐标做插值，再由片段着色器采样。这与上一节颜色属性的插值机制完全相同。
 
 **一句话核心：** 纹理坐标说明去哪里取样，**采样**（Sampling）按环绕和过滤规则从纹理得到一个值。对于本节的二维纹理，两个分量通常记为 $s$ 和 $t$，用 $[0,1]$ 覆盖整张图。这里约定 $(0,0)$ 对应图片左下角，$(1,1)$ 对应右上角。
 
@@ -38,11 +38,11 @@
     };
 ```
 
-这些坐标通常落在纹素之间，有时还会超出 $[0,1]$。接下来就要告诉 OpenGL 如何处理这两种情况。
+纹理采样有几种不同的取色方法。坐标可能落在纹素之间，也可能超出 $[0,1]$。接下来我们就要告诉 OpenGL 遇到这两种情况时怎样取样。
 
 ## 纹理环绕方式
 
-纹理坐标的范围通常从 $(0,0)$ 到 $(1,1)$。如果把坐标设在范围外会发生什么？OpenGL 的默认行为是重复纹理图像。它还提供了其他几种选择。
+纹理坐标通常落在 $(0,0)$ 到 $(1,1)$ 之间，那超出范围会怎样？OpenGL 默认重复整个纹理图像（沿每个坐标轴每隔一个单位重复一次），但规范还提供了更多选择：
 
 | 环绕方式 | 描述 |
 | --- | --- |
@@ -82,15 +82,15 @@
 
 ![](../img/01/06/filter_nearest.png)
 
-`GL_LINEAR`（**线性过滤**）根据采样位置对附近纹素进行插值。对于二维纹理，它在两个方向上做线性插值，因此也叫双线性过滤。越接近采样位置的纹素通常权重越大，返回的颜色是附近纹素的加权结果。
+`GL_LINEAR`（**线性过滤**）根据采样位置对附近纹素进行插值。对于二维纹理，它在两个方向上做线性插值，因此也叫双线性过滤。图中加号离左上的纹素中心最近，它的权重最大，右下角的权重最小。先沿一条轴在每对纹素之间插值，再沿另一条轴在两个结果之间插值，就得到采样颜色。
 
 ![](../img/01/06/filter_linear.png)
 
-这两种方式在放大低分辨率纹理时尤其容易比较。按 `3`，左侧用邻近过滤，右侧用线性过滤。两边用同一张棋盘图和同一套坐标，左侧保留纹素的硬边，右侧过渡更平滑。
-
-**纹素与屏幕像素是两套网格。** 例如，把一张 $64\times64$ 的图片完整贴到约 $256\times256$ 像素的正面矩形上，每个纹素在屏幕上大约占 $4\times4$ 像素。这是放大，邻近过滤会把同一个颜色铺成一小块。若同一矩形只占约 $16\times16$ 像素，每个屏幕像素就约覆盖 $4\times4$ 个纹素。这是缩小。两种情况下，储存在纹理中的原图都是 $64\times64$。
+这两种纹理过滤方式看起来有什么区别？试着把一张低分辨率的纹理贴到一个很大的矩形上。纹理被放大后，就容易分辨单个纹素和它们之间的过渡。按 `3`，左侧用邻近过滤，右侧用线性过滤。两边用同一张棋盘图和同一套坐标，左侧保留纹素的硬边，右侧过渡更平滑。
 
 ![](../img/01/06/texture_filtering.png)
+
+**纹素与屏幕像素是两套网格。** 例如，把一张 $64\times64$ 的图片完整贴到约 $256\times256$ 像素的正面矩形上，每个纹素在屏幕上大约占 $4\times4$ 像素。这是放大，邻近过滤会把同一个颜色铺成一小块。若同一矩形只占约 $16\times16$ 像素，每个屏幕像素就约覆盖 $4\times4$ 个纹素。这是缩小。两种情况下，储存在纹理中的原图都是 $64\times64$。
 
 纹理**放大**（Magnification）和**缩小**（Minification）可以设置不同的过滤方式。例如用 `GL_NEAREST` 处理缩小，用 `GL_LINEAR` 处理放大。按 `3` 后再按一次空格，可以同时观察这两种采样行为。两侧共用 `04_textures/main.cpp` 的这一组配置。
 
@@ -112,7 +112,7 @@ constexpr TextureSampling independent_filters{.min_filter = GL_NEAREST, .mag_fil
 
 **一句话核心：** **纹理缩小时，一个屏幕像素可能对应原图的一大片纹素。** 邻近过滤只取其中一个，基础级的双线性过滤也只混合采样点附近最多四个。Mipmap 先把纹理细节过滤到更小的图里，让少量采样就能取得那片区域的代表颜色。
 
-想象一个摆着上千个物体的房间。远处的物体和近处的物体用同样高的纹理分辨率，屏幕上能画出它的像素却少得多。直接在原图上取色会遇到两个问题。
+想象一个摆满上千个物体的大房间，每个物体都有纹理。远处的物体与近处物体使用同样高的分辨率，问题就出在上一节定义的「缩小」情形：物体离得越远，覆盖它的屏幕片段越少，而纹理还是那张大图——**一个片段要对应纹理上越来越大的一片 texel**。这带来两个具体的坏处：
 
 - **走样（闪烁或摩尔纹）。** 假设一个屏幕像素覆盖黑白相间的一小片棋盘。用邻近过滤时，取样位置落在黑格就得到黑色，稍微移动相机，落到白格就变成白色。相邻像素反复跳过许多格子，也可能把细棋盘误画成并不存在的粗条纹。屏幕像素的采样密度跟不上纹理细节的变化，这种现象叫**走样**（Aliasing，也叫混叠）。上一页过滤对照的右侧就能用棋盘观察这种现象。
 - **缓存与带宽。** 两个相邻的屏幕像素，采样位置在高分辨率原图中可能隔着几十个纹素。访问越分散，就越难复用纹理缓存已经读进来的数据。采样分辨率更合适的 mip 级别时，相邻访问通常更集中，可能减少实际从显存读取的数据。具体收益取决于显卡、过滤方式和场景。[NVIDIA 纹理带宽与缓存说明](https://developer.nvidia.com/gpugems/gpugems/part-v-performance-and-practicalities/chapter-28-graphics-pipeline-performance)
@@ -133,7 +133,7 @@ constexpr TextureSampling independent_filters{.min_filter = GL_NEAREST, .mag_fil
 
 较小的级别能减少缩小时需要访问的数据范围，纹理对象仍须储存原图和后续级别。对各级每纹素字节数相同、边长为 2 的幂的正方形纹理，后续各级的纹素数依次是基础级的 $1/4$、$1/16$、$1/64$，$1 + 1/4 + 1/16 + \cdots$ 的和趋近 $4/3$。所以整条链的图像数据比原图多约三分之一。
 
-逐级手工创建图像很麻烦。加载了第 0 级以后，可以用 `glGenerateMipmap` 生成后续级别。四种缩小过滤方式可以按名字拆开理解。第一个 `NEAREST` 或 `LINEAR` 决定每一级内部如何取色。最后一个决定从一个级别取色，还是在相邻两个级别分别取色再混合。
+手工为每一级生成图像太麻烦，幸好 OpenGL 提供了 `glGenerateMipmap` 函数。在本例中上传第 0 级后调用一次，就能生成其余级别，下面创建纹理时会用到这个函数。四种缩小过滤方式可以按名字拆开理解。第一个 `NEAREST` 或 `LINEAR` 决定每一级内部如何取色。最后一个决定从一个级别取色，还是在相邻两个级别分别取色再混合。
 
 例如，用于采样的 LOD 为 2.7，且第 2、3 级都可用。级间采用 `NEAREST` 时只采样第 3 级，从第 2 级切到第 3 级时可能出现一条过渡带。级间采用 `LINEAR` 时，第 2 级取色结果占 30%，第 3 级占 70%，权重随 LOD 连续变化。若两个级别内部也分别做双线性过滤，就叫**三线性过滤**。[OpenGL 3.3 Core §3.8.11](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
@@ -154,20 +154,20 @@ constexpr TextureSampling independent_filters{.min_filter = GL_NEAREST, .mag_fil
 
 ## 加载与创建纹理
 
-使用纹理之前，第一件事是把图像加载到应用中。纹理图像可能储存为不同的文件格式，每种都有自己的数据结构和排列。可以选一种格式，自己编写加载器把图像转换为字节序列。但如果要支持多种格式，就需要逐种处理。我们使用支持多种常见格式的 `stb_image.h`。
+要使用纹理，我们首先得把图像加载到程序中。图片有许多种文件格式，每种格式的数据都以自己的方式排列。我们可以挑一种格式，自己写图像加载器，把它读成一串像素字节。如果想支持更多格式，又得继续编写相应的加载代码。这次我们用一个已经支持多种图像格式的库 `stb_image.h`。
 
 > **职责边界：** 应用调用 `stbi_load` 在 CPU 上解码 PNG 或 JPEG，再把内存中的像素及其格式描述交给 `glTexImage2D`。OpenGL 规定如何解释这些字节，驱动管理纹理存储。环绕和过滤参数在上传阶段设置，在着色器调用 `texture()` 时使用。
 
 ### stb_image.h
 
-`stb_image.h` 是 [Sean Barrett](https://github.com/nothings) 的单头文件图像加载库。工程通过 Conan 使用 stb 包。手工集成时也可以将头文件加入搜索路径，并选择一个实现文件。在本例里由 `main.cpp` 编译库的实现。
+`stb_image.h` 是 [Sean Barrett](https://github.com/nothings) 编写的非常流行的单头文件图像加载库，能加载大多数流行格式。在一个 `.cpp` 文件中定义 `STB_IMAGE_IMPLEMENTATION` 再包含头文件，这个翻译单元就会编译库的实现。本例在 `main.cpp` 开头这样做，由 Conan 提供 `stb::stb`。
 
 ```c++
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 ```
 
-在一个可执行目标的一个翻译单元里先定义宏再包含头文件，会编译头文件中的实现。其他只需要声明的文件可以直接包含头文件。这里通过 `stbi_load` 读取一张[木箱](../img/01/06/container.jpg)图片，运行资源位于 `assets/textures/getting_started/`。
+同一可执行目标中，其他只需要函数声明的文件可以直接包含头文件。下面用 `stbi_load` 读取一张[木箱](../img/01/06/container.jpg)图片，运行资源位于 `assets/textures/getting_started/`。
 
 ```c++
     const std::string path{texture_path(image)};
@@ -217,10 +217,10 @@ constexpr TextureSampling independent_filters{.min_filter = GL_NEAREST, .mag_fil
 1. 纹理目标为 `GL_TEXTURE_2D`，指定当前活动单元上绑定的二维纹理。
 2. 级别为 0，也就是基础图像。手工提供 mip 图像时可以指定其他级别。
 3. **内部格式**决定 OpenGL 如何存储各分量。本例木箱使用 `GL_RGB8`，笑脸 PNG 使用 `GL_RGBA8`。
-4. 宽度和高度来自图像加载器。
+4. 第四、第五个参数是纹理的宽度和高度，使用加载图片时得到的值。
 5. 边框宽度在核心配置中必须为 0。环绕方式的边框颜色由纹理参数指定。
-6. **源格式**和**源数据类型**分别描述传入的数据，例如 `GL_RGB` 或 `GL_RGBA`，以及表示每分量一个无符号字节的 `GL_UNSIGNED_BYTE`。
-7. 最后一个参数给出像素字节的地址。
+6. 第七个参数是**源格式**，第八个是**源数据类型**。它们分别描述传入数据的分量排列和表示方式，例如 `GL_RGB` 或 `GL_RGBA`，以及表示每分量一个无符号字节的 `GL_UNSIGNED_BYTE`。
+7. 第九个参数给出像素字节的地址。本例没有绑定像素解包缓冲，因此这个参数是 CPU 内存指针。
 
 `glTexImage2D` 调用定义了第 0 级。需要其他级别时，可以逐级提供图片，或像这里一样调用 `glGenerateMipmap`。本例直接从 CPU 内存上传，调用返回后可以释放解码数据。下面是 `04_textures/main.cpp` 各入口共用的上传函数。它在上传前把行对齐设为 1，让 OpenGL 按 stb 解码后的紧密排列读取像素，上传完再恢复原设置。若上传或生成 mip 链失败，就释放当前纹理并让调用者结束初始化。[OpenGL 3.3 Core §3.7.4、§3.8](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
@@ -445,7 +445,7 @@ void main()
 
 一个片段着色器如何同时访问多张纹理？用 `glUniform1i` 给每个采样器设置一个**纹理单元**（Texture Unit）的编号。`glActiveTexture` 选择接下来要操作的活动单元，随后 `glBindTexture` 把纹理对象绑定到该单元的指定目标。在单纹理例子里只需要 0 号单元。
 
-新建上下文的活动单元是 0，成功链接后未显式赋初值的采样器 uniform 也从 0 开始。这两个初始值来自两套状态。本例都显式指定，因而从双纹理切回单纹理时仍能读到对应的图。
+这也解释了单纹理例子里为何能使用 0 号单元。当前活动单元是上下文状态，采样器编号是程序状态，两者的初始值恰好都是 0。要加入第二张图，就让第二个采样器保存 1，再把第二张图绑定到 1 号单元。
 
 > **重要：** OpenGL 3.3 核心配置保证片段着色器至少可以使用 16 个纹理图像单元。激活单元时使用 `GL_TEXTURE0 + i` 形式的枚举，给采样器写入时用整数编号 `i`。用 `glGetIntegerv` 查询 `GL_MAX_TEXTURE_IMAGE_UNITS` 和 `GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS`，可分别得到片段阶段和所有阶段合计的限制。单元编号必须小于后一个上限，否则 `glActiveTexture` 会产生 `GL_INVALID_ENUM`。[OpenGL 3.3 Core §2.11、§3.8 及实现限制表](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
@@ -525,11 +525,11 @@ void main()
 
 ### 练习
 
-为了更熟练地使用纹理，建议在继续之后的学习之前做完这些练习：
+为了更熟练地使用纹理，建议先做完这些练习，再继续学习。
 
 - 修改片段着色器，**仅**让笑脸图案朝另一个方向看，[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/4.3.textures_exercise1/textures_exercise1.cpp)
 - 尝试用不同的纹理环绕方式，设定一个从`0.0f`到`2.0f`范围内的（而不是原来的`0.0f`到`1.0f`）纹理坐标。试试看能不能在箱子的角落放置4个笑脸：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/4.4.textures_exercise2/textures_exercise2.cpp)，[结果](../img/01/06/textures_exercise2.png)。记得一定要试试其它的环绕方式。
-- 尝试在矩形上只显示纹理图像的中间一部分，修改纹理坐标，达到能看见单个的像素的效果。尝试使用`GL_NEAREST`的纹理过滤方式让像素显示得更清晰：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/4.5.textures_exercise3/textures_exercise3.cpp)
+- 修改纹理坐标，尝试在矩形上只显示纹理图像的中间一部分，让单个纹素变得可见。再试用 `GL_NEAREST` 过滤，让纹素之间的边缘更清楚。[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/4.5.textures_exercise3/textures_exercise3.cpp)
 - 使用一个uniform变量作为`mix`函数的第三个参数来改变两个纹理可见度，使用上和下键来改变箱子或笑脸的可见度：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/4.6.textures_exercise4/textures_exercise4.cpp)。
 
 ## 本仓库示例
