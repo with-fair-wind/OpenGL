@@ -1,33 +1,46 @@
 /**
  * @file main.cpp
- * @brief 光照章节的颜色入门示例。
- *
- * @details
- * 本示例绘制两个立方体：一个代表被照亮的物体，一个代表光源位置。
- * 物体片段着色器把“物体吸收/反射的颜色”和“光源颜色”相乘，展示 OpenGL
- * 光照计算中最基础的颜色组合关系。这里还没有使用法线和光照方向，下一章再加入。
+ * @brief 比较白光、绿光和深橄榄绿光下的珊瑚红箱子。
+ * @details 左侧保留白光，右侧切换光色。物体与灯共用顶点数据，各自使用独立程序。
  */
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdlib>
+#include <initializer_list>
 #include <iostream>
 
 #include <glad/glad.h>
 
 #include <GLFW/glfw3.h>
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 namespace {
 
-constexpr int window_width{800};
-constexpr int window_height{600};
-constexpr const char* window_title{"OpenGL Lab - Lighting Colors"};
-
+constexpr int window_width{1000};
+constexpr int window_height{500};
+/** @brief 箱子着色和光源标记使用同一世界位置。 */
 constexpr glm::vec3 light_position{1.2F, 1.0F, 2.0F};
+/** @brief 从斜下方看向箱子，使正面的高光与右上方的灯都落在视口内。 */
+constexpr glm::vec3 view_position{-2.5F, -1.9F, 4.25F};
 constexpr glm::vec3 object_color{1.0F, 0.50F, 0.31F};
-constexpr glm::vec3 light_color{1.0F, 1.0F, 1.0F};
+constexpr glm::vec3 white_light{1.0F, 1.0F, 1.0F};
+
+/** @brief 每一页左侧保留白光参照，右侧使用指定光色。 */
+struct comparison {
+    const char* title;
+    glm::vec3 right_light;
+};
+
+constexpr std::array pages{
+    comparison{"Colors 1/2 | White vs Green | Space: next, Esc: exit", {0.0F, 1.0F, 0.0F}},
+    comparison{"Colors 2/2 | White vs Dark olive | Space: next, Esc: exit", {0.33F, 0.42F, 0.18F}},
+};
+std::size_t page_index{0U};
 
 constexpr const char* object_vertex_shader_source{R"glsl(
 #version 330 core
@@ -82,38 +95,54 @@ void main()
 }
 )glsl"};
 
-void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    // OpenGL: 3D 场景仍然先输出到裁剪空间，最终再由视口映射到窗口像素。
-    glViewport(0, 0, width, height);
-}
-
-void process_input(GLFWwindow* window) {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+/** @brief 每次按下空格只翻一页，不处理长按产生的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 请求关闭，留给主循环释放图形资源。
         glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 标题中的两项依次对应左、右视口。
+        glfwSetWindowTitle(window, pages[page_index].title);
     }
 }
 
-/**
- * @brief 编译一个 GLSL shader object。
- *
- * @param shader_type shader 阶段枚举，例如 GL_VERTEX_SHADER。
- * @param source GLSL 源码字符串。
- * @return 编译成功返回 shader handle；失败输出日志并返回 0。
- */
+/** @brief 绘制前检查所有必需的活动 uniform，避免拼写错误导致静默跳过更新。 */
+bool check_uniforms(GLuint program, std::initializer_list<const char*> names) {
+    for (const char* name : names) {
+        // OpenGL: 同名变量的位置也由各自的链接结果决定，必须逐个程序查询。
+        if (glGetUniformLocation(program, name) == -1) {
+            std::cerr << "Missing uniform: " << name << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief 编译单个着色阶段，失败时打印日志并返回 0。 */
 GLuint compile_shader(GLenum shader_type, const char* source) {
+    // OpenGL: 创建对应阶段的着色器对象。
     const GLuint shader{glCreateShader(shader_type)};
+    // OpenGL: 驱动复制源码，最后一个参数为空表示源字符串以零结尾。
     glShaderSource(shader, 1, &source, nullptr);
+    // OpenGL: 编译错误需要单独查询，不能靠返回值判断。
     glCompileShader(shader);
 
     GLint success{GL_FALSE};
+    // OpenGL: 检查当前阶段能否参与链接。
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
     if (success == GL_TRUE) {
         return shader;
     }
 
     std::array<char, 1024> info_log{};
+    // OpenGL: 读取编译诊断，保留源码行号便于定位。
     glGetShaderInfoLog(shader, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
     std::cerr << "Failed to compile shader:\n" << info_log.data() << '\n';
+    // OpenGL: 释放编译失败的对象，不能把它交给链接器。
     glDeleteShader(shader);
     return 0U;
 }
@@ -121,6 +150,7 @@ GLuint compile_shader(GLenum shader_type, const char* source) {
 /**
  * @brief 链接一个顶点着色器和片段着色器。
  */
+/** @brief 链接物体或灯的程序，调用方负责释放成功返回的句柄。 */
 GLuint create_shader_program(const char* vertex_source, const char* fragment_source) {
     const GLuint vertex_shader{compile_shader(GL_VERTEX_SHADER, vertex_source)};
     if (vertex_shader == 0U) {
@@ -133,24 +163,30 @@ GLuint create_shader_program(const char* vertex_source, const char* fragment_sou
         return 0U;
     }
 
+    // OpenGL: 程序对象负责链接不同着色阶段。
     const GLuint shader_program{glCreateProgram()};
+    // OpenGL: 将刚才编译的各阶段接入同一程序。
     glAttachShader(shader_program, vertex_shader);
     glAttachShader(shader_program, fragment_shader);
+    // OpenGL: 链接时检查阶段接口，并决定活动 uniform 的位置。
     glLinkProgram(shader_program);
 
     glDeleteShader(vertex_shader);
     glDeleteShader(fragment_shader);
 
     GLint success{GL_FALSE};
+    // OpenGL: 编译成功的阶段也可能因接口不匹配而链接失败。
     glGetProgramiv(shader_program, GL_LINK_STATUS, &success);
     if (success == GL_TRUE) {
         return shader_program;
     }
 
     std::array<char, 1024> info_log{};
-    glGetProgramInfoLog(
-        shader_program, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
+    // OpenGL: 获取程序链接诊断，区别于单个阶段的编译日志。
+    glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
+                        info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
+    // OpenGL: 回收链接失败的程序，避免继续使用无效接口。
     glDeleteProgram(shader_program);
     return 0U;
 }
@@ -163,11 +199,13 @@ GLuint create_shader_program(const char* vertex_source, const char* fragment_sou
  * @return 正常运行返回 EXIT_SUCCESS；初始化或 OpenGL 资源创建失败返回 EXIT_FAILURE。
  */
 int main() {
+    // GLFW: 初始化窗口系统，成功后再设置上下文属性。
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
     }
 
+    // GLFW: 请求 OpenGL 3.3 核心上下文。
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -176,32 +214,43 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
+    // GLFW: 同时创建窗口和关联的上下文。
     GLFWwindow* window =
-        glfwCreateWindow(window_width, window_height, window_title, nullptr, nullptr);
+        glfwCreateWindow(window_width, window_height, pages.front().title, nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
+        // GLFW: 结束本次 GLFW 会话，释放平台资源。
         glfwTerminate();
         return EXIT_FAILURE;
     }
 
+    // GLFW: 在加载 OpenGL 函数前先让上下文在当前线程生效。
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 请求与显示器刷新同步，实际节奏取决于驱动。
+    glfwSwapInterval(1);
+    // GLFW: 按键事件由回调处理，避免把长按当成连续翻页。
+    glfwSetKeyCallback(window, key_callback);
 
+    // GLAD: 从当前上下文加载 OpenGL 入口，失败时不能继续绘制。
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
+        // GLFW: 销毁窗口及其关联的上下文。
         glfwDestroyWindow(window);
         glfwTerminate();
         return EXIT_FAILURE;
     }
 
-    glViewport(0, 0, window_width, window_height);
+    // OpenGL: 深度测试保留每个像素前方的表面。
     glEnable(GL_DEPTH_TEST);
 
-    const GLuint object_program{create_shader_program(
-        object_vertex_shader_source, object_fragment_shader_source)};
-    const GLuint light_program{create_shader_program(
-        light_vertex_shader_source, light_fragment_shader_source)};
-    if (object_program == 0U || light_program == 0U) {
+    const GLuint object_program{
+        create_shader_program(object_vertex_shader_source, object_fragment_shader_source)};
+    const GLuint light_program{
+        create_shader_program(light_vertex_shader_source, light_fragment_shader_source)};
+    if (object_program == 0U || light_program == 0U ||
+        !check_uniforms(object_program,
+                        {"model", "view", "projection", "object_color", "light_color"}) ||
+        !check_uniforms(light_program, {"model", "view", "projection", "light_color"})) {
         glDeleteProgram(object_program);
         glDeleteProgram(light_program);
         glfwDestroyWindow(window);
@@ -210,92 +259,122 @@ int main() {
     }
 
     constexpr std::array<float, 108> vertices{
-        -0.5F, -0.5F, -0.5F, 0.5F, -0.5F, -0.5F, 0.5F, 0.5F, -0.5F,
-        0.5F, 0.5F, -0.5F, -0.5F, 0.5F, -0.5F, -0.5F, -0.5F, -0.5F,
-        -0.5F, -0.5F, 0.5F, 0.5F, -0.5F, 0.5F, 0.5F, 0.5F, 0.5F,
-        0.5F, 0.5F, 0.5F, -0.5F, 0.5F, 0.5F, -0.5F, -0.5F, 0.5F,
-        -0.5F, 0.5F, 0.5F, -0.5F, 0.5F, -0.5F, -0.5F, -0.5F, -0.5F,
-        -0.5F, -0.5F, -0.5F, -0.5F, -0.5F, 0.5F, -0.5F, 0.5F, 0.5F,
-        0.5F, 0.5F, 0.5F, 0.5F, 0.5F, -0.5F, 0.5F, -0.5F, -0.5F,
-        0.5F, -0.5F, -0.5F, 0.5F, -0.5F, 0.5F, 0.5F, 0.5F, 0.5F,
-        -0.5F, -0.5F, -0.5F, 0.5F, -0.5F, -0.5F, 0.5F, -0.5F, 0.5F,
-        0.5F, -0.5F, 0.5F, -0.5F, -0.5F, 0.5F, -0.5F, -0.5F, -0.5F,
-        -0.5F, 0.5F, -0.5F, 0.5F, 0.5F, -0.5F, 0.5F, 0.5F, 0.5F,
-        0.5F, 0.5F, 0.5F, -0.5F, 0.5F, 0.5F, -0.5F, 0.5F, -0.5F,
+        -0.5F, -0.5F, -0.5F, 0.5F,  -0.5F, -0.5F, 0.5F,  0.5F,  -0.5F, 0.5F,  0.5F,  -0.5F,
+        -0.5F, 0.5F,  -0.5F, -0.5F, -0.5F, -0.5F, -0.5F, -0.5F, 0.5F,  0.5F,  -0.5F, 0.5F,
+        0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  -0.5F, 0.5F,  0.5F,  -0.5F, -0.5F, 0.5F,
+        -0.5F, 0.5F,  0.5F,  -0.5F, 0.5F,  -0.5F, -0.5F, -0.5F, -0.5F, -0.5F, -0.5F, -0.5F,
+        -0.5F, -0.5F, 0.5F,  -0.5F, 0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  -0.5F,
+        0.5F,  -0.5F, -0.5F, 0.5F,  -0.5F, -0.5F, 0.5F,  -0.5F, 0.5F,  0.5F,  0.5F,  0.5F,
+        -0.5F, -0.5F, -0.5F, 0.5F,  -0.5F, -0.5F, 0.5F,  -0.5F, 0.5F,  0.5F,  -0.5F, 0.5F,
+        -0.5F, -0.5F, 0.5F,  -0.5F, -0.5F, -0.5F, -0.5F, 0.5F,  -0.5F, 0.5F,  0.5F,  -0.5F,
+        0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  0.5F,  -0.5F, 0.5F,  0.5F,  -0.5F, 0.5F,  -0.5F,
     };
 
-    GLuint vertex_array_object{0};
-    GLuint vertex_buffer_object{0};
-    GLuint light_vertex_array_object{0};
+    GLuint cube_vao{0U};
+    GLuint vbo{0U};
+    GLuint light_vao{0U};
 
-    glGenVertexArrays(1, &vertex_array_object);
-    glGenVertexArrays(1, &light_vertex_array_object);
-    glGenBuffers(1, &vertex_buffer_object);
+    // OpenGL: 为箱子和灯分别申请顶点数组名称。
+    glGenVertexArrays(1, &cube_vao);
+    glGenVertexArrays(1, &light_vao);
+    // OpenGL: 两套顶点数组共用一个顶点缓冲。
+    glGenBuffers(1, &vbo);
 
-    glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer_object);
-    glBufferData(
-        GL_ARRAY_BUFFER,
-        static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
-        vertices.data(),
-        GL_STATIC_DRAW);
+    // OpenGL: 选择这次上传的目标缓冲。
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    // OpenGL: 一次上传静态顶点，大小参数以字节计。
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                 vertices.data(), GL_STATIC_DRAW);
 
-    glBindVertexArray(vertex_array_object);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * static_cast<GLsizei>(sizeof(float)), nullptr);
+    // OpenGL: 后续属性配置记录在当前 VAO 中。
+    glBindVertexArray(cube_vao);
+    // OpenGL: 记录当前位置属性的格式、字节步长和 VBO 关联。
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * static_cast<GLsizei>(sizeof(float)),
+                          nullptr);
+    // OpenGL: 允许绘制时从缓冲读取位置属性。
     glEnableVertexAttribArray(0);
 
     // OpenGL: 光源小立方体复用同一个 VBO，只是绑定到另一个 VAO，方便独立绘制。
-    glBindVertexArray(light_vertex_array_object);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * static_cast<GLsizei>(sizeof(float)), nullptr);
+    glBindVertexArray(light_vao);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * static_cast<GLsizei>(sizeof(float)),
+                          nullptr);
     glEnableVertexAttribArray(0);
 
-    const glm::mat4 view{glm::lookAt(
-        glm::vec3{0.0F, 0.0F, 5.0F},
-        glm::vec3{0.0F, 0.0F, 0.0F},
-        glm::vec3{0.0F, 1.0F, 0.0F})};
-    const glm::mat4 projection{glm::perspective(
-        glm::radians(45.0F),
-        static_cast<float>(window_width) / static_cast<float>(window_height),
-        0.1F,
-        100.0F)};
+    const glm::mat4 view{
+        glm::lookAt(view_position, glm::vec3{0.72F, 0.48F, 0.40F}, glm::vec3{0.0F, 1.0F, 0.0F})};
+    // GLM/OpenGL: 左右视口始终为正方形，投影的宽高比固定为 1。
+    const glm::mat4 projection{glm::perspective(glm::radians(39.0F), 1.0F, 0.1F, 100.0F)};
+    const glm::mat4 model{1.0F};
+    glm::mat4 light_model{1.0F};
+    light_model = glm::translate(light_model, light_position);
+    light_model = glm::scale(light_model, glm::vec3{0.2F});
 
+    // GLFW: 关闭请求在下一轮循环开始前生效。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        process_input(window);
+        int width{};
+        int height{};
+        // GLFW: 视口的单位是帧缓冲像素，在高 DPI 屏幕上可能不同于窗口尺寸。
+        glfwGetFramebufferSize(window, &width, &height);
+        const int size{std::min(width / 2, height)};
+        if (size == 0) {
+            // GLFW: 窗口最小化或不足两个像素宽时休眠，直到下一条事件。
+            glfwWaitEvents();
+            continue;
+        }
 
+        // OpenGL: 设置两侧共用的背景色。
         glClearColor(0.05F, 0.07F, 0.10F, 1.0F);
+        // OpenGL: 两个视口互不重叠，绘制前清空整帧的颜色和深度即可。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        const comparison& page{pages[page_index]};
 
-        glUseProgram(object_program);
-        glUniform3fv(glGetUniformLocation(object_program, "object_color"), 1, glm::value_ptr(object_color));
-        glUniform3fv(glGetUniformLocation(object_program, "light_color"), 1, glm::value_ptr(light_color));
-        glUniformMatrix4fv(glGetUniformLocation(object_program, "view"), 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(
-            glGetUniformLocation(object_program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
-        const glm::mat4 object_model{1.0F};
-        glUniformMatrix4fv(
-            glGetUniformLocation(object_program, "model"), 1, GL_FALSE, glm::value_ptr(object_model));
-        glBindVertexArray(vertex_array_object);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
+        for (int side{0}; side < 2; ++side) {
+            // OpenGL: 居中放置两个等大的正方形视口，奇数宽度时可能空出一列。
+            glViewport((width - 2 * size) / 2 + side * size, (height - size) / 2, size, size);
+            const glm::vec3 light_color{side == 0 ? white_light : page.right_light};
 
-        glUseProgram(light_program);
-        glUniform3fv(glGetUniformLocation(light_program, "light_color"), 1, glm::value_ptr(light_color));
-        glUniformMatrix4fv(glGetUniformLocation(light_program, "view"), 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(
-            glGetUniformLocation(light_program, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
-        glm::mat4 light_model{1.0F};
-        light_model = glm::translate(light_model, light_position);
-        light_model = glm::scale(light_model, glm::vec3{0.20F});
-        glUniformMatrix4fv(
-            glGetUniformLocation(light_program, "model"), 1, GL_FALSE, glm::value_ptr(light_model));
-        glBindVertexArray(light_vertex_array_object);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
+            // OpenGL: 下面的 uniform 更新作用于当前程序。
+            glUseProgram(object_program);
+            // OpenGL: 从连续的三个浮点数更新一个 vec3。
+            glUniform3fv(glGetUniformLocation(object_program, "object_color"), 1,
+                         glm::value_ptr(object_color));
+            glUniform3fv(glGetUniformLocation(object_program, "light_color"), 1,
+                         glm::value_ptr(light_color));
+            // OpenGL: 按 GLM 列主序上传一张矩阵，不转置。
+            glUniformMatrix4fv(glGetUniformLocation(object_program, "model"), 1, GL_FALSE,
+                               glm::value_ptr(model));
+            glUniformMatrix4fv(glGetUniformLocation(object_program, "view"), 1, GL_FALSE,
+                               glm::value_ptr(view));
+            glUniformMatrix4fv(glGetUniformLocation(object_program, "projection"), 1, GL_FALSE,
+                               glm::value_ptr(projection));
+            glBindVertexArray(cube_vao);
+            // OpenGL: 每三个顶点组成一个三角形，立方体共有十二个三角形。
+            glDrawArrays(GL_TRIANGLES, 0, 36);
 
+            glUseProgram(light_program);
+            glUniform3fv(glGetUniformLocation(light_program, "light_color"), 1,
+                         glm::value_ptr(light_color));
+            glUniformMatrix4fv(glGetUniformLocation(light_program, "model"), 1, GL_FALSE,
+                               glm::value_ptr(light_model));
+            glUniformMatrix4fv(glGetUniformLocation(light_program, "view"), 1, GL_FALSE,
+                               glm::value_ptr(view));
+            glUniformMatrix4fv(glGetUniformLocation(light_program, "projection"), 1, GL_FALSE,
+                               glm::value_ptr(projection));
+            glBindVertexArray(light_vao);
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+        }
+        // GLFW: 两侧完成后再交换前后缓冲，保证同帧显示。
         glfwSwapBuffers(window);
+        // GLFW: 派发本帧的按键、缩放和关闭事件。
         glfwPollEvents();
     }
 
-    glDeleteBuffers(1, &vertex_buffer_object);
-    glDeleteVertexArrays(1, &light_vertex_array_object);
-    glDeleteVertexArrays(1, &vertex_array_object);
+    // OpenGL: 标记释放顶点缓冲，随后销毁持有其引用的 VAO。
+    glDeleteBuffers(1, &vbo);
+    // OpenGL: 在销毁上下文前释放两套顶点属性状态。
+    glDeleteVertexArrays(1, &light_vao);
+    glDeleteVertexArrays(1, &cube_vao);
+    glUseProgram(0U);
     glDeleteProgram(light_program);
     glDeleteProgram(object_program);
 

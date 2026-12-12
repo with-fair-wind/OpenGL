@@ -99,7 +99,7 @@ Conan 当前管理这些库：
 6. 坐标系统：`apps/01_getting_started/06_coordinate_systems/`
 7. 摄像机：`apps/01_getting_started/07_camera/`
 
-第二阶段进入光照：
+第二阶段进入光照。前三个示例直接启动，按 **空格** 切换左右对照，按 **Esc** 退出。[查看各页效果](docs/02_lighting/README.md#窗口对照)
 
 1. 颜色：`apps/02_lighting/01_colors/`
 2. 基础光照：`apps/02_lighting/02_basic_lighting/`

@@ -1,20 +1,37 @@
 # 第 02 章上游覆盖与核验清单
 
-## 六章正文修订 · 待人工审核
+## 第 5 批 · 前三篇窗口对照（待人工审核）
 
-《多光源》和《复习》也已改动正文。动态光色与各光源的分步效果仍按原有实现清单分别验收。
+沿用下方 `new-theme` 固定版本。三篇均直接启动，按空格翻页，按 Esc 退出。每一页左右视口共用世界空间中的相机、光源位置和几何数据。下表的截图取自本仓库示例，中文底本原图和视频仍保留在对应小节。
+
+| 教程与源码 | 页码与复现内容 | 实测截图 |
+| --- | --- | --- |
+| [颜色](01_colors.md) · [源码](../../apps/02_lighting/01_colors/main.cpp) | 第 1 页白光与绿光，第 2 页白光与深橄榄绿光。左侧不变，右侧灯和箱子一起变化。 | [绿光](../img/02/01/colors.png) · [橄榄绿光](../img/02/01/colors_olive.png) |
+| [基础光照](02_basic_lighting.md) · [源码](../../apps/02_lighting/02_basic_lighting/main.cpp) | 第 1 页从环境光加上漫反射，第 2 页再加入镜面光照，第 3 页固定镜面强度 0.5 并改变指数。 | [漫反射](../img/02/02/basic_lighting.png) · [镜面光](../img/02/02/basic_specular.png) · [指数](../img/02/02/basic_shininess.png) |
+| [材质](03_materials.md) · [源码](../../apps/02_lighting/03_materials/main.cpp) | 第 1 页只改环境光，第 2 页调整环境与漫反射强度，第 3 页只改材质镜面系数，第 4 页只改变右侧的环境光与漫反射光色。 | [环境光](../img/02/03/materials_ambient.png) · [光源强度](../img/02/03/materials.png) · [材质](../img/02/03/materials_specular.png) · [动态光色](../img/02/03/materials_animated.png) |
+
+**核校与差异**
+
+- [Colors](https://learnopengl.com/Lighting/Colors) 的光色与反射率逐分量相乘。深橄榄绿一例的蓝色分量为 $0.18\times0.31=0.0558$，表中保留精确乘积。绿色灯下的珊瑚红箱子仍有 0.5 的绿色分量。
+- [Basic Lighting](https://learnopengl.com/Lighting/Basic-Lighting) 的镜面计算由本篇独立目标演示。使用世界坐标，入射方向为 `-light_dir`。在背光面不累加直接镜面项。高光指数的对照属于补充，原有四道练习均保留。[GLSL 3.30 §8.1、§8.5](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)
+- [Materials](https://learnopengl.com/Lighting/Materials) 的三路正弦保留频率 2、0.7、1.3，输出映射到非负范围。动态页的漫反射为光色的 0.5 倍，环境光是漫反射的 0.2 倍。灯标记和镜面光保持白色，灯同步变色仍是原练习。结构体按成员查询并设置，见 [OpenGL 3.3 Core §2.11](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)。
+- [GLFW 3.4 按键](https://www.glfw.org/docs/3.4/input_guide.html#input_key)只处理按下事件。[帧缓冲像素尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)决定两侧正方形视口大小。
+
+**验证范围**　Windows MinGW GCC Debug 下构建三个目标，实际运行并检查 9 页。首帧为 1000×500，验证空格循环、重复事件不跳页、761×517 和 971×351 两种客户区尺寸下的绘制及 Esc 正常退出。第 1 页右侧和第 2 页左侧的基础光照画面逐像素相同。材质第 4 页间隔约 0.82 秒采样，左侧不变、右侧变化。三篇共 25 段 C++ 与 GLSL 均按本篇源码逐字核对。本批未验证其它工具链、显卡或多屏 DPI 切换。第 04–07 篇仍按下方记录跟踪，整章尚未验收。
+
+## 六章正文修订记录
 
 | 本地教程与固定版原段 | 恢复或复核的讲解 | 技术纠错、代码适配与补充 |
 | --- | --- | --- |
 | [颜色](01_colors.md) · [底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/01%20Colors.md?plain=1#L9) | 由白光下的珊瑚红玩具到不同光色，再到单独绘制灯立方体 | 保留颜色乘法的教学模型，区分灯的可视化与实际光源参数。 |
-| [基础光照](02_basic_lighting.md) · [底本 L19](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/02%20Basic%20Lighting.md?plain=1#L19) | 环境光、漫反射方向、法线与镜面高光的递进 | 说明法线变换与归一化的条件，区分原图的分步效果与仓库跨目标片段。 |
-| [材质](03_materials.md) · [底本 L88](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/03%20Materials.md?plain=1#L88) | 分别设置材质和光源各分量，改变光源颜色 | 高光指数表示集中程度。变化光色按原过程解释，现有目标未演示动态变化。 |
+| [基础光照](02_basic_lighting.md) · [底本 L19](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/02%20Basic%20Lighting.md?plain=1#L19) | 环境光、漫反射方向、法线与镜面高光的递进 | 说明法线变换与归一化的条件，第 5 批已把跨目标镜面片段替换为本篇源码。 |
+| [材质](03_materials.md) · [底本 L88](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/03%20Materials.md?plain=1#L88) | 分别设置材质和光源各分量，改变光源颜色 | 高光指数表示集中程度。变化光色按原过程解释，第 5 批已加入动态演示。 |
 | [光照贴图](04_lighting_maps.md) · [底本 L15](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/04%20Lighting%20maps.md?plain=1#L15) | 从单一材质到漫反射贴图和镜面光贴图 | 按实际采样器、贴图及绑定顺序解释各分量，保留彩色镜面与自发光练习，指数实验另列为补充。 |
 | [投光物](05_light_casters.md) · [底本 L96](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/05%20Light%20casters.md?plain=1#L96) | 点光源衰减曲线、系数表、手电筒与软边缘 | 表中距离是经验影响范围。分母各项的相对贡献取决于系数，不能断言光在表列距离归零。 |
 | [多光源](06_multiple_lights.md) · [底本 L146](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/06%20Multiple%20lights.md?plain=1#L146) | 按光源类型拆分函数，再合并多个光源的结果 | 对应仓库的函数定义位置、点光源数组和聚光灯。结构体组织方式本身不保证节省 uniform 资源。 |
 | [复习](07_review.md) · [底本 L15](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/07%20Review.md?plain=1#L15) | 完成本章的回顾和光照术语 | 原开场后另列计算主线。法线矩阵、镜面项和衰减沿用前文的适用条件。 |
 
-**验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
+**历史验证范围**　以下数字对应第 5 批之前的六章正文修订。六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
 
 ## 修订前复审记录 · 第 02 章
 
@@ -36,21 +53,21 @@
 
 **验收状态：未通过。** 本清单完成首轮逐项定位与缺口登记，不把“已定位”当成内容等价验收。标题数量、图片散列和源码匹配不能替代逐段教学深度核验。未完成的条目明确保留。
 
-本轮实现验证：MinGW GCC Debug 全项目构建通过。01–03 章仍没有有限帧命令行入口，本轮未重新验证其完整交互与视觉。第 04–06 章已有的运行记录保留在各章覆盖清单，不新增仓库 QA 入口。
+前期实现记录为 MinGW GCC Debug 全项目构建。第 5 批新增的窗口、源码和截图验证见本页开头。
 
 ## 中文站正文复核
 
 本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。7 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/02%20Lighting)
 
-与旧稿相比，前序提交对本章正文的改动集中在光源参数和表述核校。本轮补回《基础光照》先显示环境光再加入漫反射的演示步骤，以及《材质》按帧计算 RGB、设置环境和漫反射分量的完整过程。保留两篇对应原图、视频和练习。动态光色与独立环境光案例已恢复正文讲解，当前目标仍使用组合分量或常量光色。
+与旧稿相比，前序提交对本章正文的改动集中在光源参数和表述核校。本轮补回《基础光照》先显示环境光再加入漫反射的演示步骤，以及《材质》按帧计算 RGB、设置环境和漫反射分量的完整过程。保留两篇对应原图、视频和练习。动态光色与独立环境光案例已恢复正文讲解，第 5 批已补上对应运行模式。
 
 《颜色》修正 RGB 表示范围和反射示例的适用条件。《光照贴图》保留木箱与钢边的对照，明确黑色遮罩是本案例的材质选择。《投光物》恢复衰减下两个子节的相对层级，修正分母各项、强度下降曲线和聚光锥角表述。
 
-保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
+本节记录的是六章正文复核时的静态验收。后续窗口验证见第 5 批记录。
 
 ## 本次准确性修订
 
-已补齐灯光着色器摘录中的空行，并为跨示例的镜面、定向光与聚光灯片段标注实际来源；将 shininess 解释为高光集中程度，不再等同于总反射强度。原有正文案例完整性缺口仍待补齐。
+灯光着色器摘录保留原缩进与空行。第 5 批起镜面项直接引用基础光照目标，定向光与聚光灯的跨示例引用仍按各篇标注。反光度指数控制高光集中程度。
 
 本次移除仓库 QA 入口和重复机器清单；来源版本只在此处集中维护。上述修正不改变其他“缺口 / 待复核”的状态。
 
@@ -68,19 +85,19 @@
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 颜色 | 颜色 | 待复核 |
-| H1 · 创建一个光照场景 | 创建一个光照场景 | 待复核 |
+| H1 · 颜色 | 颜色 | 三组 RGB 乘积和反射示意已核对。 |
+| H1 · 创建一个光照场景 | 创建一个光照场景 | 两个 VAO 共享 VBO，箱子与灯使用独立程序。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 光色与反射率相乘、灯体与受光物体 | 创建一个光照场景；`02_lighting__01_colors`。01_colors；正文主线与图片定位，内容等价与视觉待复核。 | 待补齐或复核 |
+| 光色与反射率相乘、灯体与受光物体 | `02_lighting__01_colors` 第 1、2 页 | 三组乘积和两种灯色切换已核验 |
 
 媒体：2 次上游引用；公式：0 项；提示/译注：1 项；资源与练习链接：0 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 颜色 | [light_reflection.png](../img/02/01/light_reflection.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 创建一个光照场景 | [colors_scene.png](../img/02/01/colors_scene.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 颜色 | [light_reflection.png](../img/02/01/light_reflection.png) | 保留原资源及相对顺序 |
+| 创建一个光照场景 | [colors_scene.png](../img/02/01/colors_scene.png) | 保留原资源及相对顺序 |
 
 ## 02 · 基础光照
 
@@ -88,32 +105,32 @@
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 基础光照 | 基础光照 | 待复核 |
-| H1 · 环境光照 | 环境光照 | 已恢复仅环境光的计算与图示。当前独立目标默认合成环境光、漫反射，独立效果待实现验收。 |
-| H1 · 漫反射光照 | 漫反射光照 | 待复核 |
-| H2 · 法向量 | 法向量 | 待复核 |
-| H2 · 计算漫反射光照 | 计算漫反射光照 | 待复核 |
-| H2 · 最后一件事 | 最后一件事：法线矩阵 | 待复核 |
-| H1 · 镜面光照 | 镜面光照 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 基础光照 | 基础光照 | 保留三分量示意及讲解顺序。 |
+| H1 · 环境光照 | 环境光照 | 第 1 页左侧单独显示环境光。 |
+| H1 · 漫反射光照 | 漫反射光照 | 第 1 页右侧加入漫反射。 |
+| H2 · 法向量 | 法向量 | 逐顶点位置与法线交错，灯只读取位置。 |
+| H2 · 计算漫反射光照 | 计算漫反射光照 | 世界空间方向、点乘与负值截断已核对。 |
+| H2 · 最后一件事 | 最后一件事：法线矩阵 | 保留法线变换图及逆转置推导。 |
+| H1 · 镜面光照 | 镜面光照 | 第 2 页加入镜面光，第 3 页比较高光范围。 |
+| H2 · 练习 | 练习 | 四项原练习和结果图保留，另有法线可视化补充。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 环境、漫反射、法线矩阵、镜面反射及四项原练习 | 镜面光照；`02_lighting__02_basic_lighting`。02_basic_lighting；补回环境光单独效果图，全部中间案例待验收。 | 待补齐或复核 |
+| 环境、漫反射、法线矩阵、镜面反射及四项原练习 | `02_lighting__02_basic_lighting` 第 1–3 页 | 分步画面及摘录已核验。法线矩阵按公式和源码核对，未另设非均匀缩放模式。 |
 
 媒体：9 次上游引用；公式：2 项；提示/译注：6 项；资源与练习链接：4 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 基础光照 | [basic_lighting_phong.png](../img/02/02/basic_lighting_phong.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 环境光照 | [ambient_lighting.png](../img/02/02/ambient_lighting.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 漫反射光照 | [diffuse_light.png](../img/02/02/diffuse_light.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 计算漫反射光照 | [basic_lighting_diffuse.png](../img/02/02/basic_lighting_diffuse.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 最后一件事 | [basic_lighting_normal_transformation.png](../img/02/02/basic_lighting_normal_transformation.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 镜面光照 | [basic_lighting_specular_theory.png](../img/02/02/basic_lighting_specular_theory.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 镜面光照 | [basic_lighting_specular_shininess.png](../img/02/02/basic_lighting_specular_shininess.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 镜面光照 | [basic_lighting_specular.png](../img/02/02/basic_lighting_specular.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 镜面光照 | [basic_lighting_gouruad.png](../img/02/02/basic_lighting_gouruad.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 基础光照 | [basic_lighting_phong.png](../img/02/02/basic_lighting_phong.png) | 保留原资源及相对顺序 |
+| 环境光照 | [ambient_lighting.png](../img/02/02/ambient_lighting.png) | 保留原资源及相对顺序 |
+| 漫反射光照 | [diffuse_light.png](../img/02/02/diffuse_light.png) | 保留原资源及相对顺序 |
+| 计算漫反射光照 | [basic_lighting_diffuse.png](../img/02/02/basic_lighting_diffuse.png) | 保留原资源及相对顺序 |
+| 最后一件事 | [basic_lighting_normal_transformation.png](../img/02/02/basic_lighting_normal_transformation.png) | 保留原资源及相对顺序 |
+| 镜面光照 | [basic_lighting_specular_theory.png](../img/02/02/basic_lighting_specular_theory.png) | 保留原资源及相对顺序 |
+| 镜面光照 | [basic_lighting_specular_shininess.png](../img/02/02/basic_lighting_specular_shininess.png) | 保留原资源及相对顺序 |
+| 镜面光照 | [basic_lighting_specular.png](../img/02/02/basic_lighting_specular.png) | 保留原资源及相对顺序 |
+| 镜面光照 | [basic_lighting_gouruad.png](../img/02/02/basic_lighting_gouruad.png) | 保留原资源及相对顺序 |
 
 ## 03 · 材质
 
@@ -121,24 +138,24 @@
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 材质 | 材质 | 待复核 |
-| H1 · 设置材质 | 设置材质 | 待复核 |
-| H2 · 光的属性 | 光的属性 | 待复核 |
-| H2 · 不同的光源颜色 | 不同的光源颜色 | 正文与视频已恢复按帧变色的演示流程。仓库目标使用常量光色，动态实例待实现。 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 材质 | 材质 | 材质四项与参数示意保留。 |
+| H1 · 设置材质 | 设置材质 | 第 1 页左侧显示初始全强度光照。 |
+| H2 · 光的属性 | 光的属性 | 第 1、2 页对照强度，第 3 页隔离材质变化。 |
+| H2 · 不同的光源颜色 | 不同的光源颜色 | 第 4 页按帧更新光色并保留原视频。 |
+| H2 · 练习 | 练习 | 灯色同步、青色塑料及参考解答均保留。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 材质、光源参数、变化光色与原练习 | 设置材质；`02_lighting__03_materials`。03_materials；正文已展开变化光色案例，当前目标的动态演示仍待实现。 | 待补齐或复核 |
+| 材质、光源参数、变化光色与原练习 | `02_lighting__03_materials` 第 1–4 页 | 分量、材质和动态变化已核验，原练习保留 |
 
 媒体：4 次上游引用；公式：0 项；提示/译注：0 项；资源与练习链接：2 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 材质 | [materials_real_world.png](../img/02/03/materials_real_world.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 设置材质 | [materials_with_material.png](../img/02/03/materials_with_material.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 光的属性 | [materials_light.png](../img/02/03/materials_light.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 不同的光源颜色 | [materials.mp4](../img/02/03/materials.mp4) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 材质 | [materials_real_world.png](../img/02/03/materials_real_world.png) | 保留原资源及相对顺序 |
+| 设置材质 | [materials_with_material.png](../img/02/03/materials_with_material.png) | 保留原资源及相对顺序 |
+| 光的属性 | [materials_light.png](../img/02/03/materials_light.png) | 保留原资源及相对顺序 |
+| 不同的光源颜色 | [materials.mp4](../img/02/03/materials.mp4) | 保留原资源及相对顺序 |
 
 ## 04 · 光照贴图
 
@@ -252,15 +269,15 @@
 
 ### 01 · 颜色
 
-提示与译注（待逐条核对）：
+提示与译注（已核对正文位置）：
 
 - 颜色：important。
 
 ### 02 · 基础光照
 
-公式与推导（待逐式核对）：漫反射光照（2 项）。
+公式与推导（已核对点乘与单位向量的关系）：漫反射光照（2 项）。
 
-提示与译注（待逐条核对）：
+提示与译注（已核对正文位置）：
 
 - 漫反射光照：Important。
 - 法向量：Important。
@@ -276,7 +293,7 @@
 - 在观察空间（而不是世界空间）中计算风氏光照：[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/basic_lighting-exercise2)。
 - 尝试实现一个Gouraud着色（而不是风氏着色）。如果你做对了话，立方体的光照应该会[看起来有些奇怪](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/02/basic_lighting_exercise3.png)，尝试推理为什么它会看起来这么奇怪：[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/basic_lighting-exercise3)。
 
-参考资源与解答链接（待逐项核对）：
+底本参考资源与解答链接（已核对正文引用，未逐个运行外部解答）：
 
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/basic_lighting-exercise1)。
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/basic_lighting-exercise2)。
@@ -290,7 +307,7 @@
 - 你能做到这件事吗，改变光照颜色导致改变光源立方体的颜色？
 - 你能像教程一开始那样，通过定义相应的材质来模拟现实世界的物体吗？注意[材质表格](http://devernay.free.fr/cours/opengl/materials.html)中的环境光值与漫反射值不一样，它们没有考虑光照的强度。要想正确地设置它们的值，你需要将所有的光照强度都设置为`vec3(1.0)`，这样才能得到一致的输出：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/3.2.materials_exercise1/materials_exercise1.cpp)：青色塑料(Cyan Plastic)容器。
 
-参考资源与解答链接（待逐项核对）：
+底本参考资源与解答链接（已核对正文引用，未逐个运行外部解答）：
 
 - 练习：[材质表格](http://devernay.free.fr/cours/opengl/materials.html)。
 - 练习：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/3.2.materials_exercise1/materials_exercise1.cpp)。
