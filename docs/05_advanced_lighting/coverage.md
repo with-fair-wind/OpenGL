@@ -1,5 +1,52 @@
 # 第 05 章覆盖与验证记录
 
+## 六章正文修订 · 待人工审核
+
+此前仅改来源的 8 篇也已修订。保留中文站关于部分旧译尚未完全重写的提示。两篇阴影教程分别对照中文目录下的两个源文件。
+
+| 本地教程与固定版原段 | 恢复或复核的讲解 | 技术纠错、代码适配与补充 |
+| --- | --- | --- |
+| [高级光照](01_advanced_lighting.md) · [底本 L12](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/01%20Advanced%20Lighting.md?plain=1#L12) | 从冯氏高光截断到半程向量 | 区分两种夹角和指数，避免把两套参数当成恒等换算。 |
+| [Gamma 校正](02_gamma_correction.md) · [底本 L13](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/02%20Gamma%20Correction.md?plain=1#L13) | CRT、两排灰阶、显示响应与衰减 | 分开讨论物理亮度、感知与编码，区分近似幂函数与 sRGB 分段传递函数。 |
+| [阴影映射](03_shadow_mapping.md) · [底本 L19](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/03%20Shadows/01%20Shadow%20Mapping.md?plain=1#L19) | 蓝黑线遮挡图、光源视角、P 与 C 的深度比较、偏移和越界采样 | 对光源坐标手动做透视除法。区分平行光的虚拟观察点、纹理越界与远平面外的片段。 |
+| [点光源阴影](04_point_shadows.md) · [底本 L30](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/03%20Shadows/02%20Point%20Shadows.md?plain=1#L30) | 从单个视域过渡到六面深度、点光源阴影与 PCF | 比较同一尺度下的径向距离，区分一次提交与六个面的实际工作量。 |
+| [法线贴图](05_normal_mapping.md) · [底本 L31](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/04%20Normal%20Mapping.md?plain=1#L31) | RGB 存法线、砖墙旋转、切线基推导、手工求解与模型加载 | 说明 UV 退化、手性、正交基转置的条件和图片方向。补回推导后的译注。 |
+| [视差贴图](06_parallax_mapping.md) · [底本 L31](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/05%20Parallax%20Mapping.md?plain=1#L31) | 从 A 估计 B、缩放向量、切线空间、逐层求交和插值 | 区分高度与深度约定，纠正穿过表面前后的比较方向，解释视差和法线图为何配合使用。 |
+| [HDR](07_hdr.md) · [底本 L13](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/06%20HDR.md?plain=1#L13) | 对照摄影曝光、浮点帧缓冲和色调映射 | 区分保留高亮、曝光映射与输出编码，按窗口操作说明效果。 |
+| [泛光](08_bloom.md) · [底本 L49](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/07%20Bloom.md?plain=1#L49) | 白纸与光源、提取亮色、两次一维模糊和合成 | 区分多渲染目标与交替读写。第一次模糊从亮色附件取样。 |
+| [延迟着色法](09_deferred_shading.md) · [底本 L35](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/08%20Deferred%20Shading.md?plain=1#L35) | 列出光照所需数据、几何与光照两遍、深度复制和光体积 | 区分逐片段数据与共享参数，注明 32 盏灯的本地场景和半径阈值，避免绝对化的分支性能结论。 |
+| [SSAO](10_ssao.md) · [底本 L45](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/09%20SSAO.md?plain=1#L45) | 墙角明暗、所需数据、法向半球、随机旋转和遮蔽模糊 | 区分遮蔽和最终着色输入，统一观察空间深度符号，补充正交基和边界条件。 |
+
+**验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
+
+## 修订前复审记录 · 第 05 章
+
+> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
+
+上一轮有 8 篇只更新来源。8 篇的标题树及主要案例有对应，但正文承袭此前重写稿，仍有以下准确叙述可恢复。两种阴影的专项差异、原译者提示的处理和既有资源见下方原记录。
+
+对照 `606ca02`，上述 8 篇在「本仓库示例」之前的内容均未变。下表区分已保留的教学步骤和可恢复的叙述。
+
+| 篇与段落 | 差异、原因与待处理项 | 英文原文与规范核对 |
+| --- | --- | --- |
+| [Gamma 校正](02_gamma_correction.md) CRT 导语、「Gamma 校正」「sRGB 纹理」「衰减」 · [中文底本 L43](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/02%20Gamma%20Correction.md?plain=1#L43) | 保留三张原始对照图、两种输出编码、纹理与衰减案例。旧译的显示器一概响应 2.2、感知亮度等修订合理。原先看灰阶、比较两种亮度、再引出校正的连续叙述被拆成物理量和职责说明，仍可就近恢复准确的观察句。经验衰减要保留原用途及条件。 | [英文 Gamma Correction](https://learnopengl.com/Advanced-Lighting/Gamma-Correction) · [OpenGL 3.3 Core §3.8.17、§4.1.7–4.1.8](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [阴影映射](03_shadow_mapping.md)导语、渲染阴影三步和偏移／过采样／PCF · [中文底本 L365](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/03%20Shadows/01%20Shadow%20Mapping.md?plain=1#L365) | 阴影帮助判断物体漂浮高度的原图引导被凝成导语。深度贴图、光源空间变换、投影深度和比较顺序有对应。越界映射、远裁剪和 PCF 先比较后平均是有依据的修正。原文逐图观察从失真到偏移再到悬浮的连接段可以补回，模式号留作项目操作。 | [英文 Shadow Mapping](https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping) · [OpenGL 3.3 Core §2.13、§3.8.11、§3.8.16、§4.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [点光源阴影](04_point_shadows.md)六面与分层、深度着色器及 PCF · [中文底本 L30](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/03%20Shadows/02%20Point%20Shadows.md?plain=1#L30) | 万向改“全向”是术语修订。正文以两条实际路径替代旧代码，保留六个视图、径向深度、PCF 的逐步变化。每次 `EmitVertex` 前重新赋所有输出有依据。原教程由单二维阴影图的局限引到点光源房间的叙述较短，六面与分层权衡可保留原思路并继续用实码解释。 | [英文 Point Shadows](https://learnopengl.com/Advanced-Lighting/Shadows/Point-Shadows) · [OpenGL 3.3 Core §2.12、§4.4.2、§4.4.7](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [GLSL 3.30 §8.10](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
+| [法线贴图](05_normal_mapping.md)开场砖面、切线空间、复杂物体 · [中文底本 L84](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/04%20Normal%20Mapping.md?plain=1#L84) | 原砖面明暗、把 RGB 恢复为有符号法线分量的步骤存在，更正了“法线总朝 +Z”与“转置总等于求逆”。复杂物体更换为 Assimp 导入的仓库箱子。第 48、54 行已有旋转平面、观察错误高光、引入切线基的顺序。可恢复原文提问，保留 UV 退化与镜像修正。 | [英文 Normal Mapping](https://learnopengl.com/Advanced-Lighting/Normal-Mapping) · [GLSL 3.30 §8.4–8.5](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) · [Assimp 5.4.3 postprocess.h](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h) |
+| [视差贴图](06_parallax_mapping.md)开头思想实验、单次偏移、陡峭／遮蔽 · [中文底本 L47](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/05%20Parallax%20Mapping.md?plain=1#L47) | 与真实位移的区别、深度高度取值、按层找到首次穿越并在两层内插都有对应。使用仓库切线空间和方向分量保护是实现适配。第 26–30 行的 A、B 交点和高度骤变的局限保留了原图推理顺序，措辞有改写。 | [英文 Parallax Mapping](https://learnopengl.com/Advanced-Lighting/Parallax-Mapping) · [GLSL 3.30 §8.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
+| [泛光](08_bloom.md)导语、「提取亮色」「高斯模糊」「把两个纹理混合」 · [中文底本 L51](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/07%20Bloom.md?plain=1#L51) | 亮区提取、MRT、交换读写目标和线性合成后再色调映射保留。第一遍以亮区纹理为输入、最后读取真正末遍结果且五个权重实际九次采样的修订成立。第 46 行省去了先画两遍、再引出 MRT 的比较。应说明一次渲染中由片段着色器写出多个颜色值。“一次几何阶段”容易与几何着色器混淆。 | [英文 Bloom](https://learnopengl.com/Advanced-Lighting/Bloom) · [OpenGL 3.3 Core §3.9.2、§4.2.1、§4.4.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [延迟着色](09_deferred_shading.md)导语、G 缓冲、正向叠加、光体积 · [中文底本 L237](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/08%20Deferred%20Shading.md?plain=1#L237) | 仍以原多灯图为引，仓库用 32 盏灯、场景深度复制和球形光体积对照。原段用一盏灯影响范围引出二次方程，现已改为显式阈值推导。将 5/256 当教学阈值、限制对 GPU 分支性能的绝对判断有依据。第 160 行已解释小立方体为何会错误地显示在前面，并用模式 5 演示。底本的观察提问可恢复，深度复制步骤已保留。 | [英文 Deferred Shading](https://learnopengl.com/Advanced-Lighting/Deferred-Shading) · [OpenGL 3.3 Core §4.3.2、§4.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [SSAO](10_ssao.md)导语、法向半球、噪声、范围检查与模糊 · [中文底本 L120](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/09%20SSAO.md?plain=1#L120) | 保留原图与法向半球、随机旋转的问题顺序。仓库用固定种子、均匀方向及有意偏向中心的径向核，替代底本逐轴采样。只乘环境项与保持观察空间一致成立。第 18、26、128 行已按球核使平墙变暗、半球核、噪声纹理的顺序说明。与底本的差异集中在观察引导被缩短和采样分布改为仓库实现。 | [英文 SSAO](https://learnopengl.com/Advanced-Lighting/SSAO) · [John Chapman SSAO](https://john-chapman-graphics.blogspot.com/2013/01/ssao-tutorial.html) · [GLSL 3.30 §8.4–8.5、§8.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
+| 已改正文的[高级光照](01_advanced_lighting.md)和[HDR](07_hdr.md) | Blinn 1977 年的方法、半程方向的标准化及同侧半球条件有依据。HDR 恢复摄影曝光例。归一化定点缓冲与浮点附件的范围不同，传统显示前色调映射和输出编码是两步。保留原图和实际隧道模式。 | [Blinn 论文](https://www.microsoft.com/en-us/research/publication/models-of-light-reflection-for-computer-synthesized-pictures/) · [英文 Advanced Lighting](https://learnopengl.com/Advanced-Lighting/Advanced-Lighting) · [英文 HDR](https://learnopengl.com/Advanced-Lighting/HDR) · [OpenGL 3.3 Core §4.1.8、§4.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+
+## 中文站正文复核
+
+本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。10 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/05%20Advanced%20Lighting)
+
+历次差异主要在窗口与构建说明。本轮《高级光照》补回从冯氏高光问题引出半程向量的过程。《HDR》补回同一场景的两档摄影曝光对照，再引出线性光照保留和色调映射。其余篇沿用已经核校的 sRGB、阴影、视差和延迟光照说明。中文站部分篇章的旧译者提示与技术修订见原覆盖条目。
+
+保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
+
 ## 窗口交互复验
 
 10 个目标直接启动，按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 63 个案例并检查渲染输出与 OpenGL 错误。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。

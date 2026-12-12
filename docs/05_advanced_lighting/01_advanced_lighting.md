@@ -6,10 +6,10 @@
 | 作者 | Joey de Vries |
 | 翻译 | Krasjet |
 | 校对 | 暂未校对 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/01%20Advanced%20Lighting.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/01%20Advanced%20Lighting/) |
 | 本仓库示例 | [main.cpp](../../apps/05_advanced_lighting/01_advanced_lighting/main.cpp) |
 
-第二章用环境光、漫反射和镜面反射近似表面光照。本篇只替换镜面项，观察低高光指数时的截断现象。**Blinn-Phong 用半程向量与法线的夹角构造高光，Phong 用反射方向与观察方向的夹角构造高光。** 两者都是经验模型，不是完整的物理材质模型。
+在[光照一章](../02_lighting/02_basic_lighting.md)中，我们简单地介绍了冯氏光照模型，它让我们的场景有了一定的真实感。这一节会观察模型在反光度指数较小时的表现，再尝试另一种镜面光照的算法。**Blinn-Phong 用半程向量与法线的夹角构造高光，Phong 用反射方向与观察方向的夹角构造高光。** 两者都是经验模型，不是完整的物理材质模型。
 
 GLFW 建立 OpenGL 上下文，驱动编译并执行 GLSL；光源强度、材质指数和向量所在空间由应用约定。OpenGL 不会因为某个 uniform 叫 shininess 就替我们计算反射。先保证法线、光线与视线处于同一空间，再讨论高光曲线。
 
@@ -24,15 +24,21 @@ flowchart LR
 
 ## Blinn-Phong
 
-Phong 镜面项为 $k_s\max(\mathbf V\cdot\mathbf R,0)^p$，其中 $\mathbf R=\operatorname{reflect}(-\mathbf L,\mathbf N)$，三个方向都需归一化。这里的 $p$ 是高光指数：指数越小，高光越宽；它不是物体反射了多少能量。模式 1 使用 $p=1$，便于观察宽高光的边界。
+冯氏光照可以对真实光照做出很好的近似，而且计算起来也很快。但是它的镜面反射在一些情况下会出现问题，特别是物体的高光指数很低、产生大片高光区域时。下面这张图展示了当高光指数为 1.0 时地板上出现的效果。
+
+> **本仓库示例**　Phong 镜面项为 $k_s\max(\mathbf V\cdot\mathbf R,0)^p$，其中 $\mathbf R=\operatorname{reflect}(-\mathbf L,\mathbf N)$，三个方向都需归一化。这里的 $p$ 是高光指数：指数越小，高光越宽；它不是物体反射了多少能量。模式 1 使用 $p=1$，便于观察宽高光的边界。
 
 ![上游教学图：advanced_lighting_phong_limit.png](../img/05/01/advanced_lighting_phong_limit.png)
 
-当 $\mathbf V\cdot\mathbf R$ 变为负数，截断后的镜面项立即为零。高指数时，这个边界前的贡献已很小；低指数时，截断可能在仍显著的高光中形成可见接缝。不要把这个夹角误当成漫反射的 $\mathbf N\cdot\mathbf L$：光源位于表面背面时不产生单面直接漫反射，与观察方向远离理想反射方向是不同条件。
+可以看到，在镜面高光区域的边缘出现了一道很明显的断层。当观察向量和反射向量之间的夹角超过 90 度时，点积的结果为负数，截断后的镜面光分量就变为 0.0。你可能会觉得，当光线与视线夹角大于 90 度时，原本就不应该接收到光，所以这为什么是个问题呢？
+
+当考虑漫反射光的时候，如果法线和指向光源的方向夹角大于 90 度，光源就处于被照表面的下方。对于单面、不透光的表面，来自这个光源的直接漫反射分量的确为零。但是，在考虑镜面高光时，我们测量的是视线与反射方向的夹角。看一下下面这两张图。
 
 ![上游教学图：advanced_lighting_over_90.png](../img/05/01/advanced_lighting_over_90.png)
 
-Blinn 的做法是使用光线与视线之间的单位半程向量：
+左图中是我们熟悉的冯氏光照中的反射向量，其中的夹角小于 90 度。而右图中，视线与反射方向之间的夹角明显大于 90 度，尽管观察者和光源仍在表面的同一侧。高光指数较大时，接近这个边界的贡献早已很小。高光很宽时，这个截断却可能留下明显的边界。
+
+1977 年，James F. Blinn 提出了一种计算镜面光照的方法。它使用光线与视线夹角中间方向的单位向量，也就是**半程向量**（Halfway Vector）。将两个单位方向相加，再把结果归一化，就能得到这个方向。
 
 $$\mathbf H=\frac{\mathbf L+\mathbf V}{\lVert\mathbf L+\mathbf V\rVert},\qquad
 I_s=k_s\max(\mathbf N\cdot\mathbf H,0)^q.$$
@@ -88,10 +94,7 @@ void main() {
 
 > **进阶（方向与职责）：** **镜面模型的输入必须具有明确方向约定。** 本例 L 从表面指向光源，V 从表面指向相机，因此 reflect 接收 -L。若把其中一根方向反过来，程序仍可能编译并画出高光，却已经在计算另一个角度。位置可以含平移，方向不能把平移当作自身分量；非均匀缩放下法线还必须采用逆转置，而不是照抄位置的变换。
 
-
 ## 上游源码与附加资源
-
-保留底本中的源码、资源与阅读入口。外部旧程序的文件组织与本仓库不同，实际实现以本文标注的本地目标为准。
 
 - [这里](https://learnopengl.com/code_viewer_gh.php?code=src/5.advanced_lighting/1.advanced_lighting/advanced_lighting.cpp)
 
@@ -118,7 +121,9 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__01_advance
 
 ## 本章整体回顾
 
-先统一 L/V/N 的空间，再比较 R 与 H 的镜面曲线；指数的经验对应不能代替材质与能量模型。 本篇保留原小节、教学图片及附加资源，程序资源与上游截图的对应和差异见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
+先统一 L/V/N 的空间，再比较 R 与 H 的镜面曲线；指数的经验对应不能代替材质与能量模型。
+
+图片和示例资源见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-Lighting/Advanced-Lighting)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

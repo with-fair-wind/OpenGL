@@ -6,10 +6,14 @@
 | 作者 | Joey de Vries |
 | 翻译 | Krasjet |
 | 校对 | 暂未校对 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/07%20Advanced%20Data.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/04%20Advanced%20OpenGL/07%20Advanced%20Data/) |
 | 本仓库示例 | [`apps/04_advanced_opengl/07_advanced_data/main.cpp`](../../apps/04_advanced_opengl/07_advanced_data/main.cpp) |
 
-**缓冲对象管理一段字节存储，绑定目标决定这次怎样使用它；目标不是对象不可改变的永久类型。** 同一个缓冲可以在不同操作中绑定为顶点数据、复制源或复制目标。驱动决定存储和同步实现，OpenGL 规定可访问范围；应用负责偏移、布局和生命周期，GLFW 不管理这些数据。
+我们在 OpenGL 中大量使用缓冲来储存数据已经有很长时间了。这一节中，我们将讨论一些其它操作缓冲的方法。
+
+同一个缓冲对象可以有不同的用途。当我们绑定一个缓冲到 `GL_ARRAY_BUFFER` 时，可以用它提供顶点属性数据，但我们也可以将它绑定到 `GL_ELEMENT_ARRAY_BUFFER`，用它提供索引数据。
+
+> **补充（绑定目标）**　**缓冲对象管理一段字节存储，绑定目标决定这次怎样使用它。** 例如，写入缓冲时可以绑定到 `GL_ARRAY_BUFFER`，复制时可以把同一对象绑定到 `GL_COPY_READ_BUFFER`。驱动决定存储和同步实现，OpenGL 规定可访问范围；应用负责偏移、布局和生命周期，GLFW 不管理这些数据。
 
 ```mermaid
 flowchart LR
@@ -22,7 +26,7 @@ flowchart LR
     F --> G[顶点着色器]
 ```
 
-此前 `glBufferData` 常在分配时一起上传数据；data 为 `nullptr` 时仅分配，内容未初始化。之后用 `glBufferSubData(target, offset, size, data)` 更新已有存储的一部分。它不会自动扩大缓冲，必须满足非负范围及 $offset+size\le buffer\_size$。
+到目前为止，我们一直用 `glBufferData` 分配存储并填入数据。将它的 `data` 参数设为 `nullptr` 时，函数只分配存储，内容未初始化。需要先预留空间、之后再一点一点填充时，这会很有用。除了用一次调用填充整个缓冲，也可以用 `glBufferSubData(target, offset, size, data)` 从指定偏移开始更新其中一部分。它不会自动扩大缓冲，必须满足非负范围及 $offset+size\le buffer\_size$。
 
 若偏移为 24、长度为 $N$，更新范围是半开区间 $[24,24+N)$，不是包含末字节的闭区间。参数以字节计数，不能直接把顶点数或 float 元素数当字节偏移。本例先给位置和颜色两块预留足够存储，再写位置。
 
@@ -68,7 +72,11 @@ flowchart LR
 
 ## 分批顶点属性
 
-此前采用交错布局：`位置0/颜色0/位置1/颜色1/...`，也就是 AoS 风格；分批布局改为 `全部位置/全部颜色`，对应 SoA 风格。法线和 UV 也可各占一个连续块。着色器仍看到每个顶点的位置和颜色，改变的是字节组织和 VAO 解释。
+我们可以将每一种属性的数据打包为一个大的区块。假设用 1、2、3 分别表示位置、法线和纹理坐标。以前我们把四个顶点的数据交错储存为 `123123123123`，现在我们将采用分批（Batched）的方式，储存为 `111122223333`。
+
+> **本仓库示例**　此前采用交错布局：`位置0/颜色0/位置1/颜色1/...`，也就是 AoS 风格；分批布局改为 `全部位置/全部颜色`，对应 SoA 风格。法线和 UV 也可各占一个连续块。着色器仍看到每个顶点的位置和颜色，改变的是字节组织和 VAO 解释。
+
+当从文件中加载顶点数据的时候，你可能会得到一个位置数组、一个法线数组和一个纹理坐标数组。我们需要花点力气才能将这些数组转化为一个大的交错数据数组。使用分批的方式就简单多了，我们可以使用 `glBufferSubData` 将每个数组直接复制到缓冲中对应的区块。配置属性时，分别设置各个区块的起点和区块内的步长。
 
 本例预留 `sizeof(positions)+sizeof(colors)`，位置先用 `glBufferSubData` 写入，颜色稍后从 staging 复制到位置块后。属性 0 的起点为 0、步长 `3*sizeof(float)`；属性 1 的起点为 `sizeof(positions)`，步长同样是三个 float，因为颜色块中的相邻颜色紧挨着。
 
@@ -98,9 +106,13 @@ flowchart LR
 
 ## 复制缓冲
 
+当你的缓冲已经填充好数据之后，你可能会想与其它的缓冲共享其中的数据，或者想要将缓冲的内容复制到另一个缓冲当中。`glCopyBufferSubData` 能够让我们很容易地从一个缓冲中复制数据到另一个缓冲中。
+
 `glCopyBufferSubData(readtarget,writetarget,readoffset,writeoffset,size)` 复制已经存在的两个存储范围。前两个参数是绑定目标，不是对象名称；真正源/目标由当前绑定决定。后面三个值均为字节单位。复制不会自动分配目标，也不能把同一缓冲中重叠的区间用于这种复制。
 
-如果两个缓冲平常都用 `GL_ARRAY_BUFFER`，它们仍可分别绑定到 `GL_COPY_READ_BUFFER` 和 `GL_COPY_WRITE_BUFFER`，不需要改变对象本身。这样还能避免为数据搬运而意外改写顶点配置；`GL_ELEMENT_ARRAY_BUFFER` 的绑定尤其属于当前 VAO 状态，应谨慎处理。
+但如果我们想读写的两个缓冲都是顶点数组缓冲该怎么办呢？我们不能同时将两个缓冲绑定到同一个 `GL_ARRAY_BUFFER` 绑定点上。正是出于这个原因，OpenGL 提供了另外两个缓冲目标，叫做 `GL_COPY_READ_BUFFER` 和 `GL_COPY_WRITE_BUFFER`。我们可以分别绑定要复制的两个缓冲，将这两个目标作为 `readtarget` 和 `writetarget` 参数。
+
+> **补充**　这样做也能避免为了复制数据而改变当前 VAO 的 `GL_ELEMENT_ARRAY_BUFFER` 绑定。
 
 本例把 staging 中已经写好的颜色段复制到顶点缓冲的颜色块。这里源、目标的颜色偏移恰好一致，两个偏移参数仍分别指定。
 
@@ -140,7 +152,7 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__07_advanced_
 
 缓冲对象管理字节，绑定目标决定当前操作。分块布局改变属性偏移而不改变顶点着色器语义；映射、子区更新、复制均要检查范围、同步与对象生命周期。
 
-本篇承接前一篇，正文保留底本对应的小节与主案例。图片中的背包、箱子等属于上游演示，本仓库使用独立注明的教学场景；本仓库截图与上游图分开标注。图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
+图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-OpenGL/Advanced-Data)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

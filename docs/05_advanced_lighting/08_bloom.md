@@ -6,14 +6,24 @@
 | 作者 | Joey de Vries |
 | 翻译 | [Django](http://bullteacher.com/) |
 | 校对 | gjy_1992, [AoZhang](https://github.com/SuperAoao) |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/07%20Bloom.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/07%20Bloom/) |
 | 本仓库示例 | [main.cpp](../../apps/05_advanced_lighting/08_bloom/main.cpp) |
 
-**泛光提取亮部、扩散其图像贡献，再在线性 HDR 场景上相加；最后才做色调映射与显示编码。** 普通输出范围下，太阳和白纸都可能映射成白色，光晕能额外提供“极亮”的视觉线索，但它并不让实际显示设备超出自身能力。
+> **译注**　中文站提示本节暂未完全重写，建议对照[英文原文](https://learnopengl.com/Advanced-Lighting/Bloom)阅读。
+
+明亮的光源和区域经常很难向观察者表达出来，因为显示器的亮度范围是有限的。一种在显示器上区分明亮光源的方式是使它们发出光芒，光芒从光源向四周发散。这能给人一种这些光源或区域非常明亮的感觉。
+
+> **译注**　想象一下阳光下的一张白纸。如果白纸和太阳在显示器上都显示成纯白色，我们怎么知道太阳更亮呢？给太阳加上一个光晕，它看起来就比白纸更亮了。
+
+这种发光效果可以通过一种叫做**泛光**（Bloom）的后期处理效果来实现。下面是一组带有和不带有泛光的场景对照（图片由 Epic Games 提供）。
 
 ![上游教学图：bloom_example.png](../img/05/08/bloom_example.png)
 
-保留上游 HDR 与泛光的区别：HDR 是较大数值范围的渲染与存储流程，泛光是图像后处理。LDR 也能做泛光，HDR 也可完全不加泛光；两者不是同一个开关。原译文的未重写提示已由本篇的分阶段说明和源码对应取代。
+泛光和 HDR 经常一起使用，不过它们是两种不同的技术。我们也可以在 LDR 图像上做泛光，或者只用 HDR 渲染而不添加泛光。
+
+为实现泛光，我们像平时那样渲染一个有光照的场景，得到场景的 HDR 颜色缓冲和一张只有明亮区域可见的图片。然后对提取的亮部图像进行模糊处理，并将结果加到原始 HDR 场景图像上。
+
+**先在线性 HDR 空间中相加，最后再做色调映射与显示编码。**
 
 应用决定亮度阈值、模糊权重与合成次序，OpenGL 提供 MRT 附件、采样和帧缓冲绑定，驱动执行每个 pass；GLFW 不会替两个 ping-pong 目标自动选择当前来源。
 
@@ -27,13 +37,21 @@ flowchart LR
     E --> F[色调映射与最终编码]
 ```
 
-本例有地面、箱子和四个高亮彩色光源标记。先获得没有泛光的场景，再保留亮部，再模糊，最终合成。图示采用上游场景，本仓库对应步骤均可直接选择模式查看。
+我们来一步一步解释这个处理过程。首先，像平时一样渲染场景。这一次先不要丢掉超过显示范围的颜色值。
+
+> **本仓库示例**　场景中有地面、箱子和四个高亮彩色光源标记。可以用不同模式分别查看下面的中间结果。
 
 ![上游教学图：bloom_scene.png](../img/05/08/bloom_scene.png)
 
+得到这个 HDR 颜色缓冲纹理之后，我们提取所有超过一定亮度的片段。这样我们就得到了一张只有亮度超过阈值的区域才有颜色的图像。
+
 ![上游教学图：bloom_extracted.png](../img/05/08/bloom_extracted.png)
 
+我们将提取出来的纹理进行模糊处理。泛光效果的强度很大程度上是由模糊过滤器的范围和强度决定的。
+
 ![上游教学图：bloom_blurred.png](../img/05/08/bloom_blurred.png)
+
+最后，把模糊后的纹理加到原来的 HDR 场景纹理上。由于模糊的作用，明亮的区域在宽度和高度上都得到了扩展，因此场景中的明亮区域看起来就像在发光。
 
 ![上游教学图：bloom_small.png](../img/05/08/bloom_small.png)
 
@@ -43,7 +61,11 @@ flowchart LR
 
 ## 提取亮色
 
-MRT（Multiple Render Targets，多渲染目标）允许一次几何阶段写多个颜色附件。在片段输出上分别声明 location 0 与 1，再在 FBO 上接两张 `GL_RGBA16F` 纹理，并用 `glDrawBuffers` 启用这两个槽。location 指向的是 draw buffer 索引，不能只创建附件而不配置输出映射。
+第一步我们要从渲染出来的场景中提取两张图片。我们可以渲染场景两次，每次使用不同的片段着色器，渲染到不同的帧缓冲中。可是，既然计算每个片段的颜色时我们就能判断它够不够亮，为什么要把整个场景再画一遍呢？
+
+我们可以使用一个叫做 **MRT**（Multiple Render Targets，多渲染目标）的小技巧。它允许我们指定多个片段着色器输出，这样就能够在一次渲染中提取前两张图片了。在片段着色器的输出前，指定布局限定符 `location`，我们便可以控制每个输出写入哪个绘制缓冲。
+
+> **本仓库示例**　两个输出的位置分别为 0 和 1。在 FBO 上附加两张 `GL_RGBA16F` 纹理，并用 `glDrawBuffers` 指定绘制缓冲列表。`location` 是这个列表中的索引。
 
 ```cpp
 bool resize_target(gpu_resources& resources, color_target& target, int width, int height,
@@ -148,7 +170,9 @@ void main() {
 
 ## 高斯模糊
 
-高斯权重随距中心增加而下降，相比简单均值给近邻更高权重。这里保留原文介绍的盒式均值与高斯的区别，并修正跨章节的混称：上一章的固定 3×3 加权核本身也可以是小型高斯近似，不应把所有旧模糊都叫盒式过滤。
+还记得我们在帧缓冲教程中做过的模糊效果吗？最简单的办法是把周围纹素的颜色相加，再除以样本数，让所有样本占同样的权重。这叫做盒式过滤。如果我们希望距离中心比较近的样本对结果影响更大，应该怎么选择权重呢？
+
+看看下面的高斯曲线。它在中心的值最大，随着距离增加逐渐减小。我们可以用它来给每个样本分配权重。上一章用过的 3×3 加权模糊核就是一个小型的高斯近似。
 
 ![上游教学图：bloom_gaussian.png](../img/05/08/bloom_gaussian.png)
 
@@ -233,10 +257,7 @@ void main() {
 
 > **进阶（附件生命周期）：** **多遍后处理的关键是知道每张图在何时被写完、何时被读取。** 本例两个目的地交替，来源名称每遍更新，避免反馈，也保证最后合成拿到最后一遍而非倒数第二遍。扩展到更多尺度时，应为每一级记录尺寸、格式和来源，不要让一个泛用“当前纹理”变量隐含所有约定。资源 RAII 只管释放对象，不会自动恢复正确的绑定与阶段状态。
 
-
 ## 附加资源
-
-保留底本中的源码、资源与阅读入口。外部旧程序的文件组织与本仓库不同，实际实现以本文标注的本地目标为准。
 
 - [帧缓冲](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/05%20Framebuffers.md)
 - [这里](https://learnopengl.com/code_viewer_gh.php?code=src/5.advanced_lighting/7.bloom/bloom.cpp)
@@ -268,7 +289,9 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__08_bloom
 
 ## 本章整体回顾
 
-MRT 保留场景与亮部，交替目标完成可分离模糊，在线性 HDR 中合成后再映射和编码。 本篇保留原小节、教学图片及附加资源，程序资源与上游截图的对应和差异见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
+MRT 保留场景与亮部，交替目标完成可分离模糊，在线性 HDR 中合成后再映射和编码。
+
+图片和示例资源见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-Lighting/Bloom)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

@@ -6,14 +6,20 @@
 | 作者 | Joey de Vries |
 | 翻译 | Krasjet |
 | 校对 | 暂未校对 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/02%20Stencil%20testing.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/04%20Advanced%20OpenGL/02%20Stencil%20testing/) |
 | 本仓库示例 | [`apps/04_advanced_opengl/02_stencil_testing/main.cpp`](../../apps/04_advanced_opengl/02_stencil_testing/main.cpp) |
 
-**模板测试用整数标记筛选片段，深度测试解决前后遮挡；两者可以组合，但不会彼此替代。** 模板缓冲常与深度一起以 `GL_DEPTH24_STENCIL8` 等格式存储。典型模板位数是 8，实际窗口格式由 GLFW 请求、窗口系统选择，应用不应无条件假定所有目标都有模板附件。
+当片段着色器处理完一个片段之后，**模板测试**（Stencil Test）就可以派上用场了。和深度测试一样，它也可能丢弃片段。按照 OpenGL 规定的逻辑顺序，模板测试在深度测试之前。一个片段先通过模板测试，接下来才有机会通过深度测试。
+
+> **补充（模板与深度）**　**模板测试用整数标记筛选片段，深度测试解决前后遮挡；两者可以组合，但不会彼此替代。** 模板缓冲常与深度一起以 `GL_DEPTH24_STENCIL8` 等格式存储。典型模板位数是 8，实际窗口格式由 GLFW 请求、窗口系统选择，应用不应无条件假定所有目标都有模板附件。
+
+下面是模板缓冲的一个简单例子。
 
 ![上游教学图：stencil_buffer.png](../img/04/02/stencil_buffer.png)
 
-图中的区域保存整数标记。下一次绘制可以只允许特定标记内或标记外的片段通过，例如镜面区域、门窗孔洞、门户和物体轮廓。模板是每个片段/样本的操作，不能直接理解为对整个物体的布尔开关。
+模板缓冲首先会被清除为 0，之后在模板缓冲中使用 1 填充了一个空心矩形。场景中的片段只有在对应的模板值为 1 的时候才会通过模板测试，其它的都被丢弃了。注意右图中间的那一小块，那里和矩形外面的模板值一样，都是 0。
+
+> **补充（模板值的作用范围）**　图中的区域保存整数标记。下一次绘制可以只允许特定标记内或标记外的片段通过，例如镜面区域、门窗孔洞、门户和物体轮廓。模板是每个片段/样本的操作，不能直接理解为对整个物体的布尔开关。
 
 ```mermaid
 flowchart LR
@@ -45,6 +51,10 @@ OpenGL 定义比较与位操作，驱动执行；GLFW 负责默认附件的创�
 | `GL_GREATER` / `GL_GEQUAL` | $R>S$ / $R\ge S$ |
 | `GL_EQUAL` / `GL_NOTEQUAL` | $R=S$ / $R\ne S$ |
 
+在一开始的那个例子中，我们把模板函数设为 `GL_EQUAL`，参考值为 1，比较掩码为 `0xFF`。假设模板缓冲有 8 位，比较时就保留全部 8 位。存储值为 1 时，两边相等，片段通过模板测试。存储值为 0 时，两边不相等，片段就会被丢弃。通过模板测试的片段还要接受后续测试。
+
+但是，`glStencilFunc` 仅仅描述了 OpenGL 应该对模板缓冲内容做什么样的比较。我们还没有告诉 OpenGL 应该如何更新缓冲。
+
 比较不会自动决定如何修改模板。`glStencilOp(sfail, dpfail, dppass)` 才决定模板失败、模板通过但深度失败、两者均通过时的更新操作。没有深度附件或未启用深度测试时，模板通过后走通过对应的分支。
 
 | 操作 | 作用于模板值 |
@@ -62,7 +72,11 @@ OpenGL 定义比较与位操作，驱动执行；GLFW 负责默认附件的创�
 
 ## 物体轮廓
 
+仅仅看了前面的部分，你可能还不太理解模板测试的工作原理。所以我们将展示一个使用模板测试就能完成的有用特性，它叫做**物体轮廓**（Object Outlining）。
+
 ![上游教学图：stencil_object_outlining.png](../img/04/02/stencil_object_outlining.png)
+
+物体轮廓所能做的事情正如它名字所描述的那样。我们将为一个或多个物体在周围创建一个很小的有色边框。当你想在策略游戏中选中一个单位进行操作，并告诉玩家选中的是哪个单位时，这个效果就非常有用了。
 
 轮廓的思路是先记住物体覆盖的区域，再绘制稍大的同一几何，只让原区域外的片段通过。放大体覆盖中心的部分被模板剔除，边缘露出的部分构成外描边。它是一次额外几何绘制，并不是分析图像边缘。
 
@@ -109,8 +123,6 @@ OpenGL 定义比较与位操作，驱动执行；GLFW 负责默认附件的创�
 
 ## 上游源码与附加资源
 
-以下保留底本引用的源码、资源与附加阅读入口；正文使用本仓库实现，外部旧演示与本地程序的组织可能不同。
-
 - [上游源码或资源对照](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/2.stencil_testing/stencil_testing.cpp)
 
 ## 本仓库示例
@@ -135,7 +147,7 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__02_stencil_t
 
 模板把可见片段标成整数区域，再利用比较条件筛选下一次绘制。轮廓由“正常大小写标记、放大物体避开标记”组成，模板掩码和深度状态必须按阶段设置并恢复。
 
-本篇承接前一篇，正文保留底本对应的小节与主案例。图片中的背包、箱子等属于上游演示，本仓库使用独立注明的教学场景；本仓库截图与上游图分开标注。图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
+图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-OpenGL/Stencil-testing)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

@@ -1,5 +1,54 @@
 # 第 04 章上游覆盖与验证记录
 
+## 六章正文修订 · 待人工审核
+
+此前仅改来源的 9 篇也已修订。保留原图与窗口模式的区别，尤其是点大小与正背面案例。旧稿本身已有改写，以下列出本次恢复的主要段落及仍与底本有别的处理。
+
+| 本地教程与固定版原段 | 恢复或复核的讲解 | 技术纠错、代码适配与补充 |
+| --- | --- | --- |
+| [深度测试](01_depth_testing.md) · [底本 L85](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/01%20Depth%20testing.md?plain=1#L85) | 从深度比较、线性映射和透视分布到深度显示与冲突 | 用正的观察深度推导，区分除以远平面和严格归一化。写掩码、提前测试与模式选择另作说明。 |
+| [模板测试](02_stencil_testing.md) · [底本 L17](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/02%20Stencil%20testing.md?plain=1#L17) | 对照空心矩形图理解 0 和 1，再展开比较、写入与轮廓 | 区分比较掩码、写掩码和测试结果。矩形中央与外部都不通过等于 1 的测试。 |
+| [混合](03_blending.md) · [底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/03%20Blending.md?plain=1#L9) | 透明度、草叶丢弃、玻璃混合与绘制顺序 | 区分透明纹素、深度写入和混合因子，补充预乘约定及排序局限。 |
+| [面剔除](04_face_culling.md) · [底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/04%20Face%20culling.md?plain=1#L9) | 从立方体可见面数到环绕顺序、剔除与练习 | 说明剔除工作的范围以及保留相同几何面时正背面分类仍可能不同。 |
+| [帧缓冲](05_framebuffers.md) · [底本 L151](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/05%20Framebuffers.md?plain=1#L151) | 创建、检查和绑定帧缓冲，三步绘制、后期处理和邻域取样 | 区分颜色附件与纯深度目标。仓库按实际纹理尺寸计算一个纹素的偏移，保留锐化、模糊、边缘检测及后视镜与自定义核两题。 |
+| [立方体贴图](06_cubemaps.md) · [底本 L256](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/06%20Cubemaps.md?plain=1#L256) | 立方体贴图方向、天空盒顺序、镜面与水中手臂的例子、动态环境 | 以实际轴向和资源为准，统一入射方向和法线空间。动态捕获为原理说明，当前模型演示用静态环境。反射贴图练习按材质字段、遮罩来源与纹理单元分别提示。 |
+| [高级数据](07_advanced_data.md) · [底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/07%20Advanced%20Data.md?plain=1#L9) | 从缓冲用途到分段写入、映射、解除映射与复制 | 说明非零偏移、指针有效期、映射失败及返回值检查，保留两种映射方式。 |
+| [高级 GLSL](08_advanced_glsl.md) · [底本 L23](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/08%20Advanced%20GLSL.md?plain=1#L23) | 裁剪 z 改变点大小、左右分屏、正背面、接口块与共享矩阵 | 区分裁剪 z 和观察距离。实际点大小取自 `gl_VertexID`，正背面用颜色对照。块布局、绑定点与块大小按规范解释。 |
+| [几何着色器](09_geometry_shader.md) · [底本 L184](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/09%20Geometry%20Shader.md?plain=1#L184) | 从点偏移到条带、绿色房子、彩色屋顶，再到爆破和法线 | 每次发射前重新写输出。模型、模式顺序和截图时刻按实际目标标注。 |
+| [实例化](10_instancing.md) · [底本 L197](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/10%20Instancing.md?plain=1#L197) | 从重复绘制到实例化数组和小行星带 | 保留同一网格与不同世界变换的关系，矩阵属性和实例步进按实际布局说明。 |
+| [抗锯齿](11_anti_aliasing.md) · [底本 L23](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/11%20Anti%20Aliasing.md?plain=1#L23) | 放大立方体边缘、像素覆盖、窗口及离屏多重采样 | 区分子样本测试、着色频率和解析。自定义读取按整数纹素坐标与样本索引说明。 |
+
+**验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
+
+## 修订前复审记录 · 第 04 章
+
+> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
+
+上一轮除《高级数据》和《实例化》外，9 篇只更新来源。9 篇的各级教学主题有对应位置，但固定中文底本与当前正文有大范围旧改写。下表定位原段落中仍有实质差异的部分，按技术纠错、仓库示例适配或文字待恢复说明。既有代码与效果覆盖记录继续有效，正文措辞验收为待审。
+
+对照 `606ca02`，其中 8 篇在「本仓库示例」之前的内容未变。《深度测试》第 126 行改为在窗口内切换模式。正文措辞差异在旧稿中已经存在。
+
+| 篇与段落 | 差异、原因与待处理项 | 英文原文与规范核对 |
+| --- | --- | --- |
+| [深度测试](01_depth_testing.md)开头、「深度值精度」「防止深度冲突」 · [中文底本 L192](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/01%20Depth%20testing.md?plain=1#L192) | 底本从前章有遮挡的箱子起笔，现为深度定义和职责概览。保留开启、只读、`GL_ALWAYS`、深度可视化及箱底共面案例。窗口深度和观察距离的区分、线性反算与精度是必要纠错。第 134–146 行已有抬高箱子的实际对照，可恢复开头回接上节箱子的观察引导。第 124 行「启动模式 4」宜与第 126 行“从默认画面按四次空格”统一。 | [英文 Depth testing](https://learnopengl.com/Advanced-OpenGL/Depth-testing) · [OpenGL 3.3 Core §2.13、§4.1.5、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [模板测试](02_stencil_testing.md)导语、「模板函数」「物体轮廓」 · [中文底本 L66](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/02%20Stencil%20testing.md?plain=1#L66) | 导语、比较／写入掩码和绘制步骤均重写，示例改为先标记两个物体再画合并轮廓。早测实现与规范逻辑顺序、写掩码和清除的技术区分保留。底本 `GL_EQUAL, 1, 0xFF` 的独立判定示例被通用表和合并轮廓取代，应在第 46 行所在表后恢复具体比较，并说明模板测试通过后仍可能因深度测试而不写颜色。 | [英文 Stencil testing](https://learnopengl.com/Advanced-OpenGL/Stencil-testing) · [OpenGL 3.3 Core §4.1.4、§4.2.2–4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [混合](03_blending.md)开头、「丢弃片段」「渲染半透明纹理」「不要打乱顺序」 · [中文底本 L50](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/03%20Blending.md?plain=1#L50) | 开头已改写，草和玻璃分成带 `discard` 的二值覆盖与混合路径。底本先摆草、观察矩形，再按 alpha 切除。本地有对应模式但把摆放五株草和换玻璃的过程缩写了。红绿合成算例、边缘采样、排序与深度写入有可追溯依据。用可保留相同距离条目的序列排序是适配。 | [英文 Blending](https://learnopengl.com/Advanced-OpenGL/Blending) · [OpenGL 3.3 Core §3.8.11、§4.1.5、§4.1.7](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [面剔除](04_face_culling.md)导语、「环绕顺序」「面剔除」 · [中文底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/04%20Face%20culling.md?plain=1#L9) | 看立方体最多三个外面的想象练习被压成陈述。避免硬承诺性能提高 50% 及纠正按窗口坐标绕序判定正反面有依据。准确的观察引导可还原。仓库保留顺逆时针对照及底本的顶点重排练习。 | [英文 Face culling](https://learnopengl.com/Advanced-OpenGL/Face-culling) · [OpenGL 3.3 Core §3.6.1、§3.6.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [帧缓冲](05_framebuffers.md)导语、「创建一个帧缓冲」「渲染到纹理」「核效果」 · [中文底本 L112](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/05%20Framebuffers.md?plain=1#L112) | 把“颜色、深度与模板一起构成帧缓冲”的导语改为 FBO 组织附件，避免把对象当作存储。纠正独立模板纹理的版本限制和卷积权重须和为 1 的绝对表述。底本从默认帧缓冲切到离屏及在无需直接采样时选择渲染缓冲的动机多被压到定义与提示，宜恢复分步叙述。两遍绘制及反相、灰度、锐化、模糊、边缘检测仍有对应。 | [英文 Framebuffers](https://learnopengl.com/Advanced-OpenGL/Framebuffers) · [OpenGL 3.3 Core §4.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [ARB_texture_stencil8](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_texture_stencil8.txt) |
+| [立方体贴图](06_cubemaps.md)创建与加载、天空盒基础路径和优化、反射与折射 · [中文底本 L233](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/06%20Cubemaps.md?plain=1#L233) | 六面正负轴取代含混的前后译名，保留从先画天空盒到最后绘制并用 `xyww` 的过程。源模型换为仓库 OBJ，介质比率和仅一次折射属于明确适配。开头由普通二维纹理引入方向采样的铺垫与先画、后画两种方法的开销叙述仍较底本简短。 | [英文 Cubemaps](https://learnopengl.com/Advanced-OpenGL/Cubemaps) · [OpenGL 3.3 Core §3.8.10–3.8.12、§3.8.14](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [GLSL 3.30 §8.4](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
+| [高级 GLSL](08_advanced_glsl.md)内建变量、接口块、UBO 布局及四程序示例 · [中文底本 L23](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/08%20Advanced%20GLSL.md?plain=1#L23) | 点大小由 `gl_VertexID` 驱动，替代原裁剪 z 示例。底本用 z 改大小的原过程在文字中仅概述，应说明裁剪 z 如何影响显示，再与适合物理透视的距离度量区分。块匹配、成员偏移和实际块大小查询属于必要修正。保留四种程序共用 projection、view 的目标。 | [英文 Advanced GLSL](https://learnopengl.com/Advanced-OpenGL/Advanced-GLSL) · [GLSL 3.30 §4.3.7、§7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) · [OpenGL 3.3 Core §2.11.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [几何着色器](09_geometry_shader.md)导语、房屋和爆破／法线 · [中文底本 L184](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/09%20Geometry%20Shader.md?plain=1#L184) | 原导语及条带解释改写，三个主案例均存在。发射后输出值未定义，因此每次发射前重新赋颜色及其他输出有明确依据。爆破模型与固定截图时刻是项目适配。第 107、113 行已有四个房角与屋顶的生成顺序。可恢复由输入点引出偏移的叙述，保留实际的模式顺序。 | [英文 Geometry Shader](https://learnopengl.com/Advanced-OpenGL/Geometry-Shader) · [GLSL 3.30 §8.10](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) · [OpenGL 3.3 Core §2.12](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [抗锯齿](11_anti_aliasing.md)开头阶梯图、多重采样与解析 · [中文底本 L23](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/11%20Anti%20Aliasing.md?plain=1#L23) | 原阶梯图、像素中心与多子样本推导、窗口 MSAA、离屏及自定义解析都能定位。正文已有大量旧改写，最明显的是从放大立方体观察边缘到像素覆盖的铺垫。更正默认 MULTISAMPLE、区别每片段着色与逐样本测试，以及按整数坐标读 `sampler2DMS` 有依据。 | [英文 Anti Aliasing](https://learnopengl.com/Advanced-OpenGL/Anti-Aliasing) · [OpenGL 3.3 Core §3.3.1、§3.6.5、§3.8.6、§4.1.3、§4.3.2](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [GLSL 3.30 §8.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
+| 已改正文的[高级数据](07_advanced_data.md)和[实例化](10_instancing.md) | 恢复预留字节、分次上传和一片草地的动机合理。保留非零偏移范围映射、失败路径、实例偏移和小行星带。映射从指定区间起点返回、失败先重建缓冲和减少 CPU 提交的表述成立。把旧句的总线开销改成依赖实际瓶颈应保留。 | [英文 Advanced Data](https://learnopengl.com/Advanced-OpenGL/Advanced-Data) · [英文 Instancing](https://learnopengl.com/Advanced-OpenGL/Instancing) · [OpenGL 3.3 Core §2.8–2.9](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+
+## 中文站正文复核
+
+本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。11 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/04%20Advanced%20OpenGL)
+
+历次差异主要在窗口模式与实际源码的对应描述。《高级数据》保留非零偏移、失败路径和两种映射的实现，恢复从预留存储、分段填充到分批布局的讲解。《实例化》恢复草地中逐个提交的场景，再引出一次调用与实例数据。共享几何的开销解释以实际驱动提交路径为准。其余篇保留已有的案例顺序与技术修订。
+
+保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
+
 ## 窗口交互复验
 
 11 个目标直接启动，多模式示例按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 48 个案例并检查渲染输出与 OpenGL 错误。模板测试为固定场景。高级数据分别映射缓冲末尾的颜色块与整个缓冲，读回画面一致，实际窗口中的空格切换及 Esc 退出通过。另验证切换时映射失败会报告错误并退出。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。

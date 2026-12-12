@@ -2,9 +2,9 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文 | [Multiple lights](http://learnopengl.com/#!Lighting/Multiple-lights) |
+| 原文 | [Multiple lights](https://learnopengl.com/Lighting/Multiple-lights) |
 | 作者 | JoeyDeVries |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/06%20Multiple%20lights.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/02%20Lighting/06%20Multiple%20lights/) |
 | 本仓库示例 | [`apps/02_lighting/06_multiple_lights/`](../../apps/02_lighting/06_multiple_lights/) |
 | 翻译 | [Geequlim](http://geequlim.com), Krasjet |
 | 校对 | [AoZhang](https://github.com/SuperAoao) |
@@ -13,7 +13,7 @@
 
 为了在场景中使用多个光源，我们希望将光照计算封装到 GLSL **函数**中。这样做的原因是，每一种光源都需要一种不同的计算方法，而一旦我们想对多个光源进行光照计算时，代码很快就会变得非常复杂。如果我们只在 `main` 函数中进行所有的这些计算，代码很快就会变得难以理解。
 
-GLSL 中的函数和 C 函数很相似，它有一个函数名、一个返回值类型，如果函数不是在 main 函数之前声明的，我们还必须在代码文件顶部声明一个原型。我们对每个光照类型都创建一个不同的函数：定向光、点光源和聚光灯。
+GLSL 中的函数和 C 函数很相似，它有一个函数名、一个返回值类型。如果我们打算把函数的定义写在 `main` 之后，就要在调用它之前声明一个函数原型。我们对每种光源都创建一个不同的函数，分别处理定向光、点光源和聚光灯。
 
 **一句话核心：** 多光源 = 每种投光物写一个 `calc_*_light` 函数，各函数返回 RGB 贡献量，**逐项相加**得到最终颜色；同类多盏灯用 `uniform PointLight point_lights[N]` 数组承载，CPU 侧按 `"point_lights[i].position"` 路径逐个上传。
 
@@ -51,7 +51,7 @@ struct DirLight {
 };
 ```
 
-> **重要：** 和 C/C++ 一样，如果我们想调用一个函数（这里是在 `main` 函数中调用），这个函数需要在调用者的行数之前被定义过。本仓库示例将所有 `calc_*_light` 函数定义在 `main` 之前，所以不需要单独的原型声明；如果先写 `main` 再写函数，就需要像 C 语言一样在顶部声明原型。
+> **重要**　如果我们想调用一个函数（这里是在 `main` 函数中调用），在调用处就要能看到它的声明。本仓库示例将所有 `calc_*_light` 函数定义在 `main` 之前，所以不需要单独的原型声明。[GLSL 3.30 §6.1](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)
 
 函数的内容与上一节的定向光计算完全一致（逐字取自示例）：
 
@@ -100,7 +100,7 @@ struct PointLight {
 uniform PointLight point_lights[POINT_LIGHT_COUNT];
 ```
 
-> **重要：** 我们也可以定义**一个**大的结构体（而不是为每种类型的光源定义不同的结构体），包含**所有**不同种光照类型所需的变量，并将这个结构体用到所有的函数中，只需要忽略用不到的变量就行了。然而，当前的方法（一种光源一个结构体）会更直观一点，不仅能够节省一些代码，而且由于不是所有光照类型都需要所有的变量，这样也能节省一些内存（以及 uniform 数量）。
+> **重要：** 我们也可以定义**一个**大的结构体（而不是为每种类型的光源定义不同的结构体），包含**所有**不同种光照类型所需的变量，并将这个结构体用到所有的函数中，只需要忽略用不到的变量就行了。然而，当前的方法（一种光源一个结构体）会更直观一点，也不必给每种光源都列出用不到的字段。实际占用的 uniform 资源取决于链接后哪些成员处于活动状态，以及实现怎样分配资源。
 
 点光源函数从参数中获取所需的所有数据，并返回一个代表该点光源对片段的颜色贡献的 `vec3`。我们再一次从之前的教程中「复制粘贴」（逐字取自示例）：
 

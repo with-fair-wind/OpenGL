@@ -6,14 +6,22 @@
 | 作者 | Joey de Vries |
 | 翻译 | [Django](http://bullteacher.com/) |
 | 校对 | 暂无 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/03%20Shadows/02%20Point%20Shadows.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/03%20Shadows/02%20Point%20Shadows/) |
 | 本仓库示例 | [main.cpp](../../apps/05_advanced_lighting/04_point_shadows/main.cpp) |
 
-**点光源阴影用六张方向相邻的深度图覆盖光源周围，并用统一的光源距离比较遮挡。** 上一篇的一张投影图只覆盖一个视域，并非阴影映射技术只能处理平行光；把六个 90° 透视视域组织成立方体贴图，就能处理点光源。
+> **译注**　中文站提示本节暂未完全重写，建议对照[英文原文](https://learnopengl.com/Advanced-Lighting/Shadows/Point-Shadows)阅读。
 
-底本曾提示译文未完整重写，本篇已重新核对术语和管线。Omnidirectional 在这里译为“全向”，上游“万向”是同一技术的旧译。它仍是有限分辨率的近似，也只捕获 near/far 规定的范围。
+上个教程我们学到了如何使用阴影映射技术创建动态阴影。效果不错，但我们只从一个方向观察了场景。一个有一定照射范围的聚光灯也可以使用一张透视深度贴图。现在想象一下，如果我们在房间中央放置一个向所有方向发光的点光源，会发生什么呢？
+
+一张普通的 2D 深度贴图无法同时看到光源前后、左右和上下的物体。如果我们使用立方体贴图会怎么样？我们可以从点光源的位置朝六个方向渲染场景，将结果写到立方体贴图的六个面，再用一个方向向量来采样点光源四周的深度值。
+
+这项技术叫做**点光源阴影**，也称**全向阴影映射**（Omnidirectional Shadow Mapping）。
+
+> **补充**　**点光源阴影用六张方向相邻的深度图覆盖光源周围，并用统一的光源距离比较遮挡。** 上一篇的一张投影图只覆盖一个视域，并非阴影映射技术只能处理平行光；把六个 90° 透视视域组织成立方体贴图，就能处理点光源。
 
 ![上游教学图：point_shadows_diagram.png](../img/05/04/point_shadows_diagram.png)
+
+> **译注**　这里的“全向”指覆盖光源周围的所有方向。深度立方体贴图的分辨率仍然有限，每个面的投影还受到近、远裁剪面的限制。
 
 应用建立六面视图并选择深度编码，OpenGL 提供立方体纹理、分层附件和几何阶段输出语义，驱动执行两遍渲染；GLFW 不参与阴影比较。采样器沿方向选择面，返回的是纹理里保存的数值，不会自动替我们判断遮挡。
 
@@ -31,7 +39,9 @@ flowchart LR
 
 ## 生成深度立方体贴图
 
-第一种实现逐面进行六遍绘制：每次用 `glFramebufferTexture2D` 接一个面，设置该面的矩阵，清深度并重画场景。模式 5 实际运行这条路径。第二种把整个立方体 mip 级别作为分层深度附件，由几何着色器将每个输入三角形复制到六个面；其他模式运行这一条路径。
+为了创建一个光源周围的深度立方体贴图，最直接的办法就是将场景渲染六次。每次把一个不同的面附加到帧缓冲上，用对应的观察矩阵朝这个方向看去，清除深度缓冲，再把整个场景画一遍。这就是模式 5 的做法。
+
+如果场景中有很多物体，我们就要为它们重复提交六遍绘制命令。有没有办法只提交一次，让同一个三角形出现在六个面上？还记得几何着色器吗？我们可以把六个面作为分层附件一次绑定，再由几何着色器指定每个输出图元要写入的层。
 
 立方体图的六面必须具有相同尺寸和格式。本例分配六个 512² 的 `GL_DEPTH_COMPONENT24` 图像，最近过滤，三个环绕方向均钳到边缘。它是深度纹理，不是上一章天空盒的 RGB 环境照片。
 
@@ -136,6 +146,8 @@ void main() {
 ```
 
 `EmitVertex` 后输出变量值不应继续假设有效，所以本例把 gl_Layer、world_position 和 gl_Position 都放在每次输出前赋值。修正上游在内循环之外只赋一次 gl_Layer 的写法；同一个输出图元的顶点还必须选择一致的层。
+
+上一节中，我们让 OpenGL 把投影后的深度写到深度贴图里。现在，给定一个片段的位置和一个点光源的位置，有没有一个在六个方向上都很容易比较的量呢？把两个位置相减，得到的向量长度正好就是它们之间的距离。
 
 片段程序保存径向距离除以 far，而不是该面的透视窗口深度：
 
@@ -295,10 +307,7 @@ void main() {
 
 > **进阶（距离编码）：** **阴影比较的两边必须共享同一个度量。** 本例使用径向线性距离，因此跨立方体面仍可直接比较；若改用硬件透视深度，就需要按各面的投影一致处理，不能简单乘 far。调试时同时记录 near/far、写深度公式和采样恢复公式，可以避免“画出了六面纹理，阴影仍全黑”的常见错误；这和画天空盒时只需颜色方向采样不同。
 
-
 ## 附加资源
-
-保留底本中的源码、资源与阅读入口。外部旧程序的文件组织与本仓库不同，实际实现以本文标注的本地目标为准。
 
 - [demo的源码](http://www.learnopengl.com/code_viewer.php?code=advanced-lighting/point_shadows)
 - [顶点](http://www.learnopengl.com/code_viewer.php?code=advanced-lighting/point_shadows&type=vertex)
@@ -332,7 +341,9 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__04_point_s
 
 ## 本章整体回顾
 
-六面捕获与径向距离编码共同建立点光源阴影；六遍和分层路径都保留相同的比较单位。 本篇保留原小节、教学图片及附加资源，程序资源与上游截图的对应和差异见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
+六面捕获与径向距离编码共同建立点光源阴影；六遍和分层路径都保留相同的比较单位。
+
+图片和示例资源见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-Lighting/Shadows/Point-Shadows)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

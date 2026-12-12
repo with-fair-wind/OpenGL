@@ -6,7 +6,7 @@
 | 作者 | Joey de Vries |
 | 翻译 | [flyingSnow](https://github.com/flyingSnow-hu) |
 | 校对 | 上游未署名 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/02%20Specular%20IBL.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/07%20PBR/03%20IBL/02%20Specular%20IBL/) |
 | 本仓库示例 | [`06_pbr__04_specular_ibl`](../../apps/06_pbr/04_specular_ibl/main.cpp) |
 
 **镜面 IBL 用按粗糙度预过滤的 HDR 环境与二维 BRDF LUT，近似替代运行时的大量环境采样。** 应用选择分割求和近似和参数约定，OpenGL/驱动负责逐面逐 mip 渲染及纹理查找，GLFW 管理交互与窗口。预计算只在初始化或首次需要对照贴图时发生，主循环直接采样结果。
@@ -45,13 +45,13 @@ L_o(p,\omega_o) =
         \int\limits_{\Omega} f_s(p, \omega_i, \omega_o) L_i(p,\omega_i) n \cdot \omega_i  d\omega_i
 $$
 
-由于与辐照度卷积相同的（性能）原因，我们无法以合理的性能实时求解积分的镜面反射部分。因此，我们最好预计算这个积分，以得到像镜面 IBL 贴图这样的东西，用片段的法线对这张图采样并计算。但是，有一个地方有点棘手：我们能够预计算辐照度图，是因为其积分仅依赖于$\omega_i$，并且可以将漫反射反射率常数项移出积分，但这一次，积分不仅仅取决于$\omega_i$，从 BRDF 可以看出：
+出于和辐照度卷积相同的性能考虑，我们希望预先计算积分中的镜面反射部分。上一节中，我们用片段的法线采样辐照度图，就能取得漫反射光照需要的结果。我们能不能也预先生成一张镜面 IBL 贴图，在渲染时查一次表呢？这里有个棘手的地方。对于 Lambert 漫反射，我们可以将漫反射率移出积分，剩下的积分与观察方向无关。这一次，让我们再看一眼镜面反射的 BRDF。
 
 $$
 f_s(p, w_i, w_o) = \frac{DFG}{4(\omega_o \cdot n)(\omega_i \cdot n)}
 $$
 
-这次积分还依赖$\omega_o$，我们无法用两个方向向量采样预计算的立方体图。如前一个教程中所述，位置$p$与此处无关。在实时状态下，对每种可能的$\omega_i$和$\omega_o$的组合预计算该积分是不可行的。
+这次积分还依赖观察方向 $\omega_o$。即使像上一节那样假设环境足够远，忽略位置 $p$ 的变化，同一个表面朝向在不同观察角度和不同粗糙度下也会产生不同的结果。仅凭法线方向查询一张立方体贴图，已经不足以区分这些情况。我们接下来会把计算拆成两部分，渲染时用反射方向 $R$ 和粗糙度查询预过滤环境，再用观察角和粗糙度查询一张二维纹理。
 
 预计算可以分成两项：L_prefilter(R,r) 表示按 GGX 波瓣加权并归一化的环境平均；另一项表示白色环境下的方向 BRDF 积分，最终写成 F0·A(N·V,r)+B(N·V,r)。下式是近似关系，不能将第一项理解为不带核、不归一化的 ∫L_i dω：
 
@@ -63,7 +63,7 @@ $$
 
 ![](../img/06/04/ibl_prefilter_map.png)
 
-预过滤以每个输出方向作为 n，并假设 v=n，反射方向 R=n。以 GGX 的半程法线分布产生 h，再用 v 关于 h 反射得到 l。这使预过滤只需方向与粗糙度，代价是丢失一般视角下的拉伸波瓣信息：
+> **补充（预过滤时的假设）**　预过滤时，把每个输出方向当作法线 $N$，并假设 $V=N$，于是反射方向 $R=N$。根据 GGX 分布采样半程向量 $H$，再将 $-V$ 关于 $H$ 反射得到入射方向 $L$。这样预过滤只依赖输出方向和粗糙度，代价是不能准确表示一般视角下拉长的反射波瓣。
 
 源码摘录：[`apps/06_pbr/04_specular_ibl/main.cpp`](../../apps/06_pbr/04_specular_ibl/main.cpp)。
 
@@ -132,7 +132,7 @@ GLuint make_float_cube(gpu_resources& resources, int size, int levels) {
 
 注意，因为我们计划采样 `prefilterMap` 的 mipmap，所以需要确保将其缩小过滤器设置为 `GL_LINEAR_MIPMAP_LINEAR` 以启用三线性过滤。它存储的是预滤波的镜面反射，基础 mip 级别的分辨率是每面 128×128，对于大多数反射来说可能已经足够了，但如果场景里有大量光滑材料（想想汽车上的反射），可能需要提高分辨率。
 
-在上一节教程中，我们使用球面坐标生成均匀分布在半球 $\Omega$ 上的采样向量，以对环境贴图进行卷积。虽然这个方法非常适用于辐照度，但对于镜面反射效果较差。镜面反射依赖于表面的粗糙度，反射光线可能比较松散，也可能比较紧密，但是一定会围绕着反射向量$r$，除非表面极度粗糙：
+在上一节教程中，我们使用球面坐标，以固定的方位角和极角步长在半球 $\Omega$ 上生成采样向量，对环境贴图进行卷积。还记得为什么要乘上 $\sin\theta$ 吗？相同的角度步长所覆盖的立体角并不相同。虽然这种方法非常适用于辐照度，但对于镜面反射，许多样本的贡献可能很小。镜面反射依赖于表面的粗糙度。表面越光滑，对结果贡献较大的方向通常越集中在理想反射方向 $R$ 附近。
 
 ![](../img/06/04/ibl_specular_lobe.png)
 
@@ -710,9 +710,6 @@ LUT 展开式是 F0·A+B，所以本仓库镜面组合使用 f0；上游使用 f
  * [Moving Frostbite to PBR](https://seblagarde.files.wordpress.com/2015/07/course_notes_moving_frostbite_to_pbr_v32.pdf)：Sébastien Lagarde 和 Charles de Rousiers 撰写的，对于如何将 PBR 集成到 AAA 游戏引擎进行了详尽而深入的概述。
  * [Physically Based Rendering – Part Three](https://jmonkeyengine.github.io/wiki/jme3/advanced/pbr_part3.html)：JMonkeyEngine 团队对 IBL 和 PBR 进行了较高层次的概述。
  * [Implementation Notes: Runtime Environment Map Filtering for Image Based Lighting](https://placeholderart.wordpress.com/2015/07/28/implementation-notes-runtime-environment-map-filtering-for-image-based-lighting/)：Padraic Hennessy 撰写的大量有关预过滤 HDR 环境贴图并显著优化采样过程的文章。
-
-
-
 
 ## 本仓库示例
 

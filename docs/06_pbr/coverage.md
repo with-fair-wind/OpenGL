@@ -1,5 +1,41 @@
 # 第 06 章覆盖与验证记录
 
+## 六章正文修订 · 待人工审核
+
+本地第 06 章对应中文底本第 07 章。四篇相互引用的物理量、积分与采样描述一并核对。原理依据与 API 依据分列在下方复审记录中。
+
+| 本地教程与固定版原段 | 恢复或复核的讲解 | 技术纠错、代码适配与补充 |
+| --- | --- | --- |
+| [理论](01_theory.md) · [底本 L74](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/01%20Theory.md?plain=1#L74) | 从立体角、强度、辐亮度到反射方程 | 辐射强度用通量对立体角的导数，有限区间之比是平均强度。区分辐照度和辐亮度。 |
+| [光照](02_lighting.md) · [底本 L81](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/02%20Lighting.md?plain=1#L81) | 逐光源直接光照和线性空间输出 | 每盏灯分别计算 BRDF 与投影余弦再累加。平方反比源于几何扩散。 |
+| [漫反射辐照度](03_diffuse_irradiance.md) · [底本 L314](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/01%20Diffuse%20irradiance.md?plain=1#L314) | HDR 环境、立方体贴图与漫反射卷积 | 角度等步长不等于立体角均匀。解释正弦权重与存储的辐照度除以 π，避免运行时重复归一化。 |
+| [镜面反射 IBL](04_specular_ibl.md) · [底本 L106](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/02%20Specular%20IBL.md?plain=1#L106) | 从漫反射采样回顾到重要性采样和镜面环境查询 | 区分预过滤时的方向近似和运行时反射方向 R，统一与前篇的采样描述。 |
+
+**验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
+
+## 修订前复审记录 · 第 06 章
+
+> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
+
+上一轮仅改《漫反射辐照度》正文，3 篇只改来源。3 篇保留较多准确原句与图示。既有修订正确区分了不同辐射度量、镜面菲涅尔权重与分割求和近似，但有相邻旧句与公式冲突。下列项目留待统一。
+
+对照 `606ca02`，《理论》除来源外未变。《光照》和《镜面反射 IBL》在「本仓库示例」之前的正文也未变。辐射度量和采样依据物理定义、积分公式与实际着色器核对，OpenGL 规范用于核对纹理格式、采样和颜色转换等接口行为。
+
+| 篇与段落 | 差异、原因与待处理项 | 英文原文与参考依据 |
+| --- | --- | --- |
+| [理论](01_theory.md)「反射率方程」的辐射强度段、「BRDF」「法线分布函数」 · [中文底本 L106](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/01%20Theory.md?plain=1#L106) | 已改正把吸收等同于漫反射、用普通函数表示理想镜面、将 NDF 当百分比等问题。**待修**　第 127 行仍说“辐射通量除以立体角”，应区分第 117 行给出的方向强度 $I=\mathrm{d}\Phi/\mathrm{d}\omega$ 和有限立体角内的平均强度 $\Delta\Phi/\Delta\omega$。前段“旧译‘辐亮度’容易与其他物理量混淆”也与同段把 Radiance 译作“辐亮度”冲突，应点明原译混用的是哪些量。 | [英文 PBR Theory](https://learnopengl.com/PBR/Theory) · [PBRT 辐射度量](https://www.pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Radiometry) · [PBRT 微表面理论](https://www.pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory) |
+| [光照](02_lighting.md)导语的点光源定义、「直接光照」「线性空间和 HDR 渲染」 · [中文底本 L83](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/02%20Lighting.md?plain=1#L83) | 点光源开头新增 δ 分布和 I/d² 解释、去掉重复的菲涅尔系数，有依据。**待修**　第 115 行仍写“计算各自的辐亮度然后求和，接着根据 BRDF 和入射角缩放”，与其前文、公式和 shader 不一致。BRDF 与余弦应对每盏灯分别评估，再累加。第 140 行不应把平方反比归因于线性空间计算。它来自点光源功率在球面上的几何扩散。 | [英文 PBR Lighting](https://learnopengl.com/PBR/Lighting) · [PBRT 点光源](https://www.pbr-book.org/4ed/Light_Sources/Point_Lights) · [OpenGL 3.3 Core §3.8.17](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [镜面反射 IBL](04_specular_ibl.md)导语、预过滤环境、低差异点与 BRDF LUT · [中文底本 L28](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/02%20Specular%20IBL.md?plain=1#L28) | 论述围绕 R 预过滤，按 N·V 和粗糙度采样 LUT、正确的 PDF 权重、零至四级独立分配都应保留。**待修**　第 48 行仍说用片段法线采样镜面预计算图，第 87 行与运行时源码均用反射方向 R。`N=R=V` 只用于预过滤近似。第 135 行把前篇等步长的 $(\theta,\phi)$ 网格写成方向均匀。越接近极点，相同角度间隔对应的立体角越小。 | [英文 Specular IBL](https://learnopengl.com/PBR/IBL/Specular-IBL) · [Epic Games 分割求和](https://cdn2.unrealengine.com/Resources/files/2013SiggraphPresentationsNotes-26915738.pdf) · [PBRT 多维采样](https://www.pbr-book.org/4ed/Sampling_Algorithms/Sampling_Multidimensional_Functions) |
+| 已改正文的[漫反射辐照度](03_diffuse_irradiance.md) HDR 读入与卷积 · [中文底本 L362](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/01%20Diffuse%20irradiance.md?plain=1#L362) | `stbi_loadf` 请求三通道、`GL_FLOAT` 描述上传数据、`GL_RGB16F` 选择 GPU 内部格式的修订有源码与规范依据。**待修**　第 410 行沿用半球均匀采样后取平均的说法。[卷积着色器](../../apps/06_pbr/03_diffuse_irradiance/main.cpp) 使用 128 × 64 个等角度间隔的中点，按 $\cos\theta\sin\theta\,\Delta\theta\,\Delta\phi/\pi$ 加权求和，得到 $E/\pi$。两篇 IBL 应统一解释。 | [英文 Diffuse irradiance](https://learnopengl.com/PBR/IBL/Diffuse-irradiance) · [stb_image 浮点加载](https://github.com/nothings/stb/blob/master/stb_image.h) · [OpenGL 3.3 Core §3.8.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [PBRT 多维采样](https://www.pbr-book.org/4ed/Sampling_Algorithms/Sampling_Multidimensional_Functions) |
+
+## 中文站正文复核
+
+本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。4 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/07%20PBR)
+
+旧稿至当前的差异主要在既有目标的交互和运行说明。《漫反射辐照度》就地订正 HDR 解码与上传段落，说明 `stbi_loadf` 显式请求三个浮点通道，`GL_FLOAT` 是上传类型，`GL_RGB16F` 是纹理存储格式。理论和后两篇继续沿用原有辐射度量、E/π 卷积和 BRDF 系数订正。
+
+保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
+
 ## 窗口交互复验
 
 3 个目标直接启动，按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 23 个案例并检查渲染输出与 OpenGL 错误。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。

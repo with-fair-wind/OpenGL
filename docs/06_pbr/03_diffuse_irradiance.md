@@ -6,7 +6,7 @@
 | 作者 | Joey de Vries |
 | 翻译 | [flyingSnow](https://github.com/flyingSnow-hu) |
 | 校对 | 上游未署名 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/01%20Diffuse%20irradiance.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/07%20PBR/03%20IBL/01%20Diffuse%20irradiance/) |
 | 本仓库示例 | [`06_pbr__03_diffuse_irradiance`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp) |
 
 **漫反射 IBL 把环境的余弦加权半球积分预先存到立方体贴图，运行时按表面法线采样。** 应用负责 HDR 解码、六个观察矩阵和积分权重；OpenGL 规范定义浮点纹理、FBO 和采样，驱动执行卷积。GLFW 的窗口尺寸与离屏捕获尺寸分开管理，每个阶段都重新设置视口。
@@ -152,7 +152,7 @@ GLuint load_hdr(gpu_resources& resources, const char* relative) {
 }
 ```
 
-stb_image.h 自动将 HDR 值映射到一个浮点数列表：默认情况下，每个通道32位，每个颜色 3 个通道。我们要将等距柱状投影 HDR 环境贴图转存到 2D 浮点纹理中，这就是所要做的全部工作。
+通过 `stbi_loadf` 读取 HDR 图像后，得到的是一组浮点数。本例显式请求 `STBI_rgb`，所以每个像素有三个浮点分量。上传时，`GL_FLOAT` 描述 CPU 数据的类型，`GL_RGB16F` 则给 OpenGL 纹理选择每通道 16 位的浮点存储。到这一步，我们已将等距柱状投影的 HDR 环境图保存为一张二维浮点纹理。[stb_image 的浮点加载接口](https://github.com/nothings/stb/blob/master/stb_image.h)
 
 ### 从等距柱状投影到立方体贴图
 
@@ -349,9 +349,9 @@ void main() {
 
 ## 立方体贴图的卷积
 
-如本节教程开头所述，我们的主要目标是计算所有间接漫反射光的积分，其中光照的辐照度以环境立方体贴图的形式给出。我们已经知道，在方向 $w_i$ 上采样 HDR 环境贴图，可以获得场景在此方向上的辐亮度 $L(p, w_i)$ 。虽然如此，要解决积分，我们仍然不能仅从一个方向对环境贴图采样，而要从半球 $\Omega$ 上所有可能的方向进行采样，这对于片段着色器而言还是过于昂贵。
+如本节教程开头所述，我们的主要目标是计算间接漫反射光的积分。我们已经知道，在方向 $\omega_i$ 上采样 HDR 环境贴图，可以得到场景在此方向上的辐亮度 $L_i(p,\omega_i)$。然而，要计算辐照度，仅从一个方向对环境贴图采样还不够，我们需要考虑半球 $\Omega$ 上所有可能的入射方向。
 
-然而，计算上又不可能从 $\Omega$ 的每个可能的方向采样环境光照，理论上可能的方向数量是无限的。不过我们可以对有限数量的方向采样以近似求解，在半球内均匀间隔或随机取方向可以获得一个相当精确的辐照度近似值，从而离散地计算积分 $\int$ 。
+理论上可能的方向有无穷多个，逐一采样是不可能的。不过，我们可以选取有限数量的方向，给每个样本分配合适的权重，来近似计算这个积分。如果每一帧都对每个片段这样做，开销就太大了。还记得我们为什么能把这一步提前做好吗？
 
 每片段重复大量方向采样代价过高，因此先在离散的宏观法线方向上求积。cubemap 六个面覆盖所有法线朝向；运行时插值查询，只近似原连续积分，并不是预先计算了无穷多个方向：
 
@@ -407,25 +407,25 @@ void main() {
 ```
 
 `environmentMap` 是从等距柱状投影图转换而来的 HDR 立方体贴图。
-有很多方法可以对环境贴图进行卷积，但是对于本教程，我们的方法是：对于立方体贴图的每个纹素，在纹素所代表的方向的半球 $\Omega$ 内生成固定数量的采样向量，并对采样结果取平均值。数量固定的采样向量将均匀地分布在半球内部。注意，积分是连续函数，在采样向量数量固定的情况下离散地采样只是一种近似计算方法，我们采样的向量越多，就越接近正确的结果。
-反射方程的积分 $\int$ 是围绕立体角 $dw$ 旋转，而这个立体角相当难以处理。为了避免对难处理的立体角求积分，我们使用球坐标 $\theta$ 和 $\phi$ 来代替立体角。
+有很多方法可以对环境贴图进行卷积。在本教程中，对于立方体贴图的每个纹素，我们在以该纹素所代表的方向为轴的半球 $\Omega$ 上生成固定数量的采样向量，然后将采样结果加权求和。采样向量的数量有限，所以这样得到的只是积分的近似值。要弄清楚每个样本应该占多大的权重，我们先来看看这些向量是怎样分布的。
+反射方程中我们对立体角 $\mathrm{d}\omega$ 积分。为了便于逐步采样，我们使用球坐标中的两个角度 $\theta$ 和 $\phi$ 来表示方向。在单位球面上，一小块区域沿这两个方向的边长分别约为 $\mathrm{d}\theta$ 和 $\sin\theta\,\mathrm{d}\phi$，因此 $\mathrm{d}\omega=\sin\theta\,\mathrm{d}\theta\,\mathrm{d}\phi$。
 
 ![](../img/06/03/ibl_spherical_integrate.png)
 
-对于围绕半球大圆的航向角 $\phi$ ，我们在 $0$ 到 $2\pi$ 内采样，而从半球顶点出发的倾斜角 $\theta$ ，采样范围是 $0$ 到 $\frac{1}{2}\pi$ 。于是我们更新一下反射积分方程：
+对于绕法线旋转的方位角 $\phi$，我们在 $0$ 到 $2\pi$ 内采样。对于从法线开始量起的极角 $\theta$，采样范围是 $0$ 到 $\pi/2$。于是我们可以把漫反射积分写成下面的形式。这里沿用本例把 $k_d$ 作为积分外系数的近似。
 
 $$
 L_o(p,\phi_o, \theta_o) =
         k_d\frac{c}{\pi} \int_{\phi = 0}^{2\pi} \int_{\theta = 0}^{\frac{1}{2}\pi} L_i(p,\phi_i, \theta_i) \cos(\theta) \sin(\theta)  d\phi d\theta
 $$
 
-在 φ 与 θ 上分别取 nφ、nθ 个中点样本，Δφ=2π/nφ，Δθ=(π/2)/nθ。离散积分包含且只包含一次立体角的 Jacobian sinθ：
+在 $\phi$ 和 $\theta$ 上分别取 $n_\phi$、$n_\theta$ 个区间的中点，两个方向的步长分别是 $\Delta\phi=2\pi/n_\phi$ 和 $\Delta\theta=(\pi/2)/n_\theta$。把积分写成求和式，就得到了下面的结果。
 
 $$
 L_{o,d}(p,n) \approx k_d\frac{c}{\pi} \sum_{j=0}^{n_\phi-1}\sum_{k=0}^{n_\theta-1} L_i(p,\phi_j,\theta_k)\cos\theta_k\sin\theta_k\Delta\phi\Delta\theta
 $$
 
-Δφ、Δθ 相同不意味着每个样本覆盖相同立体角。极角 θ 趋于零时靠近法线顶点，小块面积随 sinθ 减小；靠近地平线时 cosθ 减小。两者作用不同，一个来自球面面积，一个来自表面投影。
+注意，角度的步长相同，并不意味着每个样本覆盖的立体角相同。越靠近半球顶点，一圈采样点围成的圆就越小。因此，$\sin\theta$ 用来衡量每个样本代表的立体角，而 $\cos\theta$ 表示入射方向对表面的投影。两者的来历不同，都要计算。
 
 给定每个片段的积分球坐标，对半球进行离散采样，过程代码如下：
 
@@ -454,7 +454,7 @@ $$
     frag_color = vec4(integral * delta_phi * delta_theta / pi, 1.0);
 ```
 
-源码用 128×64 个角度中点样本，明确乘 ΔφΔθ/π，直接得到 E/π。上游 sampleDelta 循环后乘 π/样本数是另一种近似归一化写法；不能再在离散公式中重复保留 dφdθ。增大样本数通常可改善离散误差，恒定环境是检查归一化最直接的输入。
+> **本仓库示例**　这里使用 $128\times64$ 个角度中点样本。循环中每次累加 $L_i\cos\theta\sin\theta$，循环结束后再乘 $\Delta\phi\,\Delta\theta/\pi$，得到 $E/\pi$。代入两个步长可得 $\Delta\phi\,\Delta\theta/\pi=\pi/(n_\phi n_\theta)$，这也解释了为什么等角度网格的求和结果可以乘以 $\pi$ 再除以样本总数。
 
 循环先在法线的局部切线基中构造样本，再变到世界方向查询环境。辅助 up 会在接近极点时切换，避免固定 up 与 n 平行导致叉积为零。加权采用 cosθ sinθ；最终乘角度步长并除以 π。代码中 normal/N 的命名保持一致，修正旧示例中混用导致无法编译的问题。
 
@@ -466,7 +466,7 @@ $$
     result.irradiance = make_float_cube(resources, 32, 1);
 ```
 
-由于辐照度图对所有周围的辐射值取了平均值，因此它丢失了大部分高频细节，所以我们可以以较低的分辨率（32x32）存储，并让 OpenGL 的线性滤波完成大部分工作。接下来，我们将捕捉到的帧缓冲图像缩放到新的分辨率：
+由于辐照度图的每个纹素都综合了整个半球的光照，大部分高频细节已经被平滑掉了。所以我们可以用较低的分辨率（每面 32×32）存储它，再用 OpenGL 的线性过滤在纹素之间插值。接下来，把捕获用的深度缓冲和视口调整到新的分辨率。
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
@@ -588,7 +588,6 @@ vec3 fresnel_schlick_roughness(float nv, vec3 f0, float r) {
 
  * [Coding Labs: Physically based rendering](http://www.codinglabs.net/article_physically_based_rendering.aspx)：介绍 PBR ，如何以及为何要生成辐照度图。
  * [The Mathematics of Shading](http://www.scratchapixel.com/lessons/mathematics-physics-for-computer-graphics/mathematics-of-shading)：借助 ScratchAPixel，对本教程中涉及的一些数学知识的简要介绍，特别是关于极坐标和积分。
-
 
 ## 本仓库示例
 

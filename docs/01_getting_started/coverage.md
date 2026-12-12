@@ -1,6 +1,48 @@
 # 第 01 章上游覆盖与核验清单
 
-**验收状态：第 01 章 10 篇已完成本轮正文与示例复核。** 技术描述按英文原文、适用规范和仓库实现核校。不同工具链及平台的运行覆盖见下文。
+## 六章正文修订 · 待人工审核
+
+对照 `606ca02` 和从 `6835f411` 到 `117f79e` 的四次提交。保留当前示例、窗口操作、源码和图示，按中文站恢复准确的原句及案例过渡。下方旧审查标出的导语重复、编译与链接、顶点阶段、过滤操作和复习空格已处理。
+
+| 本地教程与固定版原段 | 恢复或复核的讲解 | 技术纠错、代码适配与补充 |
+| --- | --- | --- |
+| [认识 OpenGL](01_opengl.md) · [底本 L24](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/01%20OpenGL.md?plain=1#L24) | 核心模式与立即模式的三段讲解，开发者需求、学习难度与选择 3.3 的理由 | 区分提交方式与固定功能管线，说明 3.0 至 3.2 的变化及被移除命令的错误行为。删除导语中重复的提问。 |
+| [创建窗口](02_creating_a_window.md) · [底本 L17](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/02%20Creating%20a%20window.md?plain=1#L17) | 从窗口库、手工编译和链接到配置 GLAD | 区分头文件编译检查和需要程序入口的链接。GLFW 的其它客户端 API、Conan 与仓库构建流程另作补充。 |
+| [你好，窗口](03_hello_window.md) · [底本 L60](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/03%20Hello%20Window.md?plain=1#L60) | 上下文、视口、渲染循环、输入和自定义清屏颜色 | 用 GLFW 的「当前上下文」，视口使用帧缓冲像素尺寸。保留窗口内的清屏对照与 Esc 操作。 |
+| [你好，三角形](04_hello_triangle.md) · [底本 L409](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/04%20Hello%20Triangle.md?plain=1#L409) | 管线的两个部分、VAO 的引入、矩形重复顶点和索引绘制 | 顶点着色器是第一个可编程着色阶段，输出齐次裁剪坐标。另算索引所占字节，区分顶点数和总存储量。 |
+| [着色器](05_shaders.md) · [底本 L136](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/05%20Shaders.md?plain=1#L136) | 从 uniform 与顶点属性的区别到逐顶点颜色、着色器类和文件读取 | 说明同一程序内声明匹配的 uniform 共享值及成功重新链接的影响。文件目标、拖入文件和接口检查按源码讲解。 |
+| [纹理](06_textures.md) · [底本 L76](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/06%20Textures.md?plain=1#L76) | 纹理坐标、过滤、远近物体与多级渐远纹理、混合和练习 | 区分单点、双线性和跨级过滤。缩小对照按 3 再按一次空格。纹素覆盖、采样足迹和存储成本保留为补充。 |
+| [变换](07_transformations.md) · [底本 L214](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/07%20Transformations.md?plain=1#L214) | 向量运算、矩阵乘法的行列推导和组合变换 | 区分代数定义与库的逐分量运算，说明矩阵尺寸、列向量的作用顺序和欧拉角奇异性。末例已是先旋转再位移，练习改为交换乘法顺序，比较中心轨迹。 |
+| [坐标系统](08_coordinate_systems.md) · [底本 L40](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/08%20Coordinate%20Systems.md?plain=1#L40) | 由局部空间到世界空间的摆放例子、投影、平面到立方体 | 区分齐次裁剪、透视除法和视口变换。36 条顶点记录按本例非索引绘制计算。 |
+| [摄像机](09_camera.md) · [底本 L147](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/09%20Camera.md?plain=1#L147) | 摄像机位置、观察矩阵、自由移动、时间差与缩放 | 帧时间以秒计，结合程序的输入和滚轮回调解释速度及视野。水平移动和手写观察矩阵的提示另列。 |
+| [复习](10_review.md) · [底本 L13](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/10%20Review.md?plain=1#L13) | 章节收尾和原有 26 项词汇顺序 | 分开说明缓冲对象与 uniform 的用途，统一裁剪空间、NDC 和视口的定义。 |
+
+**验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
+
+## 修订前复审记录 · 第 01 章重点
+
+> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
+
+**10 篇均有正文修订，仍有待修段落。** 核心概念、主要案例、练习和既有工程说明有对应位置。立即模式段落已恢复底本的三段顺序，Uniform 也保留原有的提问、定义、声明和演示顺序。差异说明中的行号对应本次复审时的本地教程正文。
+
+表中“中文底本”链接指向固定版 Markdown 对应源行。比较本地版本时只排除元数据表的「来源」和「原文」两行。与 `117f79e` 相比，六章有 23 篇改了正文，其余 22 篇分布在第 02、04、05、06 章。这 22 篇中，21 篇在「本仓库示例」之前的正文与 `606ca02` 相同，无示例节的按全文比较。《深度测试》另改了一处窗口操作指引。这些旧稿仍与中文底本有段落差异，不能按版本间无改动判定通过。
+
+| 对应段落 | 与固定底本的差异及复审结论 | 依据 |
+| --- | --- | --- |
+| [认识 OpenGL](01_opengl.md)「核心模式与立即渲染模式」第 1–3 段、扩展及对象开头 · [中文底本 L26](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/01%20OpenGL.md?plain=1#L26) | 区分立即模式与固定功能、说明 3.0 弃用／3.1 移除／3.2 配置的改动成立。3.3 §E.2 直接规定被移除的函数如可调用会产生 `GL_INVALID_OPERATION`，并区分只移除了部分参数值的情况。扩展以当前上下文报告为准。对象开头将“实现都用 C 编写”修为 C 风格接口合理。对象工作流和学习动机均保留。**待修**　第 11、17 行重复引入“OpenGL 是什么”，底本只有一次。可保留首句，让第 17 行直接承接 API 的定义。 | [英文 OpenGL](https://learnopengl.com/Getting-started/OpenGL) · [OpenGL 3.3 Core §2.5、§6.1.6、附录 E.2](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [创建窗口](02_creating_a_window.md)「GLFW」开头、「构建 GLFW」与「配置 GLAD」末段 · [中文底本 L138](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/02%20Creating%20a%20window.md?plain=1#L138) | GLFW 支持多种客户端 API，保留对窗口、上下文和输入的解释有依据。Visual Studio 2019、x64、Debug 和旧生成器名称属于底本手工流程的条件，Conan 属项目补充。**待修**　第 196 行沿用底本的编译提示。从 Empty Project 加入 `glad.c` 和包含指令后便承诺编译无误。若执行完整生成且尚未添加应用入口，链接会失败。应区分单文件编译检查与构建可执行程序。单独编译只含这条指令的源文件可以检查头文件能否使用，不能证明库文件已正确链接。 | [英文 Creating a window](https://learnopengl.com/Getting-started/Creating-a-window) · [GLFW 3.4 构建指南](https://www.glfw.org/docs/3.4/compile_guide.html) · [GLAD 1（v0.1.36）](https://github.com/Dav1dde/glad/tree/v0.1.36) · [MSVC LNK1561](https://learn.microsoft.com/en-us/cpp/error-messages/tool-errors/linker-tools-error-lnk1561?view=msvc-170) |
+| [你好，窗口](03_hello_window.md)「GLAD」「视口」「渲染循环」及「输入」 · [中文底本 L60](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/03%20Hello%20Window.md?plain=1#L60) | 按 GLFW 术语把英文原文的 main context 纠正为「当前上下文」。按帧缓冲像素尺寸设初始视口并在回调中更新，源码把注册放在 GLAD 成功之后。保留黑色窗口、清屏、处理输入及 Esc 退出的顺序。源码多一个深蓝灰和黑色的窗口内对照，因此保留自己的颜色说明。视口坐标例 `(-0.5,0.5) → (200,450)` 计算正确。 | [英文 Hello Window](https://learnopengl.com/Getting-started/Hello-Window) · [GLFW 上下文](https://www.glfw.org/docs/3.4/context_guide.html#context_current) · [GLFW 帧缓冲尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize) · [OpenGL 3.3 Core §2.13.1、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [你好，三角形](04_hello_triangle.md)「图形渲染管线」第 1 段、着色器概览及 EBO 矩形 · [中文底本 L45](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/04%20Hello%20Triangle.md?plain=1#L45) | 装配与可选几何着色器的先后、裁剪生成新顶点、移除固定功能 alpha 测试、缓冲位置由实现决定均有依据。矩形以 4 个顶点和 6 个索引替换重复顶点沿用原教学目标。**待修**　第 71 行沿用底本的“第一个部分”和“另一种 3D 坐标”。应限定为第一个可编程着色阶段，顶点属性在此之前读取。本例写出的是四分量齐次裁剪坐标，需与第 95、103 行一致。第 154 行 VBO 过渡句「储存在VBO」也漏空格。 | [英文 Hello Triangle](https://learnopengl.com/Getting-started/Hello-Triangle) · [OpenGL 3.3 Core §2.8–2.9、§2.11–2.13、§2.19、附录 E.2](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [着色器](05_shaders.md)「数据类型」「输入与输出」「Uniform」「更多属性」 · [中文底本 L138](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/05%20Shaders.md?plain=1#L138) | 保留 3.30 下双精度保留字、阶段匹配、程序内同名 uniform 共享及成功重链接后重新查询位置与重新初始化值的修正。单一颜色到逐顶点颜色的过渡和两步示例均在。三角形颜色示例中三个顶点的 `w` 相同，默认透视校正插值与屏幕空间线性插值结果相同。尺子、近远端数值和条纹地面属于补充。位置和颜色交错的 24／12 字节与示例一致。第 46–56 行把属性上限明确为至少 16 个位置，给出查询前提及 mat4 占用四个位置的例子。第 160 行将“全局”限定到同一程序，有助于避免误解。两处均保留。 | [英文 Shaders](https://learnopengl.com/Getting-started/Shaders) · [GLSL 3.30 §3.6、§4.3.4–4.3.6、§4.3.9](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) · [OpenGL 3.3 Core §2.8、§2.11、§3.5、§3.6.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [纹理](06_textures.md)「纹理环绕方式」「纹理过滤」「多级渐远纹理」「纹理单元」 · [中文底本 L107](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/06%20Textures.md?plain=1#L107) | 二维砖墙例、环绕/过滤及 mipmap 的故事、案例顺序保留。规范确实推荐方框过滤而不指定生成算法。LOD 基于坐标梯度，不按固定距离阈值。双线性最多涉及单级周围四个纹素，正方形二次幂的整链数据约多三分之一，带宽收益属于条件判断。**待修**　第 117 行“上一页过滤对照”指上一小节的第二个案例。应明确按 3 再按一次空格，观察右侧的缩小效果。仅按 3 时右侧演示线性放大。 | [英文 Textures](https://learnopengl.com/Getting-started/Textures) · [OpenGL 3.3 Core §3.8.8、§3.8.11–3.8.12、§3.8.14](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [变换](07_transformations.md)向量长度、矩阵相乘与「实践」导语 · [中文底本 L219](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/07%20Transformations.md?plain=1#L219) | 数学记号及应用提供矩阵的导语恢复合理，零向量和默认矩阵构造不能照抄旧译。GLM 的实际矩阵操作与仓库按键次序支持“右侧矩阵先作用”。向量与矩阵的算例沿用底本顺序，保留矩阵乘法一般不可交换的解释。 | [英文 Transformations](https://learnopengl.com/Getting-started/Transformations) · [GLM 1.0.1 变换实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl) · [OpenGL 3.3 Core §2.11.4](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+| [坐标系统](08_coordinate_systems.md)导语、概述与裁剪／投影 · [中文底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/08%20Coordinate%20Systems.md?plain=1#L9) | 正文补回分空间运算的动机。中文底本把顶点着色器输出误写成 NDC，现改为齐次裁剪坐标，先裁剪再除以 `w_c`。投影参数与六平面、边交点及视口补图互相一致。正射试算与透视立方体分别标注，不能把独立正射算例计为一个现有窗口模式。 | [英文 Coordinate Systems](https://learnopengl.com/Getting-started/Coordinate-Systems) · [OpenGL 3.3 Core §2.13、§2.19](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [GLM 1.0.1 投影实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_clip_space.inl) |
+| [摄像机](09_camera.md)「摄像机位置」「Look At」及「摄像机类」 · [中文底本 L19](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/09%20Camera.md?plain=1#L19) | 开始位置 `(0,0,3)`、前向 `(0,0,-1)` 对应坐标系示例中的观察变换。区分前向和 LookAt 的后向轴、帧间隔、FOV 与捕获鼠标，保留原顺序。当前窗口用对象指针保存状态，属于本地代码适配。 | [英文 Camera](https://learnopengl.com/Getting-started/Camera) · [GLM 1.0.1 LookAt 实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl) · [GLFW 输入指南](https://www.glfw.org/docs/3.4/input_guide.html) |
+| [复习](10_review.md)开头和词汇表 · [中文底本 L9](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/10%20Review.md?plain=1#L9) | 26 项原词汇和顺序可核对，NDC、视口和 uniform 的修正与本章其他篇一致。**待修**　第 11 行“完成了 本章”多出一个空格。同段将缓冲对象传入顶点数据与 uniform 传入参数分开是必要的澄清。第 37 行世界空间的定义与底本相同。 | [英文 Review](https://learnopengl.com/Getting-started/Review) · [OpenGL 3.3 Core §2.13、§2.19](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
+
+**静态复核范围**　核对六章 45 篇的中文源码与发布页 Git blob。相比本轮恢复前，455 个围栏块及 367 处媒体引用的内容和顺序未变。按各章缩进规则比对，326 段 C++ 与 GLSL 摘录匹配，另有 11 段独立概念或配置示例，未计作源码摘录。本章另核对 26 个原词条的顺序。此次未重新构建或运行，以下历史验证记录保留各自范围。
+
+**验收状态：案例、源码摘录与资源已核验。本轮正文恢复待人工审核。** 技术描述按英文原文、适用规范和仓库实现核校。不同工具链及平台的运行覆盖见下文。
 
 - **中文站发布稿**：[LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 的 10 篇「入门」文章。实际取得的页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 中 `01 Getting started/<编号与标题>/index.html` 逐字节一致。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/01%20Getting%20started)
 - **中文 Markdown 源码**：沿用 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支提交 `331560886468e28f28326429334fc48470f9c27b`。10 份文件均核对 Git blob，逐篇源文件路径见下文各节。小节映射同时保留源码层级和中文站发布稿的教学顺序。
@@ -8,26 +50,30 @@
 
 ## 中文站正文复核
 
-以 `6835f411f8be481996773772c8ba8e2bfe39025b` 的父提交 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 作为本仓库旧稿对照，检查自该提交起的三次提交和当前工作区。旧稿中与中文站一致且准确的表述优先恢复原句。需要修正术语、译义或技术细节时，在原句中修正。新增图解、概念算例与进阶内容接在对应正文之后。第 04–06 章在同一范围的历史改动涉及窗口操作、构建运行说明和对应的源码适配，教学差异见各章原有记录。
+**原文措辞复查。** 《认识 OpenGL》的「核心模式与立即渲染模式」在 `6835f411` 至 `37dfb0b` 之间没有变化，`117f79e` 压缩了原文前两段。现恢复原来三段的顺序及对开发者诉求、入门难度和学习理由的叙述。四处实质差异分别是立即模式与固定功能的关系、逐顶点调用开销、3.0 至 3.2 的版本顺序、已移除命令的错误行为。两条项目补充放在三段之后。另对照 `606ca02` 恢复了《创建窗口》《你好，窗口》《你好，三角形》《着色器》的原有句子和过渡，以及变换的向量记法、摄像机位置和复习中的坐标空间定义。本次检查用于确认这些具体修订，历史的覆盖、构建和运行记录见下文。
+
+以 `6835f411f8be481996773772c8ba8e2bfe39025b` 的父提交 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 作为本仓库旧稿对照，检查从旧稿到 `117f79e` 的四次提交和当前工作区。旧稿中与中文站一致且准确的表述优先恢复原句。需要修正术语、译义或技术细节时，在原句中修正。新增图解、概念算例与进阶内容接在对应正文之后。第 04–06 章在同一范围的历史改动涉及窗口操作、构建运行说明和对应的源码适配，进一步的正文对照与订正见各章本轮复核记录。
 
 | 篇 | 本轮核对与修订 |
 |---|---|
 | [认识 OpenGL](01_opengl.md) | 从「OpenGL 是什么」引入 API 与实现，沿用阅读规范文档的建议。立即模式、固定管线、弃用与移除按 3.3 核心规范解释。 |
 | [创建窗口](02_creating_a_window.md) | 恢复下载、查看源码包、手工加载开销与引入 GLAD 的过渡。GLAD 头文件路径按实际目录结构说明，仓库 Conan 路线仍放在原章节之后。 |
-| [你好，窗口](03_hello_window.md) | 恢复黑色窗口的预期现象、失败时检查源码和链接设置、从输入过渡到绘制。空格切换和初始化视口使用仓库代码。 |
+| [你好，窗口](03_hello_window.md) | 恢复黑色窗口的预期现象、渲染循环的引入、Esc 条件分支、使用自定义颜色测试和清屏步骤。空格切换和初始化视口使用仓库代码。 |
 | [你好，三角形](04_hello_triangle.md) | 恢复从平面三角形三个顶点引出位置数据、从矩形沿对角线分解引出 EBO 的讲法。图元装配、缓冲存储和逐片段操作继续按规范解释。 |
-| [着色器](05_shaders.md) | 从父提交恢复 GLSL 导语、向量分量访问与重组措辞。Uniform 保留用途、程序内全局、值持续保存及声明方式的顺序。按 3.30 修正同名声明匹配、插值限定、成功重链接初始化和位置缓存。 |
+| [着色器](05_shaders.md) | 从父提交恢复 GLSL 导语、向量分量访问与重组措辞，以及从 uniform 过渡到逐顶点颜色、计算步长和偏移的讲解。Uniform 保留用途、程序内全局、值持续保存及声明方式的顺序。按 3.30 修正同名声明匹配、插值限定、成功重链接初始化和位置缓存。 |
 | [纹理](06_textures.md) | 从父提交恢复砖墙比喻、坐标越界提问、房间例子及图像库的引入。保留局部纹素覆盖、LOD、缓存与带宽、级间选择的解释，生成范围和采样细节按 OpenGL 3.3 核校。 |
 | [变换](07_transformations.md) | 补回 Matrix 的译注、阅读数学内容的过渡、向量图前独立一段，以及从静态缩放转到动画的讲解。保留核校过的向量、矩阵和齐次坐标推导。 |
-| [坐标系统](08_coordinate_systems.md) | 补回坐标空间概述的过渡和单立方体遮挡异常的讲解。倾斜平面用仓库源码依次展示构造模型、观察和投影矩阵，声明并使用着色器 uniform，再上传矩阵与绘制。独立的正射案例和齐次裁剪图解保留。 |
+| [坐标系统](08_coordinate_systems.md) | 补回坐标空间概述的过渡、不同空间适用的操作和单立方体遮挡异常的讲解。倾斜平面用仓库源码依次展示构造模型、观察和投影矩阵，声明并使用着色器 uniform，再上传矩阵与绘制。独立的正射案例和齐次裁剪图解保留。 |
 | [摄像机](09_camera.md) | 恢复用叉乘逐个构造坐标轴、给出固定机位、从环绕过渡到手动移动、由固定步幅引出帧间隔的解释。保留仓库前向与后向轴约定、输入回调和 FOV 适配。 |
 | [复习](10_review.md) | 保留导语、动手建议和 26 个词条的顺序。视口、uniform 等词条保留技术订正。 |
 
-**本轮验证。** 核对发布稿的 112 个标题和 64 处媒体引用，以及本地教程的 94 段源码摘录。媒体按正文顺序比对，包含 4 个以链接展示的纹理资源或练习结果，全部与发布快照中的文件一致。概念示例单独核对。本地链接、锚点及下一节导航均通过检查。正射投影数值案例用 Conan 提供的 GLM 1.0.1 编译并执行，核对中心点、水平位移、近远平面及改变深度后横纵坐标不变。
+**前序批次验证。** 核对发布稿的 112 个标题和 64 处媒体引用，以及本地教程的 94 段源码摘录。媒体按正文顺序比对，包含 4 个以链接展示的纹理资源或练习结果，全部与发布快照中的文件一致。概念示例单独核对。本地链接、锚点及下一节导航均通过检查。正射投影数值案例用 Conan 提供的 GLM 1.0.1 编译并执行，核对中心点、水平位移、近远平面及改变深度后横纵坐标不变。
 
-**提交前复核。** 再次比对中文站发布稿、`606ca02` 旧稿及 `6835f411^..37dfb0b` 的后续修改，逐节核对正文、练习、图文顺序和案例操作。明确透视投影参数为垂直视野角、透视除法对横纵投影尺寸的作用，以及纹理练习中的纹素。较长进阶块收束为核心解释，尺子示意图、插值计算、对象成组移动的例子和视口公式紧随对应段落。
+**前序批次的提交前复核。** 再次比对中文站发布稿、`606ca02` 旧稿及 `6835f411^..37dfb0b` 的后续修改，逐节核对正文、练习、图文顺序和案例操作。明确透视投影参数为垂直视野角、透视除法对横纵投影尺寸的作用，以及纹理练习中的纹素。较长进阶块收束为核心解释，尺子示意图、插值计算、对象成组移动的例子和视口公式紧随对应段落。
 
 **运行验证边界。** Windows MinGW GCC Debug 配置和构建通过。空窗口复验 OpenGL 3.3 Core、两次尺寸变化时的实际视口、七帧清屏颜色、Esc 和系统关闭按钮；三角形、内嵌着色器、纹理、变换、坐标系统与摄像机复验窗口切换及 Esc，着色器三项目标复验启动及 Esc。文件着色器拖放、纹理故障注入和其他工具链保留各自批次的既有验证记录。手工 Visual Studio 与 Linux 步骤按文档核校；历史 Code::Blocks 和 autotools 链接此次仍未能验证在线内容。
+
+**本轮静态复核。** 对照旧稿恢复原句时保留源码摘录、媒体引用次序与导航。相对中文站的技术修正和工程适配见各篇对应条目。运行验证沿用上面的批次记录。
 
 ## 状态约定
 
@@ -44,7 +90,7 @@
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
 | H1 · OpenGL | 认识 OpenGL：规范、状态机与对象 | **已核验**。保留 API 与规范、厂商与软件实现的分工、驱动更新提示和规范查询方法。 |
-| H2 · 核心模式与立即渲染模式 | 核心模式与立即渲染模式 | **已核验**。区分立即模式、固定功能、弃用与移除，保留选择 3.3 Core 的理由。 |
+| H2 · 核心模式与立即渲染模式 | 核心模式与立即渲染模式 | **三段措辞与技术点已核对**。保留发展背景、现代接口的学习难度及选择 3.3 Core 的理由。原段内订正立即模式与固定功能的关系、提交开销、弃用与移除、错误处理。顶点提交的 API 示例与加载器说明置于正文之后。 |
 | H2 · 扩展 | 扩展 | **已核验**。保留运行时分支的概念示例，补明扩展名称枚举与头文件声明的区别。 |
 | H2 · 状态机 | 状态机 | **已核验**。保留设置与使用对照，区分图元类型和多边形光栅化模式。 |
 | H2 · 对象 | 对象 | **已核验**。保留结构体类比、创建到解绑的概念步骤、类型译注和资源复用，说明真实对象、VAO 绑定与生命周期。 |

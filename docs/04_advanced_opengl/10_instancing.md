@@ -6,10 +6,12 @@
 | 作者 | Joey de Vries |
 | 翻译 | Krasjet |
 | 校对 | 暂未校对 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/10%20Instancing.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/04%20Advanced%20OpenGL/10%20Instancing/) |
 | 本仓库示例 | [`apps/04_advanced_opengl/10_instancing/main.cpp`](../../apps/04_advanced_opengl/10_instancing/main.cpp) |
 
-**实例化把同一网格的多份绘制合成较少的提交，再用实例编号或实例属性区分位置、颜色和变换。** 草丛、粒子和小行星常有这种结构：几何相同，但每份的位置或姿态不同。逐物体设置 uniform 再 draw 会增加 CPU 提交和驱动工作；瓶颈是否在这里需要实际测量，不能断言任意绘制都由总线通信主导。
+假设你有一个绘制了很多模型的场景，而大部分的模型包含的是同一组顶点数据，只不过进行的是不同的世界空间变换。想象一个长满草的场景。每根草都是一个包含几个三角形的小模型。你可能需要绘制很多根草，最终每帧要渲染上千甚至上万根草。绘制一根草的几何工作量很小，但如果我们每次都要设置一次变换，再调用一次绘制函数，成千上万次重复提交的开销就可能成为瓶颈。
+
+如果我们能够将数据一次性发送给 GPU，然后使用一个绘制函数让 OpenGL 利用这些数据绘制多个物体，就会更方便了。这就是**实例化**（Instancing）。每个实例可以通过自己的编号或实例属性取得位置、颜色和变换。
 
 `glDrawArraysInstanced` 和 `glDrawElementsInstanced` 在普通绘制参数后增加实例数。OpenGL 规定属性推进与编号，驱动执行，应用上传实例数据并选择批次。GLFW 只提供窗口与上下文，GLAD 只提供函数入口；减少调用不会让每个实例的顶点和片段工作凭空消失。
 
@@ -67,6 +69,8 @@ void main()
 
 ## 实例化数组
 
+虽然之前的实现在目前的情况下能够正常工作，但是如果要渲染远超过 100 个实例的时候，我们会遇到一个问题。随着数组不断变大，最终可能会超过顶点着色器可用的 uniform 资源上限。有没有办法把这些偏移量也当作顶点属性传进去呢？
+
 当实例数较多，普通 uniform 数组容易触及阶段容量限制。实例化数组用 VBO 保存每实例属性，通过 `glVertexAttribDivisor` 改变属性推进频率。位置仍按每个顶点读取，偏移改为每个实例读取。
 
 本例 `a_offset` 放在 location 1，单独的 instance buffer 保存 100 个 vec2。先绑定 VAO，再绑定该 VBO，设置格式、步长、偏移并开启属性，最后设置 divisor：
@@ -96,7 +100,9 @@ divisor 为 0 时按顶点推进，是普通属性的默认状态；为 1 时每
 
 ## 小行星带
 
-网格演示机制，但真正用途是大量重复模型。本案例先用普通绘制构建行星与 1000 块岩石，再保持同一组变换切换到矩阵实例属性，比较画面和提交结构。
+想象这样一个场景，在宇宙中有一颗很大的行星，它位于小行星带的中央。这样的小行星带可能包含成千上万的岩块。实例化渲染正是适用于这样的场景，因为所有的小行星都可以使用一个模型来表示。每个小行星可以再使用不同的变换矩阵来进行少许的变化。
+
+> **本仓库示例**　先用普通绘制构建行星与 1000 块岩石，再保持同一组变换切换到矩阵实例属性，比较画面和提交次数。
 
 上游的[行星资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/planet.rar)与[岩石资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/rock.rar)保留为附加资源。本仓库使用自制 `planet.obj` 和 `rock.obj`，仍通过 Assimp 实际读取索引网格、递归处理节点、上传法线，而不是拿二维四边形充当小行星。几何外观较简单，实例化步骤与多 mesh 的 VAO 配置都保留。
 
@@ -205,8 +211,6 @@ void main() {
 
 ## 上游源码与附加资源
 
-以下保留底本引用的源码、资源与附加阅读入口；正文使用本仓库实现，外部旧演示与本地程序的组织可能不同。
-
 - [上限](https://www.khronos.org/opengl/wiki/GLSL_Uniform#Implementation_limits)
 - [上游源码或资源对照](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/10.1.instancing_quads/instancing_quads.cpp)
 - [上游源码或资源对照](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/planet.rar)
@@ -242,7 +246,7 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__10_instancin
 
 实例化减少重复提交同一网格的命令。uniform 数组适合小示例，实例属性可承载大量变换；mat4 占四个连续属性位置，并且每个 mesh 的 VAO 都要配置 divisor。
 
-本篇承接前一篇，正文保留底本对应的小节与主案例。图片中的背包、箱子等属于上游演示，本仓库使用独立注明的教学场景；本仓库截图与上游图分开标注。图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
+图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-OpenGL/Instancing)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

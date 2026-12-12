@@ -6,16 +6,24 @@
 | 作者 | Joey de Vries |
 | 翻译 | Krasjet, [Django](http://bullteacher.com/) |
 | 校对 | 暂未校对 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/11%20Anti%20Aliasing.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/04%20Advanced%20OpenGL/11%20Anti%20Aliasing/) |
 | 本仓库示例 | [`apps/04_advanced_opengl/11_anti_aliasing/main.cpp`](../../apps/04_advanced_opengl/11_anti_aliasing/main.cpp) |
 
-**MSAA 在一个像素内保留多个覆盖和深度/模板样本，以更细的几何覆盖信息平滑图元边缘。** 模型边缘连续变化，最终图像却只能用有限像素表示，单个覆盖判定容易形成阶梯，这种取样失真称为走样（aliasing）。
+在学习渲染的旅途中，你可能会时不时遇到模型边缘有锯齿的情况。这些**锯齿边缘**（Jagged Edges）的产生和光栅器将图元转化为片段的方式有关。在下面的例子中，我们只是绘制了一个简单的立方体，你就能注意到它存在锯齿边缘了。
 
 ![上游教学图：anti_aliasing_aliasing.png](../img/04/11/anti_aliasing_aliasing.png)
 
+可能不是非常明显，但如果你靠近一点，仔细观察立方体的边缘，就应该能够看到锯齿状的图案。如果放大的话，你会看到下面的图案。
+
 ![上游教学图：anti_aliasing_zoomed.png](../img/04/11/anti_aliasing_zoomed.png)
 
-SSAA 先以更高分辨率完整着色，再缩小到目标分辨率，能同时改善更多类型的取样失真，但像素工作和存储开销较大。MSAA 把几何覆盖采样与通常的片段着色频率部分分离，常以较低代价改善多边形轮廓；不能因此说 SSAA 已完全失效或所有走样都由 MSAA 解决。
+你能够清楚地看见形成边缘的像素。这种现象被称为**走样**（Aliasing）。有很多种抗锯齿（Anti-aliasing，也称反走样）技术能够帮助我们缓解这种现象，从而产生更**平滑**的边缘。
+
+一种直观的办法叫做**超采样抗锯齿**（Super Sampling Anti-aliasing，SSAA）。它会使用比正常分辨率更高的分辨率来渲染场景，当图像输出时再下采样（Downsample）到正常的分辨率。虽然它确实能够缓解走样，但由于要比平时着色更多的样本，也会带来很大的性能开销。
+
+**多重采样抗锯齿**（Multisample Anti-aliasing，MSAA）借鉴了 SSAA 背后的理念。我们在这一节中会深入讨论 OpenGL 中内建的 MSAA 技术。
+
+> **补充（覆盖和着色）**　**MSAA 在一个像素内保留多个覆盖和深度/模板样本，以更细的几何覆盖信息平滑图元边缘。** 模型边缘连续变化，最终图像却只能用有限像素表示，单个覆盖判定容易形成阶梯，这种取样失真称为走样（aliasing）。
 
 OpenGL 规定多采样光栅化、附件和解析操作，驱动实现样本与着色调度；GLFW 只为默认窗口请求多采样格式，应用必须自行配置离屏 FBO。`GL_MULTISAMPLE` 状态不会把一个单采样附件变成多采样附件。
 
@@ -31,6 +39,8 @@ flowchart LR
 ```
 
 ## 多重采样
+
+为了理解什么是多重采样（Multisampling），以及它是如何解决锯齿问题的，我们有必要更加深入地了解 OpenGL 光栅器的工作方式。
 
 先用单采样像素网格理解光栅化：图元覆盖测试点才产生相应贡献，边缘经过像素但没有盖住测试点时，该像素不显示该图元。顶点坐标和像素不是一对一关系，光栅化也不是“决定顶点对应哪个片段”这么简单，而是把整个图元转换为片段及覆盖信息。
 
@@ -73,6 +83,8 @@ flowchart LR
 默认窗口附件和自建 FBO 是两套存储。即使默认窗口有四样本，应用后面建立的普通 `GL_TEXTURE_2D` 仍是单采样。模式 1 先画到单采样纹理再显示，用作与离屏 MSAA 的对照；这样比较不受默认窗口请求影响。
 
 ## 离屏 MSAA
+
+创建窗口时，我们可以让 GLFW 帮我们请求多重采样缓冲。然而，如果我们想要使用我们自己的帧缓冲来进行离屏渲染，那么我们就必须要自己动手生成多重采样缓冲了。
 
 离屏多采样可用纹理或 RBO。两种颜色附件都能用于渲染，但后续读取方式不同；同一 FBO 的相关附件必须满足匹配的样本数和固定样本位置等完整性要求。颜色多采样而深度单采样不能直接当作本例的完整配置。
 
@@ -173,6 +185,8 @@ bool resize_multisample(gpu_resources& resources, multisample_target& target, in
                                   GL_NEAREST);
 ```
 
+但如果我们想要使用多重采样帧缓冲的纹理输出来做像是后期处理这样的事情呢？之前的后期处理着色器需要一张普通的 2D 纹理。我们可以再生成一个帧缓冲对象，给它附加一张单采样的颜色纹理，把多重采样的颜色缓冲解析到这张纹理中，然后就可以像之前那样使用它了。
+
 解析后再绑定默认帧缓冲，画屏幕四边形、以 `sampler2D` 读取单采样颜色。模式 0 的轮廓效果应与使用匹配样本的默认 MSAA 路径对应，图中的原案例用于观察这种等价关系：
 
 ![上游教学图：anti_aliasing_multisampled.png](../img/04/11/anti_aliasing_multisampled.png)
@@ -214,8 +228,6 @@ void main() {
 
 ## 上游源码与附加资源
 
-以下保留底本引用的源码、资源与附加阅读入口；正文使用本仓库实现，外部旧演示与本地程序的组织可能不同。
-
 - [Django](http://bullteacher.com/)
 - [@文刀秋二](https://www.zhihu.com/people/edliu/answers)
 - [精彩介绍](https://www.zhihu.com/question/20236638/answer/14438218)
@@ -250,7 +262,7 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__11_anti_alia
 
 MSAA 在一个像素内保留多个覆盖、颜色和深度/模板样本。窗口默认附件由 GLFW 请求，离屏附件由应用创建；后处理通常先解析到单采样纹理，也可以用 sampler2DMS 自行读取样本。
 
-本篇承接前一篇，正文保留底本对应的小节与主案例。图片中的背包、箱子等属于上游演示，本仓库使用独立注明的教学场景；本仓库截图与上游图分开标注。图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
+图片出处见[资源记录](../img/04/README.md)，对应关系与验证边界见[覆盖清单](coverage.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-OpenGL/Anti-Aliasing)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。[GLFW 帧缓冲提示](https://www.glfw.org/docs/3.4/window_guide.html#window_hints_fb)。
 

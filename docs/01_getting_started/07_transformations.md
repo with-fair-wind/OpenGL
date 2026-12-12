@@ -29,7 +29,7 @@
 
 ![](../img/01/07/vectors.png)
 
-数学家喜欢在字母上方加一横表示向量，例如 $\bar{v}$。在公式中它们通常是这样的：
+数学家喜欢在字母上面加一横表示向量，比如说 $\bar{v}$。当用在公式中时，它们通常是这样的：
 
 $$
 \bar{v} = \begin{pmatrix} \color{red}x \\ \color{green}y \\ \color{blue}z \end{pmatrix}
@@ -37,7 +37,7 @@ $$
 
 为了便于想象，我们通常把向量的起点放在原点 (0, 0, 0)，让它指向某个点，此时它称为**位置向量**（Position Vector）。例如位置向量 (3, 5) 的起点是 (0, 0)，指向 (3, 5)。这样，向量既可以表示方向，也可以表示位置。
 
-和普通数字一样，向量也有多种运算（其中一些你可能已经见过）。
+和普通数字一样，我们也可以用向量进行多种运算（其中一些你可能已经看到过了）。
 
 ### 向量与标量运算
 
@@ -161,7 +161,7 @@ $$
 
 **一句话核心：** 矩阵是一个矩形的数字阵列，它有自己的一套运算规则；把变换编码进矩阵后，一次矩阵乘法就能完成原本需要多次手工计算的坐标变换。
 
-矩阵就是矩形的数字、符号或表达式数组，其中每一项叫做矩阵的**元素**（Element）。下面是一个 2×3 矩阵的例子：
+现在我们已经讨论了向量的基本运算，是时候看看矩阵了！简单来说，矩阵就是由数字、符号或表达式排成的矩形阵列，其中每一项叫做矩阵的**元素**（Element）。下面是一个 2×3 矩阵的例子：
 
 $$
 \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix}
@@ -205,6 +205,8 @@ $$
 
 ### 矩阵相乘
 
+到目前为止都还好，我们的例子都不复杂。不过矩阵与矩阵的乘法就不一样了。
+
 矩阵乘法并不复杂，但的确很难让人适应，并且有两条限制：
 
 1. 只有当**左侧矩阵的列数等于右侧矩阵的行数**时，两个矩阵才能相乘。
@@ -216,13 +218,17 @@ $$
 \begin{bmatrix} \color{red}1 & \color{red}2 \\ \color{green}3 & \color{green}4 \end{bmatrix} \cdot \begin{bmatrix} \color{blue}5 & \color{purple}6 \\ \color{blue}7 & \color{purple}8 \end{bmatrix} = \begin{bmatrix} \color{red}1 \cdot \color{blue}5 + \color{red}2 \cdot \color{blue}7 & \color{red}1 \cdot \color{purple}6 + \color{red}2 \cdot \color{purple}8 \\ \color{green}3 \cdot \color{blue}5 + \color{green}4 \cdot \color{blue}7 & \color{green}3 \cdot \color{purple}6 + \color{green}4 \cdot \color{purple}8 \end{bmatrix} = \begin{bmatrix} 19 & 22 \\ 43 & 50 \end{bmatrix}
 $$
 
-矩阵乘法是一系列乘法和加法的组合，它使用左侧矩阵的**行**和右侧矩阵的**列**：
+现在你可能会想，刚刚到底发生了什么？矩阵的乘法是一系列乘法和加法组合的结果，它使用到了左侧矩阵的**行**和右侧矩阵的**列**。我们可以看下面的图片。
 
 ![](../img/01/07/matrix_multiplication.png)
 
-取左侧矩阵的行和右侧矩阵的列，二者决定结果矩阵对应位置的值：结果矩阵第 i 行第 j 列的元素 = 左矩阵第 i 行的每个元素与右矩阵第 j 列的对应元素相乘后求和。结果矩阵的维度是 (n, m)，n 等于左侧矩阵的行数，m 等于右侧矩阵的列数——这也解释了为什么左矩阵列数必须等于右矩阵行数。
+计算一项的结果值时，先计算左侧矩阵对应行和右侧矩阵对应列的第一个元素之积，然后是第二个、第三个、第四个等等，最后把所有的乘积相加，这就是结果了。现在我们就能解释为什么左侧矩阵的列数必须和右侧矩阵的行数相等了。如果不相等，这一步的运算就无法完成了！
 
-我们用一个更大的例子来结束矩阵相乘的讨论。结果的第一行第一列取左矩阵第一行和右矩阵第一列，计算 $4\cdot4+2\cdot2+0\cdot9=20$。试着用纸笔算出其余八项，再与下式对照。刚开始可以把正在使用的一行和一列标出来。
+结果矩阵第 $i$ 行第 $j$ 列的元素来自左矩阵的第 $i$ 行和右矩阵的第 $j$ 列。结果矩阵的维度是 $n \times m$，$n$ 等于左侧矩阵的行数，$m$ 等于右侧矩阵的列数。
+
+如果在脑子里想象出这一乘法有些困难，别担心。不断地动手计算，如果遇到困难再回头看这页的内容。随着时间流逝，矩阵乘法对你来说会变成很自然的事。
+
+我们用一个更大的例子来结束对矩阵相乘的讨论。结果的第一行第一列取左矩阵第一行和右矩阵第一列，计算 $4\cdot4+2\cdot2+0\cdot9=20$。试着用纸笔算出其余八项，再与下式对照。刚开始可以把正在使用的一行和一列标出来。
 
 $$
 \begin{bmatrix}4&2&0\\0&8&1\\0&1&0\end{bmatrix}\cdot\begin{bmatrix}4&2&1\\2&0&4\\9&4&2\end{bmatrix}=\begin{bmatrix}20&8&12\\25&4&34\\2&0&4\end{bmatrix}
@@ -236,6 +242,8 @@ $$
 ## 矩阵与向量相乘
 
 向量其实就是一个 **N×1** 矩阵（N 个分量、1 列）。一个 **M×N** 矩阵与 **N×1** 向量相乘是合法的（矩阵列数等于向量行数），结果是一个 **M×1** 向量。这正是变换的核心：把有趣的 2D/3D 变换放进一个矩阵，用它乘以向量即可**变换**这个向量。
+
+但是为什么我们会关心矩阵能否乘以一个向量？很多有趣的 2D/3D 变换都可以放在一个矩阵中，用这个矩阵乘以我们的向量就能**变换**（Transform）这个向量。如果你仍然有些困惑，我们来看一些例子，你很快就能明白了。
 
 在 OpenGL 中，我们通常使用 **4×4** 的变换矩阵，因为大部分向量都是 4 分量的（xyz + 齐次坐标 w，见下文「位移」）。
 
@@ -369,7 +377,7 @@ flowchart LR
 
 ## 实践
 
-理论讲完了，是时候把知识用起来。本例的变换矩阵要由应用程序提供。幸运的是，有一个易于使用、面向 OpenGL 编程的数学库 GLM。
+现在我们已经解释了变换背后的理论，是时候将这些知识利用起来了。OpenGL 3.3 核心配置不会替应用程序构造这些变换矩阵。我们可以定义自己的数学类和函数，也可以使用已经做好的数学库。幸运的是，有个易于使用、专门为 OpenGL 量身定做的数学库，那就是 GLM。
 
 ### GLM
 
@@ -422,7 +430,7 @@ GLM 是 OpenGL Mathematics 的缩写，是一个只有头文件的库。可以�
 
 `glm::rotate`、`glm::scale` 都将传入矩阵右乘新矩阵，所以固定案例构造的是 $R S$。对列向量左乘这个组合矩阵时，先应用缩放，再应用旋转。[GLM 1.0.1 变换实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)
 
-**将矩阵传给着色器。** GLSL 里也有 `mat4`。把矩阵声明为顶点着色器的 uniform，用它乘以位置向量，再写入 `gl_Position`。以下 GLSL 摘自同一目标的 `vertex_shader_source`。
+下一个大问题是，如何把矩阵传递给着色器？我们在前面简单提到过 GLSL 里也有一个 `mat4` 类型。所以我们将修改顶点着色器，让它接收一个 `mat4` 类型的 uniform 变量，然后再用这个矩阵乘以位置向量，将结果写入 `gl_Position`。以下 GLSL 摘自同一目标的 `vertex_shader_source`。
 ```glsl
 #version 330 core
 layout (location = 0) in vec3 a_pos;
@@ -468,8 +476,10 @@ void main()
 
 ### 练习
 
-1. 在最后的矩形动画中交换旋转矩阵和平移矩阵的乘法顺序。观察矩形中心是否改变，解释原因。[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/transformations-exercise1)
-2. 再调用一次 `glDrawElements` 绘制另一个矩形，只用变换把它放在左上角，并让它不断缩放而不旋转。可以用 `sin` 生成缩放因子，观察负因子怎样改变各轴朝向。[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.2.transformations_exercise2/transformations_exercise2.cpp)
+1. 使用最后一个应用在箱子上的变换，尝试交换旋转矩阵和平移矩阵的乘法顺序。看看发生了什么，试着想想为什么会发生这样的事情。[参考解答](https://learnopengl.com/code_viewer.php?code=getting-started/transformations-exercise1)
+2. 尝试再次调用 `glDrawElements` 画出第二个箱子，**只**使用变换将其摆放在不同的位置。让这个箱子被摆放在窗口的左上角，并且会不断地缩放，而不是旋转。`sin` 函数在这里会很有用，不过要注意，负的缩放因子会反转相应坐标轴的方向。[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/5.2.transformations_exercise2/transformations_exercise2.cpp)
+
+> **补充（变换顺序）**　这里的“箱子”是贴了纹理的矩形。右下角自转的代码用 $TR$，已经是先旋转再位移。练习要试的是 $RT$，可以观察矩形的中心是否还停留在右下角。
 
 ## 本仓库示例
 

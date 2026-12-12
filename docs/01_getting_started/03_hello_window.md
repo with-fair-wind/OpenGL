@@ -9,7 +9,9 @@
 | 翻译 | Geequlim, Krasjet |
 | 校对 | 暂未校对 |
 
-让我们试试能不能让 GLFW 正常工作。首先，新建一个 `.cpp` 文件，再把下面的头文件加入到文件开头。这里使用本仓库的 `apps/01_getting_started/01_hello_window/main.cpp`。
+让我们试试能不能让 GLFW 正常工作。首先，新建一个 `.cpp` 文件，然后把下面的代码粘贴到该文件的最前面。
+
+> **本仓库示例**　这里使用 `apps/01_getting_started/01_hello_window/main.cpp`。
 
 ## 包含头文件
 
@@ -136,11 +138,11 @@ void* load_gl_function(const char* name) {
 
 在开始渲染之前还有一件事要做：设置视口（Viewport），让 OpenGL 知道要把图元坐标映射到帧缓冲的哪块区域。可以调用 `glViewport` 来设置它的位置和尺寸。前两个参数控制视口左下角的位置，第三、第四个参数控制宽高（像素）。本例用帧缓冲尺寸覆盖整个客户区。
 
-视口可以小于帧缓冲。例如，应用可以对同一帧设置两个视口，让分别提交的图元落在左右两块区域。需要限制清除或片段写入的范围时，可用剪裁测试来限制。[OpenGL 3.3 核心规范 §2.13.1、§4.1.2、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
+我们实际上也可以将视口的宽度和高度设置得比帧缓冲小，这样就可以把场景画在窗口的一部分，在其余区域显示一些其它元素。例如，应用可以对同一帧设置两个视口，让分别提交的图元落在左右两块区域。需要限制清除或片段写入的范围时，可用裁剪测试。[OpenGL 3.3 核心规范 §2.13.1、§4.1.2、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
 > **重要：** 当视口的左下角为 `(0, 0)`，宽高为 800×600 时，NDC 中的 `(-0.5, 0.5)` 映射到窗口坐标 `(200, 450)`。默认裁剪体对应 NDC 的 `[-1, 1]`，视口变换把 x、y 轴的这个范围分别映射到 `[0, 800]` 和 `[0, 600]`。[OpenGL 3.3 核心规范 §2.13.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
 
-然而，当用户改变窗口大小时，视口也应该跟着调整。我们可以给窗口注册一个回调函数（Callback Function），让 GLFW 在帧缓冲尺寸改变时调用它。
+然而，当用户改变窗口的大小的时候，视口也应该被调整。我们可以给窗口注册一个回调函数（Callback Function），让 GLFW 在帧缓冲尺寸改变时调用它。
 
 ```c++
 void framebuffer_size_callback(GLFWwindow*, int width, int height) {
@@ -170,7 +172,7 @@ void framebuffer_size_callback(GLFWwindow*, int width, int height) {
 
 ## 准备好你的引擎
 
-我们可不希望只绘制一个图像之后我们的应用程序就立即退出并关闭窗口。我们希望程序在我们主动关闭它之前不断绘制图像并能够接受用户输入。因此，我们需要在程序中添加一个 `while` 循环，称为**渲染循环**（Render Loop）。先看只交换缓冲和处理事件的基本形式：
+我们可不希望只绘制一个图像之后我们的应用程序就立即退出并关闭窗口。我们希望程序在我们主动关闭它之前不断绘制图像并能够接受用户输入。因此，我们需要在程序中添加一个 `while` 循环，我们可以把它称之为**渲染循环**（Render Loop）。它会一直运行，直到窗口的关闭标志被设置。先看只交换缓冲和处理事件的基本形式：
 
 ```text
 while (窗口还没有被请求关闭) {
@@ -239,7 +241,7 @@ while (窗口还没有被请求关闭) {
 
 ### 输入
 
-我们同样希望能够在 GLFW 中实现一些输入控制，这可以通过使用 GLFW 的几个输入函数来完成。我们将会使用 GLFW 的 `glfwGetKey` 函数，它需要一个窗口以及一个按键作为输入。这个函数将会返回 GLFW 为该窗口保存的按键状态。本仓库示例把输入逻辑放在匿名命名空间里的 `process_input` 函数中，让所有的输入代码保持整洁：
+我们同样也希望能够在 GLFW 中实现一些输入控制，这可以通过使用 GLFW 的几个输入函数来完成。我们将会使用 GLFW 的 `glfwGetKey` 函数，它需要一个窗口以及一个按键作为输入。这个函数将会返回 GLFW 为该窗口保存的按键状态。本仓库示例把输入逻辑放在匿名命名空间里的 `process_input` 函数中，让所有的输入代码保持整洁：
 
 ```c++
 void process_input(GLFWwindow* window) {
@@ -250,15 +252,17 @@ void process_input(GLFWwindow* window) {
 }
 ```
 
-这里检查用户是否按下了退出键（Esc）。`glfwGetKey` 会返回 `GLFW_PRESS` 或 `GLFW_RELEASE`。用户按下 Esc 时，我们调用 `glfwSetWindowShouldClose`，把关闭标志设为 `GLFW_TRUE`。下一次检查 `while` 条件时，循环就会结束。
+这里我们检查用户是否按下了退出键（Esc）。如果没有按下，`glfwGetKey` 会返回 `GLFW_RELEASE`。如果用户的确按下了退出键，我们将通过 `glfwSetWindowShouldClose` 把窗口的关闭标志设置为 `GLFW_TRUE`。下一次检查 `while` 循环的条件时，循环就会结束。
 
-接下来，在渲染循环的每次迭代中调用 `process_input(window)`。这样我们就能在每帧检查按键并作出处理。窗口由循环结束后的清理代码销毁。
+接下来，在渲染循环的每次迭代中调用 `process_input(window)`。这就给我们一个非常简单的方式来检测特定的键是否被按下，并在每一帧做出处理。
+
+> **补充**　设置关闭标志后，程序会在下一次判断循环条件时退出循环。窗口由循环结束后的清理代码销毁。
 
 > **进阶（轮询与按键回调）：** **轮询适合按当前状态持续更新，回调适合接收每次按键变化。** 本例用 `glfwGetKey` 检查 Esc，用空格从释放变为按下的边沿切换颜色。很短的按键可能在相邻两次查询之间完成。需要逐次接收时可注册 `glfwSetKeyCallback`，它区分按下、释放和长按产生的重复事件。[GLFW 按键输入](https://www.glfw.org/docs/3.4/input_guide.html#input_key)
 
 ### 渲染
 
-我们要把所有渲染（Rendering）操作放到渲染循环中，这样渲染指令就会在每次迭代中得到执行。下面是加入输入处理与清屏后，本仓库示例的完整循环：
+我们要把所有的渲染（Rendering）操作放到渲染循环中，因为我们想让这些渲染指令在每次渲染循环迭代的时候都能被执行。为了测试一切都正常工作，我们使用一个自定义的颜色清空屏幕。下面是加入输入处理与清屏后，本仓库示例的完整循环：
 
 ```c++
     bool use_color{true};
@@ -293,7 +297,7 @@ void process_input(GLFWwindow* window) {
     }
 ```
 
-为了测试一切是否正常，我们先使用自定义的颜色清空窗口。下面单独看一下清屏的代码：
+为了测试一切都正常工作，我们使用一个自定义的颜色清空屏幕。下面单独看一下清屏的代码：
 
 ```c++
         // OpenGL: glClearColor 只是在 OpenGL 状态机中设置“清屏颜色”，
@@ -309,9 +313,9 @@ void process_input(GLFWwindow* window) {
         glClear(GL_COLOR_BUFFER_BIT);
 ```
 
-在每次迭代开始时，我们通常希望先清除本帧要用的缓冲，再开始绘制。可以调用 `glClear` 来完成。它接受一个缓冲位掩码，`GL_COLOR_BUFFER_BIT`、`GL_DEPTH_BUFFER_BIT` 和 `GL_STENCIL_BUFFER_BIT` 分别选择颜色、深度与模板缓冲，可以按位或组合。由于现在只关心颜色值，所以这里仅清除颜色缓冲。
+在每个新的渲染迭代开始的时候，我们通常希望先清屏。我们可以通过调用 `glClear` 函数来清空屏幕的颜色缓冲，它接受一个缓冲位掩码来指定要清空的缓冲，可能的缓冲位有 `GL_COLOR_BUFFER_BIT`、`GL_DEPTH_BUFFER_BIT` 和 `GL_STENCIL_BUFFER_BIT`。这些位可以按位或组合。由于现在我们只关心颜色值，所以我们只清空颜色缓冲。
 
-除了 `glClear`，我们还调用了 `glClearColor` 来设置清屏颜色。执行 `glClear` 时，颜色缓冲会用先前设置的颜色填充。本例用 `0.10F`、`0.14F` 和 `0.18F` 三个 RGB 分量得到深蓝灰色，alpha 设为 1。按空格可切回黑色，再按一次恢复。
+注意，除了 `glClear` 之外，我们还调用了 `glClearColor` 来设置清空屏幕所用的颜色。当调用 `glClear` 函数清除颜色缓冲时，本例整个颜色缓冲都会被填充为 `glClearColor` 所设置的颜色。本例用 `0.10F`、`0.14F` 和 `0.18F` 三个 RGB 分量得到深蓝灰色，alpha 设为 1。按空格可切回黑色，再按一次恢复。
 
 > **重要：** 你应该能够回忆起来我们在 *OpenGL* 这节教程的内容：`glClearColor` 函数是一个**状态设置**函数，而 `glClear` 函数则是一个**状态使用**的函数，它使用了当前的状态来获取应该清除为的颜色。这正是 OpenGL 状态机模型在第一个真实程序里的体现。
 
@@ -319,7 +323,9 @@ void process_input(GLFWwindow* window) {
 
 ![](../img/01/03/hellowindow2.png)
 
-好了，我们已经可以在渲染循环里加入更多绘制命令了。下一节就用这个窗口画出第一个三角形。[彩色清屏参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/1.2.hello_window_clear/hello_window_clear.cpp)
+好了，现在我们已经做好在渲染循环中添加更多渲染调用的准备了。不过这是[下一节](04_hello_triangle.md)的内容了，这一节的内容已经够多了。
+
+[彩色清屏参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/1.2.hello_window_clear/hello_window_clear.cpp)
 
 ## 本仓库示例
 

@@ -2,14 +2,14 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 原文 | [Assimp](http://learnopengl.com/#!Model-Loading/Assimp) |
+| 原文 | [Assimp](https://learnopengl.com/Model-Loading/Assimp) |
 | 作者 | JoeyDeVries |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/01%20Assimp.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/03%20Model%20Loading/01%20Assimp/) |
 | 本仓库示例 | [`apps/03_model_loading/01_assimp/`](../../apps/03_model_loading/01_assimp/) |
 | 翻译 | Cocoonshu, Krasjet, [Geequlim](http://geequlim.com) |
 | 校对 | 暂未校对 |
 
-到目前为止的所有场景中，我们一直都在滥用我们的箱子朋友，但时间久了即使是最好的朋友也会感到无聊。在日常的图形程序中，通常都会使用非常复杂且好玩的模型，它们比静态的箱子要好看多了。然而，和箱子对象不同，我们不太能够对像是房子、汽车或者人形角色这样的复杂形状手工定义所有的顶点、法线和纹理坐标。我们想要的是将这些模型（Model）**导入**（Import）到程序当中。模型通常都由 3D 艺术家在 [Blender](http://www.blender.org/)、[3DS Max](http://www.autodesk.nl/products/3ds-max/overview) 或者 [Maya](http://www.autodesk.com/products/autodesk-maya/overview) 这样的工具中精心制作。
+到目前为止的所有场景中，我们一直都在滥用我们的箱子朋友，但时间久了甚至是我们最好的朋友也会感到无聊。在日常的图形程序中，通常都会使用非常复杂且好玩的模型，它们比静态的箱子要好看多了。然而，和箱子对象不同，我们不太能够对像是房子、汽车或者人形角色这样的复杂形状手工定义所有的顶点、法线和纹理坐标。我们想要的是将这些模型（Model）**导入**（Import）到程序当中。模型通常都由 3D 艺术家在 [Blender](http://www.blender.org/)、[3DS Max](http://www.autodesk.nl/products/3ds-max/overview) 或者 [Maya](http://www.autodesk.com/products/autodesk-maya/overview) 这样的工具中精心制作。
 
 这些所谓的 **3D 建模工具**（3D Modeling Tool）可以让艺术家创建复杂的形状，并使用一种叫做 **UV 映射**（uv-mapping）的手段来应用贴图。这些工具将会在导出到模型文件的时候自动生成所有的顶点坐标、顶点法线以及纹理坐标。这样即使不了解图形技术细节，艺术家们也拥有一套强大的工具来构建高品质的模型。所有的技术细节都隐藏在了导出的模型文件中——但是，作为图形开发者，我们就**必须**要了解这些技术细节了。
 
@@ -53,11 +53,19 @@ flowchart TB
     M2 -->|"mMaterialIndex"| MAT2["aiMaterial #1"]
 ```
 
-关键设计点：**aiNode 只存「结构」不存「数据」**——同一 mesh 可以被多个节点引用，相同物体出现 N 次（一排相同的树）时，数据只有一份、节点变换各不相同，这正是**实例化**（instancing）思想的雏形；**节点变换是局部的**，沿树累计相乘才得到世界变换——与第一章坐标系统的 model 矩阵层级完全同构；**aiMaterial 只存贴图路径**（如 OBJ 的 `map_Kd`）而不是像素——真正的纹理要由应用自己（用 stb_image）加载。
+关键设计点：**aiNode 只存「结构」不存「数据」**——同一 mesh 可以被多个节点引用，相同物体出现 N 次（一排相同的树）时，数据只有一份、节点变换各不相同，这正是**实例化**（instancing）思想的雏形；**节点变换是局部的**，沿树累计相乘才得到世界变换——与第一章坐标系统的 model 矩阵层级完全同构；**材质保存贴图的引用**，如 OBJ 的 `map_Kd` 所引用的路径。外部图像由应用利用 stb_image 读取。某些格式可将纹理内嵌在场景中，应用需要从 `aiScene` 取得相应数据。
 
 ## 构建与引入 Assimp
 
-你可以在 Assimp 的 [GitHub 页面](https://github.com/assimp/assimp/blob/master/Build.md)中选择相应的版本。原文建议自己编译 Assimp 库，因为它们的预编译库并不一定能适用于所有系统（涉及的 CMake 配置、DirectX SDK 报错等细节见原文）。
+你可以在 Assimp 的 [GitHub 页面](https://github.com/assimp/assimp/releases)中选择相应的版本。自己编译时可以复用[创建窗口](../01_getting_started/02_creating_a_window.md#构建-glfw)一节的 CMake 流程。
+
+1. 下载源码，选择源码目录和单独的构建目录。在 CMake 中选好生成器和目标架构。如果应用程序是 x64，库也构建为 x64。
+2. 配置、生成并编译。使用 Visual Studio 生成器时，可打开生成的解决方案，选择应用程序对应的 Debug 或 Release 配置。Assimp 提供 `BUILD_SHARED_LIBS` 选项来选择动态库或静态库。
+3. 编译应用时使用对应版本的头文件和库。如果构建的是 Windows 动态库，链接时还要使用导入库，运行时需要能找到 DLL，例如将 DLL 放到可执行文件旁。构建目录里的具体位置会随生成器和配置变化，可以用 CMake 的安装目标集中收集头文件和库。
+
+构建 Assimp 时可能会出现一些问题。过去在 Windows 上配置某些需要 DirectX 的工具时，CMake 可能会报告 `Could not locate DirectX`。这时先看错误来自哪个目标。需要用 Direct3D 显示模型的查看器和只负责导入模型的库，对图形接口的依赖并不相同。
+
+> **补充（旧版构建环境）**　安装旧版 DirectX SDK 还可能遇到 S1023 错误。本仓库通过 Conan 引入 Assimp 5.4.3，仅使用模型导入功能，不需要为此安装旧版 SDK 或卸载现有的运行库。手工编译时请查阅对应版本的[构建说明](https://github.com/assimp/assimp/blob/v5.4.3/Build.md)和[构建选项](https://github.com/assimp/assimp/blob/v5.4.3/CMakeLists.txt)。
 
 本仓库通过 **Conan 2** 引入，无需任何手工构建步骤：`conanfile.py` 中声明 `self.requires("assimp/5.4.3")`，CMake 侧 `find_package(assimp CONFIG REQUIRED)` 后链接 `assimp::assimp` 目标即可。由于 assimp 传递依赖了旧版 stb，本仓库在 conanfile 中用 `force=True` 把 stb 统一到项目版本（详见 [`docs/build.md`](../build.md)）。
 

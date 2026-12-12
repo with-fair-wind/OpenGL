@@ -6,22 +6,30 @@
 | 作者 | Joey de Vries |
 | 翻译 | [Django](http://bullteacher.com/) |
 | 校对 | [AoZhang](https://github.com/SuperAoao) |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/02%20Gamma%20Correction.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/02%20Gamma%20Correction/) |
 | 本仓库示例 | [main.cpp](../../apps/05_advanced_lighting/02_gamma_correction/main.cpp) |
 
-**把颜色解码到线性空间进行光照，再对最终结果编码一次；不要对法线、深度等数据贴图应用颜色传递函数。** 本篇把图片中的数值、线性光照量与显示编码分开。原译文附有“尚未重写”的提示，本仓库已对照英文与 OpenGL 3.3 规范重写；其中关于人眼、设备和 sRGB 的绝对化说法不作为技术结论沿用。
+> **译注**　中文站提示本节暂未完全重写，建议对照[英文原文](https://learnopengl.com/Advanced-Lighting/Gamma-Correction)阅读。
 
-历史 CRT 的电压与发光亮度大致呈幂函数关系。用归一化码值 $C$ 和亮度 $L$ 描述这种简化模型，可写为 $L\approx C^{2.2}$。例如把码值从 0.5 加到 1，不意味着发光亮度只增加一倍。现代显示链路还涉及色彩管理、显示器特性和系统合成，不能直接把 CRT 电压模型当作所有设备的精确响应。
+当我们计算出场景中所有像素的最终颜色以后，我们就必须把它们显示在显示器上。过去，大多数显示器是阴极射线管显示器（CRT）。这些显示器有一个物理特性就是两倍的输入电压并不能产生两倍的亮度。用归一化的输入 $C$ 和亮度 $L$ 描述这种简化的关系，可以写成 $L\approx C^{2.2}$。这里的指数就是我们常说的显示器 Gamma。先来看看下面这两行灰阶。
 
 ![上游教学图：gamma_correction_brightness.png](../img/05/02/gamma_correction_brightness.png)
 
-人对暗部变化更敏感，是非线性编码能有效利用有限码值的重要背景，但“感知亮度”并不是“光子数”或线性 RGB 的同义词，也没有一个适用于所有观察条件的“感知翻倍”公式。原译注用灰阶帮助区分物理量与感觉，这个区别应保留，具体感知不能简单由固定 2.2 次幂定义。
+比较一下这两行灰阶。哪一行看起来从黑到白变化得更均匀？再看看靠近黑色的几格，同样大小的数值变化，在暗部和亮部看起来一样明显吗？
+
+> **译注（物理亮度与感知亮度）**　从 0.1 到 0.2 和从 0.4 到 0.8，两个数值都翻了一倍，但这并不保证人眼感觉到的亮度恰好也翻倍。人眼对暗部的变化往往更敏感。显示器的发光亮度、图像里存储的数值和人眼感受到的明暗是三个不同的量。
+
+> **补充（线性光照）**　**把颜色解码到线性空间进行光照，再对最终结果编码一次；不要对法线、深度等数据贴图应用颜色传递函数。** 本篇把图片中的数值、线性光照量与显示编码分开。
 
 ![上游教学图：gamma_correction_gamma_curves.png](../img/05/02/gamma_correction_gamma_curves.png)
 
 曲线图中的直线代表线性量与其数值成比例，弯曲曲线代表码值经过非线性响应。例如 $0.5^{2.2}\approx0.218$，所以码值 1 相对于码值 0.5 对应的亮度比约为 4.59。在线性光照公式里把强度翻倍，与在编码后的图片上直接把 RGB 翻倍，不是同一操作。过去靠提高灯光参数“补亮”的场景，接入线性流程后需要重新调参。
 
+> **补充（显示设备）**　这里用 CRT 的近似幂函数帮助理解曲线。现代显示链路还涉及色彩管理、显示器特性和系统合成，不能把这个模型当作所有设备的精确响应。
+
 ![上游教学图：gamma_correction_example.png](../img/05/02/gamma_correction_example.png)
+
+比较一下两幅图中较暗的区域。通过 Gamma 校正，我们又能分辨出许多原来挤在一起的暗部细节。接下来看看这是怎么做到的。
 
 OpenGL 规范定义纹理的 sRGB 解码和帧缓冲的 sRGB 编码；驱动执行转换，应用给材质指定正确格式并安排只编码一次。GLFW 只能请求窗口系统提供 sRGB 能力，不能保证结果。本例因此使用格式明确的自建 sRGB 输出附件，再把已编码结果复制到窗口。
 
@@ -36,7 +44,9 @@ flowchart LR
 
 ## Gamma 校正
 
-在纯幂模型中，编码为 $C=L^{1/2.2}$，随后设备响应 $C^{2.2}$ 恢复到线性亮度。线性 0.5 先编码约为 0.73，经过响应后仍约为 0.5。这里的操作是取幂，不是“乘上一条曲线”；0 和 1 之外的中间值才会变化。
+Gamma 校正（Gamma Correction）的思路是在最终的颜色输出到显示器之前，先对颜色应用显示响应的逆变换。回顾前面的曲线图，我们可以看到另一条曲线，它与显示器的 Gamma 曲线互为反函数。在这个简化模型里，我们先对线性值取 $1/2.2$ 次幂，显示器再对它取 $2.2$ 次幂，两个操作就会相互抵消。
+
+> **补充（算一算）**　在纯幂模型中，编码为 $C=L^{1/2.2}$，随后设备响应 $C^{2.2}$ 恢复到线性亮度。线性 0.5 先编码约为 0.73，经过响应后仍约为 0.5。这里的操作是取幂，不是“乘上一条曲线”；0 和 1 之外的中间值才会变化。
 
 > **原提示与修订：** 2.2 是常用近似，**sRGB 不是纯 Gamma 2.2**。它包含接近黑色处的线性段和其他区间的 2.4 次幂段。游戏的亮度滑块也不能替代对附件格式、输入颜色空间和最终编码次数的检查。
 
@@ -123,6 +133,8 @@ void main() {
 
 ### sRGB 纹理
 
+当你在计算机上绘制或编辑一张图片时，你所选择的颜色通常是根据显示器上看到的效果决定的。假如把图片里暗红色的数值翻一倍，显示出来的红光强度也一定会翻一倍吗？我们已经看到，这取决于图像的编码方式。
+
 照片、绘画和为显示而制作的颜色贴图经常采用 sRGB 编码，但不是所有图片都如此，应以资源约定为准。若把编码值直接当作线性反照率参与光照，随后又执行最终编码，就会得到错误的亮度关系。
 
 ![上游教学图：gamma_correction_srgbtextures.png](../img/05/02/gamma_correction_srgbtextures.png)
@@ -163,6 +175,8 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
 
 ## 衰减
 
+Gamma 校正的另一个影响体现在光照衰减上。回想一下我们之前讨论过的点光源。把物体移到离光源两倍远的地方，我们希望它接收到的直接光照变为原来的多少呢？
+
 理想点光源在自由空间、固定接收方向等条件下满足距离平方反比，即 $a(d)=1/d^2$。实际局部光照还需考虑接收面的余弦项、材质与光源模型，不能将这个公式称为适用于所有光源的完整规律。
 
 ![上游教学图：gamma_correction_attenuation.png](../img/05/02/gamma_correction_attenuation.png)
@@ -175,10 +189,7 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
 
 > **进阶（一次编码）：** **检查颜色管线时先检查数据含义，再看开关。** 同一个 RGBA 字节数组可以被当作显示颜色，也可以是四个无关参数。硬件只按格式执行解码，不知道美术资源的真实含义。调试可固定光源和几何，分别比较原始字节、采样后的线性值和最终输出，避免同时改灯光、衰减、贴图和 Gamma 后失去可定位的对照。
 
-
 ## 附加资源
-
-保留底本中的源码、资源与阅读入口。外部旧程序的文件组织与本仓库不同，实际实现以本文标注的本地目标为准。
 
 - [答案](https://www.zhihu.com/question/27467127/answer/37602200)
 - [这里](https://learnopengl.com/code_viewer_gh.php?code=src/5.advanced_lighting/2.gamma_correction/gamma_correction.cpp)
@@ -212,7 +223,9 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__02_gamma_c
 
 ## 本章整体回顾
 
-输入解码、线性计算和最终编码是三个环节；颜色格式与数值数据格式必须分别选择。 本篇保留原小节、教学图片及附加资源，程序资源与上游截图的对应和差异见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
+输入解码、线性计算和最终编码是三个环节；颜色格式与数值数据格式必须分别选择。
+
+图片和示例资源见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-Lighting/Gamma-Correction)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 

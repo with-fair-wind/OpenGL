@@ -6,12 +6,14 @@
 | 作者 | Joey de Vries |
 | 翻译 | [Django](http://bullteacher.com/) |
 | 校对 | 暂无 |
-| 来源 | [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/05%20Parallax%20Mapping.md) |
+| 来源 | [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/05%20Parallax%20Mapping/) |
 | 本仓库示例 | [main.cpp](../../apps/05_advanced_lighting/06_parallax_mapping/main.cpp) |
 
-**视差贴图沿观察方向修改纹理坐标，以较少几何模拟表面深度；它本身不移动顶点。** 法线贴图改变反射方向，视差贴图改变“应看见纹理的哪个位置”，两者结合才让外观深度和光照细节相互配合。它不是一种光照方程，因此仍可和不同的直接光照模型组合。
+> **译注**　中文站提示本节暂未完全重写，建议对照[英文原文](https://learnopengl.com/Advanced-Lighting/Parallax-Mapping)阅读。
 
-原译文把视差映射与真实几何位移混写，本篇明确区分：位移贴图可以真正移动细分网格的顶点；本篇的视差映射在片段阶段估计交点，两个三角形的位置与深度轮廓仍保持原样。原“未重写”提示对应的技术内容已重新核校。
+视差贴图（Parallax Mapping）和法线贴图一样，能够极大地提升表面细节，使之具有深度感。它也利用了视错觉，与法线贴图一起使用能够产生非常有趣的效果。在开始学习视差贴图之前，建议先对法线贴图，特别是切线空间有较好的理解。
+
+我们先看看怎样让一个平面真正产生起伏。假设有一张表示表面高度的纹理，我们可以根据每个顶点所在位置的高度，沿着表面法线移动这个顶点。这种做法叫做**位移贴图**（Displacement Mapping）。
 
 ![上游教学图：parallax_mapping_height_map.png](../img/05/06/parallax_mapping_height_map.png)
 
@@ -19,19 +21,31 @@
 
 ![上游教学图：parallax_mapping_plane_heightmap.png](../img/05/06/parallax_mapping_plane_heightmap.png)
 
-上游图示的表面只用两个三角形产生外观深度，提示我们不必为每个纹素增添一个顶点。但这样的平面仍无法自动改变真实遮挡和轮廓。
+移动顶点有一个问题。为了表现细小的起伏，平面必须由很多顶点组成。我们能否不用这么多顶点就取得相似的效果呢？事实上，上图中的表面只用了两个三角形。
+
+视差贴图背后的思想是根据观察方向和高度贴图修改纹理坐标，使一个片段所在的表面看起来比实际更高或者更低。为了理解它是如何工作的，看看下面这张砖块表面的图片。
+
+> **补充**　**视差贴图沿观察方向修改纹理坐标，以较少几何模拟表面深度；它本身不移动顶点。** 法线贴图改变反射方向，视差贴图改变“应看见纹理的哪个位置”，两者结合才让外观深度和光照细节相互配合。它不是一种光照方程，因此仍可和不同的直接光照模型组合。
 
 ![上游教学图：parallax_mapping_plane_height.png](../img/05/06/parallax_mapping_plane_height.png)
 
-图中 A 是观察射线与原平面的交点，B 是与假想起伏表面的交点。如果在 A 的片段位置改用 B 对应的 UV，观察者就获得表面起伏的错觉。先用 A 处的高度估计沿视线的位移，再取与表面纹理平行的两个分量。
+图中 A 是观察射线与原平面的交点，B 是与假想起伏表面的交点。如果在 A 的片段位置改用 B 对应的纹理坐标，观察者就获得了表面起伏的错觉。
+
+问题是，怎样从点 $A$ 得到点 $B$ 的纹理坐标呢？视差贴图尝试通过对从片段到观察者的方向向量 $V$ 进行缩放的方式解决这个问题。我们在点 $A$ 处采样高度贴图，得到高度 $H(A)$，再用它来估计沿着观察方向应该走多远。下图展示了经缩放得到的向量 $P$。
 
 ![上游教学图：parallax_mapping_scaled_height.png](../img/05/06/parallax_mapping_scaled_height.png)
 
-单次高度估计只对变化缓慢的表面较合理；高度骤变时，估计的点可能与真实交点相差很远。
+我们随后选出 $P$ 中与平面对齐的分量作为纹理坐标的偏移量。对于同一个观察方向，片段的高度越高，位移的量就越大。
+
+这个技巧在大多数时候都没问题，但点 $B$ 是粗略估算得到的。当表面的高度变化很快的时候，看起来就不会真实，因为向量 $P$ 的终点可能离 $B$ 很远，就像下图这样。
 
 ![上游教学图：parallax_mapping_incorrect_p.png](../img/05/06/parallax_mapping_incorrect_p.png)
 
-观察向量必须放到与 UV 方向对应的切线空间，才能把 X/Y 当作 U/V 偏移；直接取世界向量 XY 会在旋转模型后失效。应用决定高度定义、方向和尺度，OpenGL 提供线性纹理采样与片段丢弃，驱动执行求交近似，GLFW 仍只负责窗口和输入。
+我们一直都在假设平面朝向正 z 方向。如果平面朝向另外一个方向，应该选出 $P$ 的哪两个分量呢？这听起来很像我们在法线贴图一节中遇到的问题。
+
+将片段到观察者的向量 $V$ 转换到切线空间中，经变换的 $P$ 向量的 x 和 y 分量将与表面的切线和副切线向量对齐。由于切线和副切线向量与表面纹理坐标的方向相同，我们可以用 $P$ 的 x 和 y 分量作为纹理坐标的偏移量，这样就不用考虑表面的方向了。
+
+理论都有了，下面我们来动手实现视差贴图。
 
 ```mermaid
 flowchart LR
@@ -46,7 +60,9 @@ flowchart LR
 
 ## 视差贴图
 
-本例仍从平面两组三角形计算切线基，顶点阶段把相机与表面位置送入切线空间。颜色、法线与深度资源来自同一组材质；模式 0 只有法线贴图，模式 1 开启基本视差，模式 2 开启偏移限制版本。
+我们将使用一个简单的 2D 平面，在把它发送给 GPU 之前先计算它的切线和副切线向量，和法线贴图教程做的差不多。我们将向平面贴上漫反射贴图、法线贴图以及一张位移贴图。为什么要将视差贴图和法线贴图连用呢？因为视差贴图产生了表面位移的错觉，当光照不匹配时这种错觉就被破坏了。配套使用描述同一表面的法线贴图和高度贴图，光照才能和位移相匹配。
+
+> **本仓库示例**　本例仍从平面两组三角形计算切线基，顶点阶段把相机与表面位置送入切线空间。颜色、法线与深度资源来自同一组材质；模式 0 只有法线贴图，模式 1 开启基本视差，模式 2 开启偏移限制版本。
 
 ```glsl
 #version 330 core
@@ -137,9 +153,13 @@ vec2 parallax_coords(vec2 uv, vec3 view_dir) {
 
 丢弃并没有真的生成侧面，不能无条件用于需要连续平铺的任意网格。基本视差在陡峭高度上仍可能出现拉伸或错误覆盖。
 
+看起来不错，运行起来也很快，因为这一步只需要额外采样一次高度图。不过，如果从侧面看过去，表面起伏陡峭的地方就会出现问题。试着在下面这幅图里找到这些地方。
+
 ![上游教学图：parallax_mapping_issues.png](../img/05/06/parallax_mapping_issues.png)
 
 ## 陡峭视差映射
+
+**陡峭视差映射**（Steep Parallax Mapping）是视差映射的扩展。原理是一样的，但这次我们会沿着观察射线采样多次。通过增加采样次数，即使高度变化非常陡峭，我们也有机会得到更准确的交点。
 
 将归一化深度 [0,1] 分为 N 层，步长 $\Delta d=1/N$，每层的 UV 步长为 $\Delta\mathbf{uv}=\mathbf V_{ts}.xy/\mathbf V_{ts}.z\cdot h/N$。从原 UV 和层深度 0 出发，沿负 UV 偏移逐步进入表面，比较“当前层深度”和“该 UV 的深度图值”。
 
@@ -161,7 +181,7 @@ vec2 parallax_coords(vec2 uv, vec3 view_dir) {
 
 ## 视差遮蔽映射
 
-POM（Parallax Occlusion Mapping）仍先找到首次穿越，只把“返回当前层”替换成“在上一层与当前层之间估计交点”。它不需要重新从顶层开始。
+**视差遮蔽映射**（Parallax Occlusion Mapping，POM）和陡峭视差映射的原理相同。找到第一次穿过表面的深度层以后，我们先不急着使用这一层的纹理坐标。真正的交点应该在穿过表面之前和之后的两个采样点之间。我们可以根据这两个位置处射线深度与贴图深度的差值，在线性插值时决定应该更靠近哪一个点。看看下面的图就能理解它是如何工作的。
 
 ![上游教学图：parallax_mapping_parallax_occlusion_mapping_diagram.png](../img/05/06/parallax_mapping_parallax_occlusion_mapping_diagram.png)
 
@@ -238,10 +258,7 @@ void main() {
 
 > **进阶（轮廓与深度）：** **片段里的 UV 位移不能替代几何可见性。** 本例的裁剪、光栅化和深度仍来自原来的两个三角形，屏幕上看似凹进去的砖缝不会改变其他物体与它的真实相交。若需要正确轮廓和交叉遮挡，应选择实际几何位移，或额外设计一致的深度与阴影处理。提高层数只能改善当前高度场求交的估计，无法凭空补足未建模的几何。
 
-
 ## 附加资源
-
-保留底本中的源码、资源与阅读入口。外部旧程序的文件组织与本仓库不同，实际实现以本文标注的本地目标为准。
 
 - [源代码](http://www.learnopengl.com/code_viewer.php?code=advanced-lighting/parallax_mapping)
 - [顶点](http://www.learnopengl.com/code_viewer.php?code=advanced-lighting/parallax_mapping&type=vertex)
@@ -277,7 +294,9 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__06_paralla
 
 ## 本章整体回顾
 
-单次偏移、多层步进和交叉层插值逐步提高 UV 交点估计，真实几何轮廓与深度仍未改变。 本篇保留原小节、教学图片及附加资源，程序资源与上游截图的对应和差异见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
+单次偏移、多层步进和交叉层插值逐步提高 UV 交点估计，真实几何轮廓与深度仍未改变。
+
+图片和示例资源见[图片记录](../img/05/README.md)与[资源来源](../../assets/chapter05_resources.md)。
 
 技术核校：[英文原文](https://learnopengl.com/Advanced-Lighting/Parallax-Mapping)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 
