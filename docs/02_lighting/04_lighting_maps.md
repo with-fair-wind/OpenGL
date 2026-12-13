@@ -13,7 +13,7 @@
 
 在上一节中，我们将整个物体的材质定义为一个整体，但现实世界中的物体通常并不只包含有一种材质，而是由多种材质所组成。想想一辆汽车：它的外壳非常有光泽，车窗会部分反射周围的环境，轮胎的光泽较弱，高光也不如车身明显，轮毂非常闪亮（如果你洗车了的话）。汽车同样会有漫反射和环境光颜色，它们在整个物体上也不会是一样的。总之，这样的物体在不同的部件上都有不同的材质属性。
 
-所以，上一节中的那个材质系统是肯定不够的，它只是一个最简单的模型，所以我们需要拓展之前的系统，引入**漫反射贴图**和**镜面贴图**（Map）。这允许我们对物体的漫反射分量（以及间接地对环境光分量，它们几乎总是一样的）和镜面分量有着更精确的控制。
+所以，上一节中的那个材质系统是肯定不够的，它只是一个最简单的模型，所以我们需要拓展之前的系统，引入**漫反射贴图**和**镜面贴图**（Map）。这允许我们对物体的漫反射分量（本例中环境光也使用同一份材质颜色）和镜面分量有着更精确的控制。
 
 **一句话核心：** 把 `Material` 里的 `vec3 diffuse/specular` 换成 `sampler2D`，材质从「一种颜色」变成「一张图」——每个片段按纹理坐标取自己的材质参数，这是后续模型材质系统的直接基础。
 
@@ -21,11 +21,11 @@
 
 ```mermaid
 flowchart LR
-    A["assets/textures/*.ppm"] -->|"stb_image 加载"| B["纹理对象"]
-    B -->|"绑定到 GL_TEXTURE0 / GL_TEXTURE1"| C["纹理单元"]
-    C -->|"sampler uniform<br/>material.diffuse / specular"| D["片段着色器 texture() 采样"]
+    A["assets/textures/lighting/"] -->|"stb_image 加载"| B["纹理对象"]
+    B -->|"绑定到单元 0、1、2"| C["纹理单元"]
+    C -->|"material.diffuse / specular / emission"| D["片段着色器 texture() 采样"]
     E["顶点 tex_coord 插值"] --> D
-    D --> F["光照公式<br/>ambient/diffuse × diffuse 采样<br/>specular × specular 采样"]
+    D --> F["环境光和漫反射用底色，镜面光用镜面贴图，最后加上自发光"]
 ```
 
 ## 漫反射贴图
@@ -34,7 +34,7 @@ flowchart LR
 
 这可能听起来很熟悉，而且事实上这个系统我们已经使用很长时间了。这听起来很像在[纹理](../01_getting_started/06_textures.md)教程中详细讨论过的**纹理**，而这基本就是这样：一个纹理。我们仅仅是对同样的原理使用了不同的名字：其实都是使用一张覆盖物体的图像，让我们能够逐片段索引其独立的颜色值。在光照场景中，它通常叫做一个**漫反射贴图**（Diffuse Map），它是一个表现了物体所有漫反射颜色的纹理图像。
 
-为了演示漫反射贴图，原文使用下面这张有钢边框的木箱图片（本仓库等效资源为 `assets/textures/container_diffuse.ppm`）：
+为了演示漫反射贴图，我们将会使用[下面的图片](../img/02/04/container2.png)，它是一个有钢制边框的木箱。
 
 ![](../img/02/04/container2.png)
 
@@ -44,17 +44,30 @@ flowchart LR
 struct Material {
     sampler2D diffuse;
     sampler2D specular;
+    sampler2D emission;
     float shininess;
 };
 ```
 
-> **注意：** `sampler2D` 是所谓的**不透明类型**（Opaque Type），也就是说我们不能将它实例化，只能通过 uniform 来定义它。如果我们使用除 uniform 以外的方法（比如函数的参数）实例化这个结构体，GLSL 会抛出一些奇怪的错误。这同样也适用于任何封装了不透明类型的结构体。
+> **注意：** `sampler2D` 是所谓的**不透明类型**（Opaque Type）。在 GLSL 3.30 中，采样器可以声明为 uniform，也可以作为函数输入参数，但不能作为普通局部变量随意创建或赋值。包含采样器的结构体也受相应限制。本例把 `Material` 声明为 uniform，应用程序通过 OpenGL 为其中的每个采样器指定纹理单元。[GLSL 3.30 §4.1.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)
 
-原文在此处移除了环境光材质颜色向量，因为环境光颜色在几乎所有情况下都等于漫反射颜色，所以不需要将它们分开储存——环境光直接乘漫反射采样值即可：
+我们还移除了环境光的材质颜色向量。这个例子中，环境光和漫反射使用同一份材质颜色，所以我们不需要将它们分开储存。
 
 > **重要：** 如果你非常固执，仍想将环境光颜色设置为一个（漫反射值之外）不同的值，你也可以保留这个环境光的 `vec3`，但整个物体仍只能拥有一个环境光颜色。如果想要对不同片段有不同的环境光值，你需要对环境光值单独使用另外一个纹理。
 
-注意我们将在片段着色器中再次需要纹理坐标，所以我们声明一个额外的输入变量。顶点着色器把纹理坐标传递到片段着色器（逐字取自示例）：
+注意我们将在片段着色器中再次需要纹理坐标，所以我们声明一个额外的输入变量。不要忘记将环境光的材质颜色设置为和漫反射材质颜色同样的值。
+
+```glsl
+    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
+```
+
+```glsl
+    vec3 ambient = light.ambient * diffuse_sample;
+```
+
+这就是使用漫反射贴图的全部步骤了。你可以看到，这并不是什么新的东西，但这能够极大地提高视觉品质。为了让它正常工作，我们还需要使用纹理坐标更新顶点数据，将它们作为顶点属性传递给顶点着色器，再传递到片段着色器，加载纹理并将它绑定到合适的纹理单元。
+
+更新后的顶点数据可以在[这里](https://learnopengl.com/code_viewer.php?code=lighting/vertex_data_textures)找到。顶点数据现在包含了顶点位置、法向量和立方体顶点处的纹理坐标。让我们更新顶点着色器来以顶点属性的形式接受纹理坐标，并将它们传递到片段着色器中。下面和后面的代码都摘自 [04_lighting_maps/main.cpp](../../apps/02_lighting/04_lighting_maps/main.cpp)。
 
 ```glsl
 #version 330 core
@@ -79,16 +92,18 @@ void main()
 }
 ```
 
-更新后的顶点数据现在包含了顶点位置、法向量和立方体顶点处的纹理坐标（36 顶点 × 8 float = 288 个，与第一章坐标系示例一致）。记得更新 VAO 的顶点属性指针来匹配新的顶点数据（逐字取自示例）：
+记得去更新两个 VAO 的顶点属性指针来匹配新的顶点数据，并加载箱子图像为一个纹理。每个顶点包含 8 个浮点数，灯只使用位置，但也要按新的步长读取。
 
 ```c++
     constexpr GLsizei stride{8 * static_cast<GLsizei>(sizeof(float))};
     constexpr auto normal_offset{3 * sizeof(float)};
     constexpr auto texture_offset{6 * sizeof(float)};
 
+    // OpenGL: 选择记录顶点数据布局的 VAO。
     glBindVertexArray(cube_vao);
     // OpenGL: VAO 记录 attribute 格式；这里每个顶点由位置、法线、纹理坐标组成。
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, nullptr);
+    // OpenGL: 启用对应索引，绘制时从缓冲中读取。
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride,
                           reinterpret_cast<const void*>(normal_offset));
@@ -96,51 +111,70 @@ void main()
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride,
                           reinterpret_cast<const void*>(texture_offset));
     glEnableVertexAttribArray(2);
+
+    glBindVertexArray(light_vao);
+    // OpenGL: 灯光小立方体只需要位置 attribute，但可以复用同一个 VBO。
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, nullptr);
+    glEnableVertexAttribArray(0);
 ```
 
-在绘制箱子之前，我们要将纹理单元编号赋值到 `material.diffuse` 这个 uniform 采样器，并绑定箱子的纹理到这个纹理单元。本仓库示例用第一章的 `create_texture` 从 `assets/textures/` 加载两张 PPM 贴图（逐字取自示例）：
+在绘制箱子之前，我们希望将要用的纹理单元赋值到 `material.diffuse` 这个 uniform 采样器，并绑定箱子的纹理到这个纹理单元。示例启动时从 `assets/textures/lighting/` 加载四张图，后面三张留给镜面贴图和练习使用。
 
 ```c++
-    const GLuint diffuse_map{create_texture("container_diffuse.ppm")};
-    const GLuint specular_map{create_texture("container_specular.ppm")};
+    const GLuint diffuse_map{create_texture("lighting/container2.png")};
+    const GLuint specular_map{create_texture("lighting/container2_specular.png")};
+    const GLuint color_map{create_texture("lighting/lighting_maps_specular_color.png")};
+    const GLuint emission_map{create_texture("lighting/matrix.jpg")};
 ```
 
 ```c++
+    // OpenGL: 指定接收采样器设置的程序。
     glUseProgram(object_program);
-    // OpenGL/GLSL: sampler2D 保存纹理单元编号，0/1 对应下面激活的 GL_TEXTURE0/GL_TEXTURE1。
+    // OpenGL/GLSL: sampler2D 保存纹理单元编号，0、1、2 分别用于漫反射、镜面和自发光。
     glUniform1i(glGetUniformLocation(object_program, "material.diffuse"), 0);
     glUniform1i(glGetUniformLocation(object_program, "material.specular"), 1);
+    glUniform1i(glGetUniformLocation(object_program, "material.emission"), 2);
 ```
 
-渲染循环中每帧激活单元并绑定纹理（与第一章多纹理的套路一致）：
+每帧绘制各个视口时，先激活纹理单元，再绑定纹理。第 1 页右侧只用漫反射贴图，镜面系数仍固定为 0.5。
 
 ```c++
-        // OpenGL: 先激活纹理单元，再把对应 texture object 绑定到该单元的 GL_TEXTURE_2D。
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, diffuse_map);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, specular_map);
+            // OpenGL: 激活相应单元，再绑定这个视口使用的纹理。
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, diffuse_map);
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, parameters.colored ? color_map : specular_map);
+            glActiveTexture(GL_TEXTURE2);
+            glBindTexture(GL_TEXTURE_2D, emission_map);
+            glUniform1i(glGetUniformLocation(object_program, "use_diffuse_map"),
 ```
 
-片段着色器中对漫反射和环境光的采样（完整片段着色器见下方「采样镜面贴图」小节）：
+> **本仓库示例**　按页选择使用常量还是采样值。这里是第 1 页两侧共用的片段着色器中的选择逻辑。左边用珊瑚色，右边保留上面取到的 `diffuse_sample`。
 
 ```glsl
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
+    if (!use_diffuse_map) diffuse_sample = vec3(1.0, 0.5, 0.31);
+    if (!use_specular_map) specular_sample = vec3(0.5);
 ```
 
-> **进阶（vec3(texture(...)) 的取法）：** `texture()` 返回 `vec4`（含 alpha 通道），用 `vec3(...)` 取 RGB 三个分量。环境光也乘漫反射采样值 `light.ambient * diffuse_sample`——底光同样要经过物体颜色的「吸收」，而不是无差别地把所有表面抬亮。三个分量复用同一份采样结果，避免重复采样。
+> **进阶（提取 RGB）：** **本例对漫反射贴图采样一次，环境光和漫反射共用这份颜色。** 对 `sampler2D` 调用 `texture` 得到 `vec4`，用 `vec3(...)` 取前三个分量，用 `.rgb` 也可以。这样，即使箱子的某一面背向光源，环境光下仍然看得见木纹。镜面光用另一份采样值控制。
 
 使用了漫反射贴图之后，细节再一次得到惊人的提升。原文的箱子看起来像这样：
 
 ![](../img/02/04/materials_diffuse_map.png)
 
+你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/4.1.lighting_maps_diffuse_map/lighting_maps_diffuse.cpp)找到程序的全部代码。
+
+> **本仓库示例**　直接启动，第 1 页左侧是常量材质，右侧使用漫反射贴图。仔细观察木板右上角的高光。
+
+![本仓库实测，常量材质与漫反射贴图](../img/02/04/maps_diffuse.png)
+
 ## 镜面贴图
 
 你可能会注意到，镜面高光看起来有些奇怪，因为我们的物体大部分都是木头，我们想让这个箱子的木头部分显得粗糙些。我们可以将物体的镜面光材质设置为 `vec3(0.0)` 来解决这个问题，但这也意味着箱子钢制的边框将不再能够显示镜面高光了，而我们希望钢制边框仍然有一些镜面高光。所以，我们想要让物体的某些部分以不同的强度显示镜面高光。这个问题看起来和漫反射贴图非常相似。
 
-我们同样可以使用一个专门用于镜面高光的纹理贴图。这也就意味着我们需要生成一个黑白的（如果你想的话也可以是彩色的）纹理，来定义物体每部分的镜面光强度。下面是一个**镜面贴图**（Specular Map）的例子。
+我们同样可以使用一个专门用于镜面高光的纹理贴图。这也就意味着我们需要生成一个黑白的（如果你想的话也可以是彩色的）纹理，来定义物体每部分的镜面光强度。下面是一个[镜面贴图](../img/02/04/container2_specular.png)（Specular Map）的例子。
 
-> **本仓库示例**　对应的贴图是 `assets/textures/container_specular.ppm`。
+> **本仓库示例**　对应的贴图是 `assets/textures/lighting/container2_specular.png`。
 
 ![](../img/02/04/container2_specular.png)
 
@@ -154,15 +188,16 @@ void main()
 
 ### 采样镜面贴图
 
-镜面光贴图和其它的纹理非常类似，所以代码也和漫反射贴图的代码很类似。记得要保证正确地加载图像并生成一个纹理对象。由于我们正在同一个片段着色器中使用另一个纹理采样器，我们必须要对镜面贴图使用一个不同的纹理单元（见[纹理](../01_getting_started/06_textures.md)），所以我们在渲染之前先把它绑定到合适的纹理单元上（即上文渲染循环中的 `GL_TEXTURE1` 绑定）。
+镜面光贴图和其它的纹理非常类似，所以代码也和漫反射贴图的代码很类似。记得要保证正确地加载图像并生成一个纹理对象。由于我们要在同一次绘制中分别采样两张不同的二维纹理，我们需要为镜面贴图使用一个不同的纹理单元（见[纹理](../01_getting_started/06_textures.md)），所以我们在渲染之前先把它绑定到合适的纹理单元上（即上文渲染循环中的 `GL_TEXTURE1` 绑定）。
 
-片段着色器的材质属性中，镜面分量同样是一个 `sampler2D`（见本节开头的 `Material` 结构体）。最终完整的片段着色器（逐字取自示例）：
+接下来更新片段着色器的材质属性，让它接受一个 `sampler2D` 作为镜面光分量。最后我们希望采样镜面贴图，来获取片段所对应的镜面光强度。第 2 页左侧仍然使用常量，右侧保留 `specular_sample` 的采样值。下面是完整的片段着色器，反转镜面颜色和自发光的分支用于后面的练习。
 
 ```glsl
 #version 330 core
 struct Material {
     sampler2D diffuse;
     sampler2D specular;
+    sampler2D emission;
     float shininess;
 };
 
@@ -181,11 +216,19 @@ out vec4 frag_color;
 uniform vec3 view_pos;
 uniform Material material;
 uniform Light light;
+uniform bool use_diffuse_map;
+uniform bool use_specular_map;
+uniform bool invert_specular;
+uniform bool use_emission;
 
 void main()
 {
     vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
     vec3 specular_sample = vec3(texture(material.specular, tex_coord));
+
+    if (!use_diffuse_map) diffuse_sample = vec3(1.0, 0.5, 0.31);
+    if (!use_specular_map) specular_sample = vec3(0.5);
+    if (invert_specular) specular_sample = vec3(1.0) - specular_sample;
 
     vec3 ambient = light.ambient * diffuse_sample;
 
@@ -196,29 +239,38 @@ void main()
 
     vec3 view_dir = normalize(view_pos - frag_pos);
     vec3 reflect_dir = reflect(-light_dir, norm);
-    float spec = pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess);
+    float spec = diff > 0.0 ? pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess) : 0.0;
     vec3 specular = light.specular * spec * specular_sample;
 
-    frag_color = vec4(ambient + diffuse + specular, 1.0);
+    vec3 emission = vec3(0.0);
+    if (use_emission) {
+        float wood = 1.0 - smoothstep(0.0, 0.1, specular_sample.r);
+        emission = texture(material.emission, tex_coord).rgb * wood;
+    }
+    frag_color = vec4(ambient + diffuse + specular + emission, 1.0);
 }
 ```
 
 通过使用镜面贴图我们可以对物体设置大量的细节，比如物体的哪些部分需要有**闪闪发光**的属性，我们甚至可以设置它们对应的强度。镜面贴图能够在漫反射贴图之上给予我们更高一层的控制：
 
+如果你现在运行程序的话，你可以清楚地看到箱子的材质现在和真实的钢制边框箱子非常类似了。
+
 ![](../img/02/04/materials_specular_map.png)
 
-> **重要：** 如果你想另辟蹊径，你也可以在镜面贴图中使用真正的颜色，不仅设置每个片段的镜面光强度，还设置镜面高光的颜色。从现实角度来说，镜面高光的颜色大部分（甚至全部）都是由光源本身所决定的，所以这样并不能生成非常真实的视觉效果（这也是为什么镜面贴图通常是黑白的——我们只关心强度）。
+你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/4.2.lighting_maps_specular_map/lighting_maps_specular.cpp)找到程序的全部源码。
 
-本仓库示例的运行效果（木板面板哑光、边框高光，两种「材质」共存于同一个立方体）：
+> **重要：** 如果你想另辟蹊径，你也可以在镜面贴图中使用真正的颜色，不仅设置每个片段的镜面光强度，还设置镜面高光的颜色。对于木头这类非金属，镜面高光的颜色通常主要由光源决定，所以这里使用灰度贴图。金属的镜面反射本身也可能带有颜色。
+
+> **本仓库示例**　按一次空格到第 2 页。左边的木板和钢边共用镜面系数，右边的木板上看不到刚才的大片高光，钢边上仍然有高光。
 
 ![](../img/02/04/lighting_maps.png)
 
 > **常见误解：** 镜面贴图必须提供，缺了光照就崩。
 > **纠正：** 镜面贴图完全可选——如果某物体没有高光需求，绑一张全黑 1×1 纹理（或用纯色 `vec3(0)`）即可，高光项自然归零。本仓库下一章的 Model 加载器就采用这个策略：材质缺贴图时回退到 1×1 纯色纹理，着色器代码无需任何分支。
 
-> **进阶（纹理单元的数量上限）：** sampler uniform 的值是**纹理单元编号**而不是纹理对象句柄——本示例把 `material.diffuse` 设为 0、`material.specular` 设为 1，对应 `GL_TEXTURE0`/`GL_TEXTURE1`。可用的纹理单元数量由实现决定：OpenGL 规范保证片元着色器至少可用的纹理图像单元数为 **16**（`GL_MAX_TEXTURE_IMAGE_UNITS`），所有阶段合计至少 48（`GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS`）；查询上限用 `glGetIntegerv`。超限时就要分批绘制或改用纹理数组/图集。
+> **进阶（纹理单元的数量上限）：** **sampler uniform 保存的是纹理单元编号。** 本示例把 `material.diffuse` 设为 0、`material.specular` 设为 1、`material.emission` 设为 2。可用的纹理单元数量由实现决定：OpenGL 规范保证片段着色器至少可用的纹理图像单元数为 **16**（`GL_MAX_TEXTURE_IMAGE_UNITS`），所有阶段合计至少 48（`GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS`）；查询上限用 `glGetIntegerv`。超限时就要分批绘制或改用纹理数组/图集。
 
-> **进阶（为什么不用一张贴图存所有材质参数）：** 把 diffuse 的 RGB、specular 的强度、shininess 等打包进一张贴图的各个通道（常见于引擎的 material map：RGB = 反照率，A = 光滑度）能显著减少绑定数量与显存占用，游戏引擎几乎都这么做。教学示例为了直观，一张贴图对应一个语义。下一章 Model 加载器会从模型文件（MTL）自动读取这些贴图路径，参数来源变了，采样逻辑不变。
+> **进阶（打包材质参数）：** **如果两种参数需要相同的纹理坐标、分辨率和过滤方式，就可以考虑共用一张贴图。** 比如用 RGB 保存漫反射颜色，用空闲的 alpha 通道保存镜面强度，采样一次就能取到两者。如果镜面颜色本身也需要三个通道，或者两张图需要不同的过滤方式，分开储存就更合适。
 
 通过使用漫反射和镜面贴图，我们可以给相对简单的物体添加大量的细节。我们甚至可以使用**法线/凹凸贴图**（Normal/Bump Map）或者**反射贴图**（Reflection Map）给物体添加更多的细节，但这些将会留到之后的教程中。
 
@@ -231,6 +283,14 @@ void main()
 - 添加一个叫做**自发光贴图**（Emission Map）的东西，它是一个储存了每个片段的**发光值**（Emission Value）的贴图。发光值是一个物体**自发光**（Emit）时可能显现的颜色，这样的话物体就能够忽略光照条件进行发光（Glow）。游戏中某个物体在发光的时候，你通常看到的就是自发光贴图（比如[机器人的眼](../img/02/04/shaders_enemy.jpg)，或是[箱子上的灯带](../img/02/04/emissive.png)）。将[这个](../img/02/04/matrix.jpg)纹理（作者为 creativesam）作为自发光贴图添加到箱子上，产生这些字母都在发光的效果：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/4.4.lighting_maps_exercise4/lighting_maps_exercise4.cpp)，[最终效果](../img/02/04/lighting_maps_exercise4.png)。
 
 > **补充练习**　调整 `material.shininess`（2 → 256），观察边框高光斑的大小变化。自发光贴图只给表面自身增加颜色。要让它照亮附近物体或在周围产生光晕，还需要另外计算光照或使用泛光等效果。
+
+> **本仓库示例**　做完练习后，用第 3–5 页核对。左侧始终使用原来的灰度镜面贴图。第 3 页右侧用 `1.0 - specular_sample` 反转强度，第 4 页右侧把彩色镜面贴图绑定到同一个单元 1。第 5 页右侧在光照结果上加上单元 2 的字母纹理。灰度镜面贴图中木板接近黑色，所以用它的红色分量生成遮罩，把字母限制在木板上。留意背光面的字母仍然可见。
+
+![本仓库实测，反转镜面强度](../img/02/04/maps_invert.png)
+
+![本仓库实测，彩色镜面贴图](../img/02/04/maps_color.png)
+
+![本仓库实测，木板上的自发光字母](../img/02/04/maps_emission.png)
 
 ## 本仓库示例
 
@@ -250,7 +310,7 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\02_lighting\04_lighting_maps\02_lighting__04_lighting_maps.exe
 ```
 
-运行时交互：按 **Esc**（退出键）退出程序。场景为静态画面——贴图箱子（`assets/textures/container_diffuse.ppm` + `container_specular.ppm`）在右上点光源照射下：面板有明暗、边框有高光。纹理从 `assets/textures/` 加载。
+按 **空格** 在漫反射贴图、镜面贴图、反转、彩色镜面和自发光五组对照之间循环，按 **Esc** 退出。
 
 ## 本章整体回顾
 
@@ -258,6 +318,6 @@ cmake --build --preset mingw-gcc-debug
 
 - **局部（两个 sampler）**：`Material.diffuse/specular` 从 `vec3` 升级为 `sampler2D`，逐片段采样；环境光也乘漫反射采样；镜面贴图是灰度图，控制高光的空间分布。
 - **局部（顶点布局定型）**：位置 + 法线 + 纹理坐标的 8-float 交错布局（attribute 0/1/2）从本节起固定下来——下一章模型加载的每个 mesh 都沿用这套布局。
-- **整体（材质管线全景）**：`assets/textures/*.ppm` → stb_image → 纹理对象 → 纹理单元 0/1 → sampler uniform → 片段着色器按 `tex_coord` 采样 → 光照公式。至此单个点光源 + 贴图材质的渲染链路完整；但光源还是「原地不动、照亮全世界」——下一节「投光物」给光源加上**方向**（定向光）、**距离衰减**（点光源）和**照射锥角**（聚光灯）。
+- **整体（材质管线全景）**　图像由 stb_image 解码，上传到纹理对象，按用途绑定到单元 0、1、2。着色器用插值后的纹理坐标采样，组合光照分量，最后加上自发光。
 
 下一节：[投光物](05_light_casters.md)

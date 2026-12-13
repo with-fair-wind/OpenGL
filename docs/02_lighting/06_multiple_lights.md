@@ -17,6 +17,8 @@ GLSL 中的函数和 C 函数很相似，它有一个函数名、一个返回值
 
 **一句话核心：** 多光源 = 每种投光物写一个 `calc_*_light` 函数，各函数返回 RGB 贡献量，**逐项相加**得到最终颜色；同类多盏灯用 `uniform PointLight point_lights[N]` 数组承载，CPU 侧按 `"point_lights[i].position"` 路径逐个上传。
 
+> **本仓库示例**　直接启动 `02_lighting__06_multiple_lights`。先看第 1 页左边的定向光，再看右边加上四个点光源的效果。按一次空格到第 2 页，再加上手电筒。下面的代码摘自 [06_multiple_lights/main.cpp](../../apps/02_lighting/06_multiple_lights/main.cpp)。
+
 当我们在场景中使用多个光源时，通常使用以下方法：我们需要有一个单独的颜色向量代表片段的输出颜色。对于每一个光源，它对片段的贡献颜色将会加到片段的输出颜色向量上。所以场景中的每个光源都会计算它们各自对片段的影响，并结合为一个最终的输出颜色。大体的结构会是这样（示意伪代码，实际着色器见下文）：
 
 ```text
@@ -51,9 +53,13 @@ struct DirLight {
 };
 ```
 
+```glsl
+uniform DirLight dir_light;
+```
+
 > **重要**　如果我们想调用一个函数（这里是在 `main` 函数中调用），在调用处就要能看到它的声明。本仓库示例将所有 `calc_*_light` 函数定义在 `main` 之前，所以不需要单独的原型声明。[GLSL 3.30 §6.1](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)
 
-函数的内容与上一节的定向光计算完全一致（逐字取自示例）：
+函数的内容与上一节的定向光计算基本一致。我们传入定向光、标准化后的法线和观察方向，得到这个光源对当前片段的贡献。
 
 ```glsl
 vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir)
@@ -61,7 +67,7 @@ vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir)
     vec3 light_dir = normalize(-light.direction);
     float diff = max(dot(norm, light_dir), 0.0);
     vec3 reflect_dir = reflect(-light_dir, norm);
-    float spec = pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess);
+    float spec = diff > 0.0 ? pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess) : 0.0;
     vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
     vec3 specular_sample = vec3(texture(material.specular, tex_coord));
     vec3 ambient = light.ambient * diffuse_sample;
@@ -102,7 +108,7 @@ uniform PointLight point_lights[POINT_LIGHT_COUNT];
 
 > **重要：** 我们也可以定义**一个**大的结构体（而不是为每种类型的光源定义不同的结构体），包含**所有**不同种光照类型所需的变量，并将这个结构体用到所有的函数中，只需要忽略用不到的变量就行了。然而，当前的方法（一种光源一个结构体）会更直观一点，也不必给每种光源都列出用不到的字段。实际占用的 uniform 资源取决于链接后哪些成员处于活动状态，以及实现怎样分配资源。
 
-点光源函数从参数中获取所需的所有数据，并返回一个代表该点光源对片段的颜色贡献的 `vec3`。我们再一次从之前的教程中「复制粘贴」（逐字取自示例）：
+点光源函数从参数中获取光源、法线、片段位置和观察方向，并返回一个代表该点光源对片段的颜色贡献的 `vec3`。和定向光函数一样，它还用到了全局的材质和纹理坐标。
 
 ```glsl
 vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view_dir)
@@ -110,7 +116,7 @@ vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view
     vec3 light_dir = normalize(light.position - frag_position);
     float diff = max(dot(norm, light_dir), 0.0);
     vec3 reflect_dir = reflect(-light_dir, norm);
-    float spec = pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess);
+    float spec = diff > 0.0 ? pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess) : 0.0;
 
     float distance = length(light.position - frag_position);
     float attenuation =
@@ -126,6 +132,10 @@ vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view
 ```
 
 将这些功能抽象到这样一个函数中的优点是，我们能够不用重复的代码而很容易地计算多个点光源的光照了。在 `main` 函数中，我们只需要创建一个循环，遍历整个点光源数组，对每个点光源调用 `calc_point_light` 就可以了。
+
+> **本仓库实测**　第 1 页左侧将四盏点光源的颜色都设为零，右侧根据每盏灯的位置算出片段到灯的方向和距离，再计算各自的贡献。两边的手电筒都还没有打开。
+
+![本仓库实测，定向光与加入四盏点光源后的效果](../img/02/06/lights_points.png)
 
 ## 合并结果
 
@@ -149,9 +159,38 @@ void main()
 
 每个光源类型都将它们的贡献加到了最终的输出颜色上，直到所有的光源都处理完了。最终的颜色包含了场景中所有光源的颜色影响所合并的结果。
 
-> **重要（本仓库对原文的补全）：** 原文将 `CalcSpotLight` 函数留作练习，本仓库示例直接实现了它——内容就是上一节「手电筒」的函数化：计算 `light_dir` 与锥轴的夹角余弦 `theta`、用内外切光角做 `clamp` 软边截断得到 `intensity`，再套用点光源的衰减公式，最后把 `diffuse`/`specular` 乘上 `intensity`。完整代码见 `apps/02_lighting/06_multiple_lights/main.cpp` 的 `calc_spot_light`。
+如果你想的话，你也可以实现一个聚光灯，并将它的效果加到输出颜色中。我们会将 `calc_spot_light` 函数留给读者作为练习。
 
-> **注意：** 在这种方法中有很多重复的计算发生在各个光照函数上（例如计算反射向量、漫反射和高光项、以及对材质纹理进行采样），所以这里有优化的空间。
+> **本仓库示例**　可以先照着上一节的手电筒自己写这个函数，再对照下面的实现。回想一下，为什么这里要对聚光方向取反？为什么只在漫反射和镜面光上乘以内外锥之间的强度系数？
+
+```glsl
+vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_dir)
+{
+    vec3 light_dir = normalize(light.position - frag_position);
+    float diff = max(dot(norm, light_dir), 0.0);
+    vec3 reflect_dir = reflect(-light_dir, norm);
+    float spec = diff > 0.0 ? pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess) : 0.0;
+
+    float distance = length(light.position - frag_position);
+    float attenuation =
+        1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
+
+    float theta = dot(light_dir, normalize(-light.direction));
+    float epsilon = light.cut_off - light.outer_cut_off;
+    float intensity = clamp((theta - light.outer_cut_off) / epsilon, 0.0, 1.0);
+
+    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
+    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
+    vec3 ambient = light.ambient * diffuse_sample;
+    vec3 diffuse = light.diffuse * diff * diffuse_sample;
+    vec3 specular = light.specular * spec * specular_sample;
+    diffuse *= intensity;
+    specular *= intensity;
+    return (ambient + diffuse + specular) * attenuation;
+}
+```
+
+> **注意：** 在这种方法中有很多重复的计算发生在各个光照函数上。例如，对于同一个片段，各光源使用相同的纹理坐标和材质，可以先采样一次，再把结果传给各个函数。光线方向却可能因灯而异，不能直接共用同一个反射向量。
 
 ## 设置 uniform 数组
 
@@ -162,28 +201,30 @@ void main()
 这意味着我们必须对这四个点光源的每个字段都单独设置 uniform。本仓库示例用一个循环拼接路径来避免逐行手写（渲染循环中，逐字取自示例）：
 
 ```c++
-        for (std::size_t index{0}; index < point_light_positions.size(); ++index) {
-            const std::string base{"point_lights[" + std::to_string(index) + "]."};
-            glUniform3fv(glGetUniformLocation(object_program, (base + "position").c_str()), 1,
-                         glm::value_ptr(point_light_positions[index]));
-            glUniform3f(glGetUniformLocation(object_program, (base + "ambient").c_str()), 0.05F,
-                        0.05F, 0.05F);
-            glUniform3f(glGetUniformLocation(object_program, (base + "diffuse").c_str()), 0.80F,
-                        0.80F, 0.80F);
-            glUniform3f(glGetUniformLocation(object_program, (base + "specular").c_str()), 1.0F,
-                        1.0F, 1.0F);
-            glUniform1f(glGetUniformLocation(object_program, (base + "constant").c_str()), 1.0F);
-            glUniform1f(glGetUniformLocation(object_program, (base + "linear").c_str()), 0.09F);
-            glUniform1f(glGetUniformLocation(object_program, (base + "quadratic").c_str()), 0.032F);
-        }
+            for (std::size_t index{0U}; index < point_light_positions.size(); ++index) {
+                const std::string base{"point_lights[" + std::to_string(index) + "]."};
+                glUniform3fv(glGetUniformLocation(object_program, (base + "position").c_str()), 1,
+                             glm::value_ptr(point_light_positions[index]));
+                glUniform3fv(glGetUniformLocation(object_program, (base + "ambient").c_str()), 1,
+                             glm::value_ptr(parameters.points[index] * 0.05F));
+                glUniform3fv(glGetUniformLocation(object_program, (base + "diffuse").c_str()), 1,
+                             glm::value_ptr(parameters.points[index] * 0.8F));
+                glUniform3fv(glGetUniformLocation(object_program, (base + "specular").c_str()), 1,
+                             glm::value_ptr(parameters.points[index]));
+                glUniform1f(glGetUniformLocation(object_program, (base + "constant").c_str()),
+                            1.0F);
+                glUniform1f(glGetUniformLocation(object_program, (base + "linear").c_str()), 0.09F);
+                glUniform1f(glGetUniformLocation(object_program, (base + "quadratic").c_str()),
+                            0.032F);
+            }
 ```
 
-衰减三系数取 (1.0, 0.09, 0.032)——上一节表格中「照亮约 50 单位」的一行，与示例中摆在近处的 10 个立方体规模匹配。
+衰减三系数取 (1.0, 0.09, 0.032)，对应上一节表格中经验影响距离为 50 的一行。
 
 别忘了，我们还需要为每个点光源定义一个位置向量，所以我们让它们在场景中分散一点。本仓库示例定义一个 `std::array` 来包含点光源的位置（逐字取自示例；原文是 C 风格数组，本仓库用 `std::array<glm::vec3, point_light_count>` 等价实现）：
 
 ```c++
-const std::array<glm::vec3, point_light_count> point_light_positions{
+constexpr std::array<glm::vec3, point_light_count> point_light_positions{
     glm::vec3{0.7F, 0.2F, 2.0F},
     glm::vec3{2.3F, -3.3F, -4.0F},
     glm::vec3{-4.0F, 2.0F, -12.0F},
@@ -193,11 +234,27 @@ const std::array<glm::vec3, point_light_count> point_light_positions{
 
 接下来我们从 `point_lights` 数组中索引对应的 `PointLight`，将它的 `position` 值设置为刚刚定义的位置值数组中的其中一个。同时我们还要绘制四个灯立方体而不是仅仅一个——只要对每个灯物体创建一个不同的模型矩阵就可以了，和我们之前对箱子的处理类似。
 
+```cpp
+                for (std::size_t index{0U}; index < point_light_positions.size(); ++index) {
+                    const glm::vec3& position{point_light_positions[index]};
+                    glUniform3fv(glGetUniformLocation(light_program, "light_color"), 1,
+                                 glm::value_ptr(parameters.points[index]));
+                    glm::mat4 light_model{1.0F};
+                    light_model = glm::translate(light_model, position);
+                    light_model = glm::scale(light_model, glm::vec3{0.12F});
+                    glUniformMatrix4fv(glGetUniformLocation(light_program, "model"), 1, GL_FALSE,
+                                       glm::value_ptr(light_model));
+                    glDrawArrays(GL_TRIANGLES, 0, 36);
+                }
+```
+
 如果你还使用了手电筒的话，所有光源组合的效果将看起来和下图差不多（原文效果图）：
 
 ![](../img/02/06/multiple_lights_combined.png)
 
-你可以看到，很显然天空中有一个全局照明（像一个太阳），我们有四个光源分散在场景中，以及玩家视角的手电筒。本仓库示例的运行效果：
+你可以看到，很显然天空中有一个全局照明（像一个太阳），我们有四个光源分散在场景中，以及玩家视角的手电筒。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/6.multiple_lights/multiple_lights.cpp)找到最终程序的源代码。
+
+> **本仓库实测**　第 2 页两侧都有一盏定向光和四盏点光源，右侧再加上手电筒。按方向键转动视角，观察画面中央。灯标记也可能被箱子遮住或落到视野之外。
 
 ![](../img/02/06/multiple_lights.png)
 
@@ -206,19 +263,70 @@ const std::array<glm::vec3, point_light_count> point_light_positions{
 > **常见误解：** `uniform` 数组可以一次 `glUniform3fv` 上传整组光源。
 > **纠正：** `glUniform3fv` 可以用 `count` 批量设置普通 `vec3` 数组，但不能把光源结构体数组整体打包上传，也不能把 `point_lights[i].position` 这些结构体成员当成普通 `vec3` 数组批量设置。所以示例在循环里拼接字段名称，逐项查询位置并赋值。需要批量传输时，可以将字段分别组织为普通数组，或使用 UBO（uniform block + std140 布局），按其布局规则存储结构体数组。
 
-> **进阶（相加会过曝吗）：** 会。多个光源的贡献相加很容易超过 1.0，被帧缓冲直接截断成纯白——高光区「糊成一片」。本章用低调的 ambient/diffuse 强度回避了问题；正规解法是 **tone mapping**（把 HDR 亮度重映射回 [0,1]，如 Reinhard：$c/(1+c)$），它是后续高级光照章节的标准配备。到时会把整个光照计算放进 HDR 帧缓冲，最后一步才做映射。
+> **进阶（相加会过曝吗）：** **多个光源的贡献相加，某个颜色分量可能超过 1.0。** 写到本例的归一化定点颜色缓冲时，超出范围的分量会被截断，亮部的层次随之丢失。后面的 HDR 教程会先把结果写到浮点颜色缓冲中，再用色调映射将亮度压到显示范围内。比如 Reinhard 映射会把非负的 $c$ 映射为 $c/(1+c)$。
 
-上面图片中的所有光源都是使用上一节中所使用的默认属性，但如果你愿意实验这些数值的话，你能够得到很多有意思的结果。艺术家和关卡设计师通常都在编辑器中不断地调整这些光照参数，保证光照与环境相匹配。在我们刚刚创建的简单光照环境中，你可以简单地调整一下光源的属性，创建很多有意思的视觉效果：
+上面图片中的各个光源使用了我们刚刚设置的属性，但如果你愿意实验这些数值的话，你能够得到很多有意思的结果。艺术家和关卡设计师通常都在编辑器中不断地调整这些光照参数，保证光照与环境相匹配。在我们刚刚创建的简单光照环境中，你可以简单地调整一下光源的属性，创建很多有意思的视觉效果：
 
 ![](../img/02/06/multiple_lights_atmospheres.png)
 
 我们也改变了清屏的颜色来更好地反映光照。你可以看到，只需要简单地调整一些光照参数，你就能创建完全不同的氛围。尝试实验一下不同的值，创建出你自己的氛围吧。
 
+> **本仓库示例**　第 3、4 页保持物体、灯的位置和观察方向一致。先看同一块木板，再看小灯和背景，分辨光源颜色与清屏颜色各自改变了什么。下面是四种氛围使用的参数，其中 `points` 按上面的位置数组排列。
+
+```cpp
+struct settings {
+    glm::vec3 background;
+    glm::vec3 sunlight;
+    std::array<glm::vec3, point_light_count> points;
+    glm::vec3 flashlight;
+    bool show_points{true};
+};
+```
+
+```cpp
+constexpr settings desert{
+    {0.75F, 0.52F, 0.30F},
+    {1.55F, 1.05F, 0.55F},
+    {{{1.0F, 0.50F, 0.08F}, {1.0F, 0.25F, 0.0F}, {1.0F, 0.75F, 0.20F}, {1.0F, 0.35F, 0.05F}}},
+    {0.85F, 0.62F, 0.32F}};
+constexpr settings factory{
+    {0.10F, 0.14F, 0.21F},
+    {0.35F, 0.50F, 0.82F},
+    {{{0.20F, 0.50F, 1.0F}, {0.90F, 0.18F, 0.05F}, {0.10F, 0.35F, 1.0F}, {0.15F, 0.45F, 0.9F}}},
+    {0.45F, 0.65F, 1.0F}};
+constexpr settings horror{
+    {0.015F, 0.008F, 0.025F},
+    {0.08F, 0.06F, 0.14F},
+    {{{0.85F, 0.03F, 0.02F}, {0.15F, 0.02F, 0.01F}, {0.2F, 0.02F, 0.01F}, {0.5F, 0.01F, 0.01F}}},
+    {0.52F, 0.32F, 0.16F}};
+constexpr settings lab{{0.85F, 0.92F, 0.94F}, {1.6F, 1.8F, 1.9F}, neutral, {0.32F, 0.65F, 0.58F}};
+```
+
+![本仓库实测，沙漠与工厂](../img/02/06/lights_desert.png)
+
+![本仓库实测，恐怖场景与实验室](../img/02/06/lights_lab.png)
+
+> **补充（给两侧设置不同的背景）**　`glViewport` 决定如何把画面映射到窗口里，单独调用它无法限制 `glClear` 的范围。我们先清空整帧的颜色和深度，然后在绘制各侧之前用裁剪测试限制清屏区域。试着只改 `background`，看看箱子上的光照是否改变。
+
+```cpp
+            // OpenGL: glClear 不受视口限制，只在当前半边的裁剪框内更新清屏色。
+            glEnable(GL_SCISSOR_TEST);
+            glScissor((width - 2 * size) / 2 + side * size, (height - size) / 2, size, size);
+            const glm::vec3& background{parameters.background};
+            glClearColor(background.r, background.g, background.b, 1.0F);
+            glClear(GL_COLOR_BUFFER_BIT);
+            // OpenGL: 恢复整帧清屏范围，避免下一帧留下旧的深度。
+            glDisable(GL_SCISSOR_TEST);
+```
+
 ## 练习
 
 - 你能通过调节光照属性变量，（大概地）重现上面图片中不同的氛围吗？[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/multiple_lights-exercise2)。
-- 注释掉 `calc_dir_light` 的调用再运行——场景失去整体底光，只剩点光源的光斑，对比非常鲜明。
-- 把点光源数量宏 `POINT_LIGHT_COUNT` 从 4 改成 2（同步修改 `point_light_count` 与位置数组），验证 CPU/GLSL 两侧必须一致。
+
+**补充练习**
+
+- 保留 `calc_dir_light` 的调用，把定向光的三个颜色分量都设为零。观察第 2 页，看看只有点光源时和再加上手电筒时有什么不同。
+- 把点光源数量宏 `POINT_LIGHT_COUNT` 从 4 改成 2，同步修改 `point_light_count`、位置数组和各组配色中的点光源数组，验证 CPU 和 GLSL 两侧的数量约定。
 - 让某个点光源的位置随时间绕圈（复用上一节的 sin/cos 环绕写法），其余保持静止。
 
 ## 本仓库示例
@@ -239,7 +347,7 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\02_lighting\06_multiple_lights\02_lighting__06_multiple_lights.exe
 ```
 
-运行时交互：按 **Esc**（退出键）退出程序。场景为自动动画——10 个贴图立方体在方向光、4 个点光源与随视角朝向的聚光灯（手电筒）组合下各自旋转。纹理从 `assets/textures/` 加载。
+按 **空格** 依次查看加入点光源、加入手电筒、沙漠与工厂、恐怖场景与实验室。**WASD** 移动，**方向键** 转向，**R** 重置视角，**Esc** 退出。十个箱子的旋转角由索引决定，保持不动，方便比较光照。
 
 ## 本章整体回顾
 

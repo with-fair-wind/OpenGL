@@ -14,9 +14,9 @@
 | 01 | [颜色](01_colors.md) | `apps/02_lighting/01_colors/` | 光源颜色 × 物体颜色、吸收-反射直觉、光源标记立方体 |
 | 02 | [基础光照](02_basic_lighting.md) | `apps/02_lighting/02_basic_lighting/` | 冯氏光照模型、法线、法线矩阵、环境光、漫反射、镜面高光与反光度指数 |
 | 03 | [材质](03_materials.md) | `apps/02_lighting/03_materials/` | Material/Light 结构体 uniform、光源强度、材质镜面响应与动态光色 |
-| 04 | [光照贴图](04_lighting_maps.md) | `apps/02_lighting/04_lighting_maps/` | 漫反射/镜面贴图（sampler2D 材质）、逐片段材质参数 |
+| 04 | [光照贴图](04_lighting_maps.md) | `apps/02_lighting/04_lighting_maps/` | 漫反射、镜面、反转与彩色高光、自发光贴图 |
 | 05 | [投光物](05_light_casters.md) | `apps/02_lighting/05_light_casters/` | 平行光、点光源距离衰减（二次多项式）、聚光灯锥角 |
-| 06 | [多光源](06_multiple_lights.md) | `apps/02_lighting/06_multiple_lights/` | GLSL 光照函数组合、uniform 数组、方向光+点光源+聚光灯同屏 |
+| 06 | [多光源](06_multiple_lights.md) | `apps/02_lighting/06_multiple_lights/` | GLSL 光照函数组合、uniform 数组、六盏灯与四种场景氛围 |
 | 07 | [复习](07_review.md) | — | 完整术语表、光照模型与数据流回顾 |
 
 ## 如何跟随学习
@@ -36,7 +36,7 @@ cmake --build --preset mingw-gcc-debug
 
 ## 窗口对照
 
-直接启动示例。前三个示例使用同一视角并排绘制两次，标题按从左到右的顺序列出当前效果。按 **空格** 切换到下一页，末页后回到第 1 页。按 **Esc** 退出。
+直接启动示例。六个示例都使用同一视角并排绘制两次，标题按从左到右的顺序列出当前效果。按 **空格** 切换到下一页，末页后回到第 1 页。按 **Esc** 退出。
 
 | 示例 | 第 1 页 | 第 2 页 | 第 3 页 | 第 4 页 |
 | --- | --- | --- | --- | --- |
@@ -44,7 +44,13 @@ cmake --build --preset mingw-gcc-debug
 | [基础光照](02_basic_lighting.md) | 环境光与加入漫反射 | 加入镜面高光前后 | 高光指数 8 与 128 | — |
 | [材质](03_materials.md) | 单独减弱环境光 | 同时调整环境光和漫反射 | 镜面系数 0 与 0.5 | 白光与动态光色 |
 
-其余示例仍按各篇说明运行。贴图示例从 `assets/textures/` 加载纹理。
+| 示例 | 第 1 页 | 第 2 页 | 第 3 页 | 第 4 页 | 第 5 页 |
+| --- | --- | --- | --- | --- | --- |
+| [光照贴图](04_lighting_maps.md) | 常量与漫反射贴图 | 常量高光与镜面贴图 | 反转镜面强度 | 彩色镜面 | 自发光 |
+| [投光物](05_light_casters.md) | 定向光与点光源 | 固定灯衰减 | 硬边与软边手电筒 | 环绕灯衰减 | — |
+| [多光源](06_multiple_lights.md) | 加入四盏点光源 | 加入手电筒 | 沙漠与工厂 | 恐怖场景与实验室 | — |
+
+投光物和多光源还可用 **WASD** 移动、**方向键** 转向，按 **R** 复位。后三例使用[光照贴图资源](../../assets/textures/lighting/README.md)。
 
 ## 章节主线
 

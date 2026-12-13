@@ -9,7 +9,7 @@
 | 翻译 | Krasjet |
 | 校对 | [AoZhang](https://github.com/SuperAoao) |
 
-代码来源：点光源段落使用 [本节 main.cpp](../../apps/02_lighting/05_light_casters/main.cpp)，定向光与聚光灯段落使用 [多光源 main.cpp](../../apps/02_lighting/06_multiple_lights/main.cpp)。各段的结构体与 uniform 名称以对应程序为准。
+下文的 C++ 与 GLSL 代码均摘自 [05_light_casters/main.cpp](../../apps/02_lighting/05_light_casters/main.cpp)。
 
 我们目前使用的光照都来自于空间中的一个点。它能给我们不错的效果，但现实世界中，我们有很多种类的光照，每种的表现都不同。将光**投射**（Cast）到物体的光源叫做**投光物**（Light Caster）。在这一节中，我们将会讨论几种不同类型的投光物。学会模拟不同种类的光源是又一个能够进一步丰富场景的工具。
 
@@ -17,7 +17,7 @@
 
 **一句话核心：** 投光物 = 同一套冯氏光照 + 不同的「到达片段的光强」计算——定向光按方向、点光源按位置 + 衰减、聚光灯按位置 + 锥角；衰减用 $1/(c + ld + qd^2)$ 的二次多项式近似。
 
-> **本仓库示例的取舍：** 本仓库 `05_light_casters` 示例完整实现了**移动点光源 + 距离衰减**；定向光与聚光灯的完整代码在 `06_multiple_lights` 示例中（与本节公式一一对应，下文代码均取自这两个示例）。
+> **本仓库示例**　直接启动 `02_lighting__05_light_casters`。按 **空格** 翻页，**WASD** 移动，**方向键** 转动视角，**R** 回到初始视角。左右两边共用一台摄像机。
 
 ```mermaid
 flowchart TB
@@ -40,54 +40,82 @@ flowchart TB
 
 因为所有的光线都是平行的，所以物体与光源的相对位置是不重要的，因为对场景中每一个物体光的方向都是一致的。由于光的方向向量保持不变，场景中每个物体的光照计算将会是类似的。
 
-我们可以定义一个光线方向向量而不是位置向量来模拟一个定向光。着色器的计算基本保持不变，但这次我们将直接使用光的 `direction` 向量而不是通过 `position` 来计算 `light_dir` 向量。本仓库 `06_multiple_lights` 示例中的定向光结构体与计算（逐字取自该示例 `main.cpp` 的片段着色器）：
+我们可以定义一个光线方向向量而不是位置向量来模拟一个定向光。着色器的计算基本保持不变，但这次我们将直接使用光的 `direction` 向量而不是通过 `position` 来计算 `light_dir` 向量。第 1 页左侧使用下面的 `Light` 结构体。先看 `direction` 和三个光照分量，位置、衰减系数与切光角留到后面使用。
 
 ```glsl
-struct DirLight {
+struct Light {
+    vec3 position;
     vec3 direction;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
+    float constant;
+    float linear;
+    float quadratic;
+    float cut_off;
+    float outer_cut_off;
 };
 ```
 
 ```glsl
-vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir)
-{
     vec3 light_dir = normalize(-light.direction);
+    float attenuation = 1.0;
 ```
 
 注意我们首先对 `light.direction` 向量取反。我们目前使用的光照计算需要一个从片段**至**光源的光线方向，但人们更习惯定义定向光为一个**从**光源出发的全局方向（比如「光朝下照」）。所以我们需要对全局光照方向向量取反来改变它的方向，使它成为一个指向光源的方向向量。而且，记得对向量进行标准化——假设输入向量已经是单位向量是很不明智的。
 
 最终的 `light_dir` 向量将和以前一样用在漫反射和镜面光计算中。
 
-为了清楚地展示定向光对多个物体具有相同的影响，原文再次使用了[坐标系统](../01_getting_started/08_coordinate_systems.md)章节最后的那个箱子派对的场景：十个立方体各自拥有不同的模型矩阵，全部被同一个方向的光照亮。本仓库 `06_multiple_lights` 示例正是这个场景，渲染循环中每个立方体的模型矩阵（逐字取自该示例）：
+为了清楚地展示定向光对多个物体具有相同的入射方向，我们将会再次使用[坐标系统](../01_getting_started/08_coordinate_systems.md)章节最后的那个箱子派对的场景。如果你错过了派对，我们先定义了十个不同的[箱子位置](https://learnopengl.com/code_viewer.php?code=lighting/light_casters_container_positions)，并对每个箱子都生成了一个不同的模型矩阵，每个模型矩阵都包含了对应的局部到世界坐标变换。
 
 ```c++
-        for (std::size_t index{0}; index < cube_positions.size(); ++index) {
-            glm::mat4 model{1.0F};
-            model = glm::translate(model, cube_positions[index]);
-            model = glm::rotate(model, glm::radians(20.0F * static_cast<float>(index + 1U)),
-                                glm::vec3{1.0F, 0.3F, 0.5F});
-            glUniformMatrix4fv(glGetUniformLocation(object_program, "model"), 1, GL_FALSE,
-                               glm::value_ptr(model));
-            glDrawArrays(GL_TRIANGLES, 0, 36);
-        }
+            for (std::size_t index{0U}; index < cube_positions.size(); ++index) {
+                glm::mat4 model{1.0F};
+                // 手电筒页把近处的箱子移到光锥边缘，让明暗过渡落在连续的木板上。
+                const glm::vec3 center{spotlight && index == 0U ? glm::vec3{-0.68F, 0.0F, 0.0F}
+                                                                : cube_positions[index]};
+                model = glm::translate(model, center);
+                model = glm::rotate(model, glm::radians(20.0F * static_cast<float>(index + 1U)),
+                                    glm::vec3{1.0F, 0.3F, 0.5F});
+                glUniformMatrix4fv(glGetUniformLocation(object_program, "model"), 1, GL_FALSE,
+                                   glm::value_ptr(model));
+                // OpenGL: 每个箱子复用同一组 36 个顶点。
+                glDrawArrays(GL_TRIANGLES, 0, 36);
+            }
 ```
 
-同时，不要忘记定义光源的方向（注意我们将方向定义为**从**光源出发的方向，你可以很容易看到光的方向朝下；逐字取自 `06_multiple_lights` 示例）：
+同时，不要忘记定义光源的方向。注意我们将方向定义为**从**光源出发的方向，你可以很容易看到光的方向朝下。第 1 页左侧的 `spotlight` 为假，使用固定的方向。
 
 ```c++
-        // OpenGL/GLSL: 方向光没有位置，direction 表示所有片段看到的入射方向一致。
-        glUniform3f(glGetUniformLocation(object_program, "dir_light.direction"), -0.2F, -1.0F,
-                    -0.3F);
+            const bool spotlight{parameters.kind == source::spot};
+            const glm::vec3 light_position{spotlight ? view_position : point_position};
+            const glm::vec3 direction{spotlight ? spot_direction : glm::vec3{-0.2F, -1.0F, -0.3F}};
+            glUniform1i(glGetUniformLocation(object_program, "directional"),
+                        parameters.kind == source::directional);
+            glUniform1i(glGetUniformLocation(object_program, "spotlight"), spotlight);
+            glUniform1i(glGetUniformLocation(object_program, "soft_edge"), parameters.soft_edge);
+            glUniform3fv(glGetUniformLocation(object_program, "light.direction"), 1,
+                         glm::value_ptr(direction));
 ```
 
-> **重要：** 我们一直将光的位置和方向向量定义为 `vec3`，但一些人会喜欢将所有的向量都定义为 `vec4`。当我们将位置向量定义为一个 `vec4` 时，很重要的一点是要将 w 分量设置为 1.0，这样变换和投影才能正确应用。然而，当我们定义一个方向向量为 `vec4` 的时候，我们不想让位移有任何的效果（因为它仅仅代表的是方向），所以我们将 w 分量设置为 0.0。方向向量就会像这样来表示：`vec4(0.2f, 1.0f, 3.0f, 0.0f)`。这也可以作为一个快速检测光照类型的工具：检测 w 分量是否等于 1.0，来检测它是否是光的位置向量；w 分量等于 0.0 则是光的方向向量，据此就能调整光照计算。你知道吗：这正是旧 OpenGL（固定函数管线）区分**位置光源**（Positional Light Source）与定向光的方法。
+> **重要：** 我们一直将光的位置和方向向量定义为 `vec3`，但一些人会喜欢将所有的向量都定义为 `vec4`。当我们将位置向量定义为一个 `vec4` 时，很重要的一点是要将 w 分量设置为 1.0，这样仿射变换中的平移才会作用在这个点上。然而，当我们定义一个方向向量为 `vec4` 的时候，我们不想让位移有任何的效果（因为它仅仅代表的是方向），所以我们将 w 分量设置为 0.0。方向向量就会像这样来表示：`vec4(0.2, 1.0, 0.3, 0.0)`。这也可以作为一个快速检测光照类型的工具：在这种约定下检测 w 分量是否等于 1.0，来检测它是否是光的位置向量；w 分量等于 0.0 则是光的方向向量，据此就能调整光照计算。你知道吗：这正是旧 OpenGL（固定函数管线）区分**位置光源**（Positional Light Source）与定向光的方法。
+
+> **补充（判断光源类型）**　下面的伪代码假设应用直接把 `w` 设为 0 或 1。若经过浮点运算，比较时还要考虑误差。本例用单独的 `directional` 标志选择分支。
+
+```text
+如果光向量的 w 为 0，按给定方向计算定向光
+否则，用光源位置减去片段位置，计算指向光源的向量
+```
 
 如果你现在编译程序，在场景中自由移动，你就可以看到好像有一个太阳一样的光源对所有的物体投光。原文教程的效果图：
 
 ![](../img/02/05/light_casters_directional_light.png)
+
+你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/5.1.light_casters_directional/light_casters_directional.cpp)找到程序的所有代码。
+
+> **本仓库示例**　第 1 页左边的光线互相平行。右边的光线从白色小立方体向外发散，暂时没有距离衰减。先找两块朝向相近的木板，再移动视角，看看哪些地方的高光随观察方向改变。
+
+![本仓库实测，定向光与无衰减点光源](../img/02/05/casters_directional.png)
 
 ## 点光源
 
@@ -97,7 +125,7 @@ vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir)
 
 在之前的教程中，我们一直都在使用一个（简化的）点光源。我们在给定位置有一个光源，它会从它的位置开始朝着所有方向发射光线。然而，我们定义的光源**永远不会衰减**，这看起来像是光源的亮度不随距离变化。在大部分的 3D 模拟中，我们都希望模拟的光源仅照亮光源附近的区域而不是整个场景。
 
-如果你将 10 个箱子加入到光照场景中，你会注意到最后面的箱子和在灯面前的箱子以相同的强度被照亮。我们希望在后排的箱子与前排的箱子相比仅仅是被轻微地照亮。
+如果你将 10 个箱子加入到光照场景中，你会注意到最后面的箱子和在灯面前的箱子使用相同的光源强度。虽然朝向不同仍会造成明暗差异，但我们希望后排的箱子还会因为离光源更远而变暗。
 
 ### 衰减
 
@@ -127,7 +155,7 @@ $$
 
 那么，该对这三个项设置什么值呢？正确地设定它们的值取决于很多因素：环境、希望光覆盖的距离、光的类型等。在大多数情况下，这都是经验的问题，以及适量的调整。下面这个表格显示了模拟不同影响范围的光源时，这些项可能取的一些值。第一列给出经验上的影响距离。光照并不会在该处突然变为零，实际能看出多远还与光源强度、材质和曝光有关。这些值是大多数光源很好的起始点，由 [Ogre3D 的 Wiki](http://www.ogre3d.org/tikiwiki/tiki-index.php?page=-Point+Light+Attenuation) 提供：
 
-| 距离 | 常数项 | 一次项 | 二次项 |
+| 经验影响距离 | 常数项 | 一次项 | 二次项 |
 | ---- | ------ | ------ | ------ |
 | 7 | 1.0 | 0.7 | 1.8 |
 | 13 | 1.0 | 0.35 | 0.44 |
@@ -142,31 +170,38 @@ $$
 | 600 | 1.0 | 0.007 | 0.0002 |
 | 3250 | 1.0 | 0.0014 | 0.000007 |
 
-你可以看到，常数项 $K_c$ 在所有的情况下都是 1.0。一次项 $K_l$ 为了覆盖更远的距离通常都很小，二次项 $K_q$ 甚至更小。尝试对这些值进行实验，看看它们在你的实现中有什么效果。原文建议 32 到 100 的距离对大多数的光源都足够了。
+你可以看到，常数项 $K_c$ 在表中所有的情况下都是 1.0。一次项 $K_l$ 为了覆盖更远的距离通常都很小，二次项 $K_q$ 甚至更小。尝试对这些值进行实验，看看它们在你的实现中有什么效果。在这组箱子所用的场景尺度下，可以先试试表中 32 到 100 之间的几组参数。
 
 #### 实现衰减
 
-为了实现衰减，在片段着色器中我们还需要三个额外的值：也就是公式中的常数项、一次项和二次项。它们最好储存在之前定义的 `Light` 结构体中。本仓库 `05_light_casters` 示例的 `Light` 结构体（逐字取自该示例 `main.cpp` 的片段着色器；注意这里使用的是点光源的 `position`，不是定向光部分的 `direction`）：
+为了实现衰减，在片段着色器中我们还需要三个额外的值：也就是公式中的常数项、一次项和二次项。它们最好储存在之前定义的 `Light` 结构体中。注意我们使用上一节中计算 `light_dir` 的方法，从光源位置减去片段位置得到方向向量。这里再看一下前面的结构体。
 
 ```glsl
 struct Light {
     vec3 position;
+    vec3 direction;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
     float constant;
     float linear;
     float quadratic;
+    float cut_off;
+    float outer_cut_off;
 };
 ```
 
-然后我们在 OpenGL 中设置这些项。本仓库示例希望光源覆盖约 32 单位的范围，所以使用表格中「32」一行的参数（渲染循环中，逐字取自示例）：
+然后我们将在 OpenGL 中设置这些项。如果希望光源能够覆盖约 50 个单位的距离，可以使用表格中对应的常数项 1.0、一次项系数 0.09 和二次项系数 0.032。下一节的点光源就用这组参数。
+
+> **本仓库示例**　第 2 页两边的灯位置相同。左边把后两项系数设为 0，右边取表中「32」一行，使前后排的差别更容易看清。把距离 32 代入右边的公式，衰减因子约为 0.013，仍有约 1.3% 的强度。
 
 ```c++
-        // OpenGL/GLSL: 衰减系数越大，光照随距离减弱越快；这里采用常见的 32 单位范围参数。
-        glUniform1f(glGetUniformLocation(object_program, "light.constant"), 1.0F);
-        glUniform1f(glGetUniformLocation(object_program, "light.linear"), 0.14F);
-        glUniform1f(glGetUniformLocation(object_program, "light.quadratic"), 0.07F);
+            // OpenGL: 关闭衰减时分母恒为 1，开启时取表中 32 一行的系数。
+            glUniform1f(glGetUniformLocation(object_program, "light.constant"), 1.0F);
+            glUniform1f(glGetUniformLocation(object_program, "light.linear"),
+                        parameters.attenuate ? 0.14F : 0.0F);
+            glUniform1f(glGetUniformLocation(object_program, "light.quadratic"),
+                        parameters.attenuate ? 0.07F : 0.0F);
 ```
 
 在片段着色器中实现衰减还是比较直接的：我们根据公式计算衰减值，之后再分别乘以环境光、漫反射和镜面光分量。
@@ -174,91 +209,129 @@ struct Light {
 我们仍需要公式中距光源的距离，还记得我们是怎么计算一个向量的长度的吗？我们可以通过获取片段和光源之间的向量差，并获取结果向量的长度作为距离项。我们可以使用 GLSL 内建的 `length` 函数来完成这一点（逐字取自示例的片段着色器）：
 
 ```glsl
-    float distance = length(light.position - frag_pos);
-    float attenuation =
-        1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
+    float attenuation = 1.0;
+    if (!directional) {
+        vec3 offset = light.position - frag_pos;
+        float distance = length(offset);
+        light_dir = offset / max(distance, 0.00001);
+        attenuation = 1.0 / (light.constant + light.linear * distance
+                             + light.quadratic * distance * distance);
+    }
 ```
 
-接下来，我们将这个衰减值包含到光照计算中，将它分别乘以环境光、漫反射和镜面光颜色：
+接下来，我们将这个衰减值包含到光照计算中，将它分别乘以环境光、漫反射和镜面光颜色。这里先将三项相加，再乘以同一个衰减值，结果是一样的。点光源的 `intensity` 保持为 1。
 
 ```glsl
-    ambient *= attenuation;
-    diffuse *= attenuation;
-    specular *= attenuation;
+    vec3 diffuse_sample = texture(material.diffuse, tex_coord).rgb;
+    vec3 ambient = light.ambient * diffuse_sample;
+    vec3 diffuse = light.diffuse * diff * diffuse_sample;
+    vec3 specular = light.specular * spec * texture(material.specular, tex_coord).rgb;
+    vec3 result = (ambient + intensity * (diffuse + specular)) * attenuation;
+    frag_color = vec4(result, 1.0);
 ```
 
 > **重要：** 我们可以将环境光分量保持不变，让环境光照不会随着距离减少，但是如果我们使用多于一个的光源，所有的环境光分量将会开始叠加，所以在这种情况下我们也希望衰减环境光照。简单实验一下，看看什么才能在你的环境中效果最好。
 
-为了让衰减效果可见，本仓库示例让点光源绕箱子环绕运动（渲染循环开头，逐字取自示例）：
+> **本仓库示例**　第 2 页把灯固定在同一位置，第 4 页让点光源绕箱子运动。每帧只计算一次灯的位置，再绘制左右两侧。
 
 ```c++
-        const float time{static_cast<float>(glfwGetTime())};
-        const glm::vec3 light_position{
-            std::sin(time) * 1.8F,
-            1.0F,
-            std::cos(time) * 2.0F,
-        };
+        const float time{static_cast<float>(now)};
+        const glm::vec3 point_position{
+            page.orbit ? glm::vec3{std::sin(time) * 1.8F, 1.0F, std::cos(time) * 2.0F}
+                       : glm::vec3{0.95F, 0.78F, 1.4F}};
 ```
 
-每帧把新的 `light_position` 上传给物体着色器，同时用它更新光源标记小立方体的 model 矩阵。运行示例：光源绕箱子环绕，靠近时箱子亮得清晰、高光斑明显，绕到远处时只剩微弱的底光——原文教程的参考效果图与本仓库示例运行效果：
+每帧把点光源的位置上传给物体着色器，同时用它更新光源标记小立方体的模型矩阵。如果你运行程序的话，你会获得这样的结果。
 
 ![](../img/02/05/light_casters_point_light.png)
 
+你可以看到，前排靠近光源的箱子被照亮了。后排的箱子离光源实在太远，已经很难看清。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/5.2.light_casters_point/light_casters_point.cpp)找到程序的代码。
+
+> **本仓库实测**　第 2 页左侧关闭衰减，右侧开启衰减。
+
 ![](../img/02/05/light_casters.png)
+
+> **本仓库实测**　第 4 页仍然只在右侧开启衰减。白色小立方体标记灯的位置，转动视角可以追踪移出画面的灯。
+
+![本仓库实测，环绕点光源的衰减对照](../img/02/05/casters_orbit.png)
 
 点光源就是一个能够配置位置和衰减的光源。它是我们光照工具箱中的又一个光照类型。
 
 ## 聚光灯
 
-我们要讨论的最后一种类型的光是**聚光灯**（Spotlight）。聚光灯是位于环境中某个位置的光源，它只朝一个特定方向而不是所有方向照射光线。这样的结果就是只有在聚光方向的特定半径内的物体才会被照亮，其它的物体都会保持黑暗。聚光灯很好的例子就是路灯或手电筒。
+我们要讨论的最后一种类型的光是**聚光灯**（Spotlight）。聚光灯是位于环境中某个位置的光源，它只朝一个特定方向而不是所有方向照射光线。这样的结果就是只有在光锥内的片段才会受到它的直接照明，锥外仍然可以有环境光。聚光灯很好的例子就是路灯或手电筒。
 
-OpenGL 中聚光灯是用一个世界空间位置、一个方向和一个**切光角**（Cutoff Angle）来表示的，切光角指定了聚光的半径（指圆锥的张开角度）。对于每个片段，我们会计算片段是否位于聚光的切光方向之间（也就是在锥形内），如果是的话，我们就相应地照亮片段。下面这张图会让你明白聚光灯是如何工作的：
+在我们的着色器中，聚光灯用一个世界空间位置、一个方向和一个**切光角**（Cutoff Angle）来表示。切光角是光锥轴线到锥面的夹角。对于每个片段，我们会计算片段是否位于锥形内，如果是的话，我们就相应地照亮片段。下面这张图会让你明白聚光灯是如何工作的。
 
 ![](../img/02/05/light_casters_spotlight_angles.png)
 
 - `LightDir`：从片段指向光源的向量。
 - `SpotDir`：聚光灯所指向的方向。
-- `Phi`（$\phi$）：指定了聚光灯半径的切光角。落在这个角度之外的物体都不会被这个聚光灯照亮。
-- `Theta`（$\theta$）：`LightDir` 向量和 `SpotDir` 向量之间的夹角。在聚光灯内部的话 $\theta$ 值应该比 $\phi$ 值小。
+- `Phi`（$\phi$）是聚光灯的切光角，也就是光锥的半角。
+- `Theta`（$\theta$）是从光源到片段的方向与 `SpotDir` 的夹角，等于 `LightDir` 与 `-SpotDir` 的夹角。在聚光灯内部的话 $\theta$ 值应该比 $\phi$ 值小。
 
-所以我们要做的就是计算 `LightDir` 向量和 `SpotDir` 向量之间的点积（还记得它会返回两个单位向量夹角的余弦值吗？），并将它与切光角 $\phi$ 的值对比。下面我们将以手电筒的形式创建一个聚光灯。
+所以我们要做的就是计算 `LightDir` 向量和取反的 `SpotDir` 向量之间的点积（还记得它会返回两个单位向量夹角的余弦值吗？），并将它与切光角的余弦值 $\cos\phi$对比。下面我们将以手电筒的形式创建一个聚光灯。
 
 ### 手电筒
 
 手电筒（Flashlight）是一个位于观察者位置的聚光灯，通常它都会瞄准玩家视角的正前方。基本上说，手电筒就是普通的聚光灯，但它的位置和方向会随着玩家的位置和朝向不断更新。
 
-所以，在片段着色器中我们需要的值有聚光灯的位置向量（来计算光的方向向量）、聚光灯的方向向量和一个切光角。我们可以将它们储存在 `Light` 结构体中。本仓库 `06_multiple_lights` 示例的聚光灯结构体（逐字取自该示例）：
+所以，在片段着色器中我们需要的值有聚光灯的位置向量（来计算光的方向向量）、聚光灯的方向向量和一个切光角。我们可以将它们储存在 `Light` 结构体中。在第 3 页，硬边只用 `cut_off`，软边还会用到 `outer_cut_off`。
 
 ```glsl
-struct SpotLight {
+struct Light {
     vec3 position;
     vec3 direction;
-    float cut_off;
-    float outer_cut_off;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
     float constant;
     float linear;
     float quadratic;
+    float cut_off;
+    float outer_cut_off;
 };
 ```
 
-接下来我们将合适的值传到着色器中（逐字取自 `06_multiple_lights` 示例——手电筒的位置与方向直接取相机状态）：
+接下来我们将合适的值传到着色器中。每帧先取得摄像机的位置与朝向。这里的 `spot_direction` 也是构造观察矩阵时用的正前方。
 
 ```c++
-        // OpenGL/GLSL: 聚光灯用 cut_off/outer_cut_off 两个余弦值做柔和边缘。
-        glUniform3fv(glGetUniformLocation(object_program, "spot_light.position"), 1,
-                     glm::value_ptr(view_position));
-        glUniform3fv(glGetUniformLocation(object_program, "spot_light.direction"), 1,
-                     glm::value_ptr(spot_direction));
-        glUniform1f(glGetUniformLocation(object_program, "spot_light.cut_off"),
-                    std::cos(glm::radians(12.5F)));
-        glUniform1f(glGetUniformLocation(object_program, "spot_light.outer_cut_off"),
-                    std::cos(glm::radians(17.5F)));
+        const glm::vec3 spot_direction{process_input(window, dt)};
+        const glm::vec3 view_position{observer.position};
+        const glm::mat4 view{glm::lookAt(view_position, view_position + spot_direction,
+                                         glm::vec3{0.0F, 1.0F, 0.0F})};
 ```
 
-你可以看到，我们并没有给切光角设置一个角度值，反而是用角度值计算了一个**余弦值**，将余弦结果传递到片段着色器中。这样做的原因是：在片段着色器中，我们会计算 `LightDir` 和 `SpotDir` 向量的点积，这个点积返回的将是一个余弦值而不是角度值，所以我们不能直接拿角度值和余弦值进行比较。为了获取角度值我们需要计算点积结果的反余弦（`acos`），这是一个开销很大的计算。所以为了节约性能开销，我们将切光角预先转换为余弦值再传入着色器——两个值现在都是余弦，直接比较即可。
+前面设置方向的代码在 `spotlight` 为真时选择 `spot_direction`，同时用 `view_position` 作为灯的位置。接下来设置两个半角的余弦值并上传位置。
+
+```cpp
+            // GLM/OpenGL: 半角越小，余弦越大，内锥阈值必须高于外锥。
+            glUniform1f(glGetUniformLocation(object_program, "light.cut_off"),
+                        std::cos(glm::radians(12.5F)));
+            glUniform1f(glGetUniformLocation(object_program, "light.outer_cut_off"),
+                        std::cos(glm::radians(17.5F)));
+            glUniform3fv(glGetUniformLocation(object_program, "light.position"), 1,
+                         glm::value_ptr(light_position));
+```
+
+你可以看到，我们并没有给切光角设置一个角度值，反而是用角度值计算了一个**余弦值**，将余弦结果传递到片段着色器中。这样做的原因是：在片段着色器中，我们会计算 `LightDir` 和取反的 `SpotDir` 向量的点积，这个点积返回的将是一个余弦值而不是角度值，所以我们不能直接拿角度值和余弦值进行比较。为了获取角度值我们需要计算点积结果的反余弦（`acos`），这是一个开销很大的计算。所以为了节约性能开销，我们将切光角预先转换为余弦值再传入着色器——两个值现在都是余弦，直接比较即可。
+
+接下来就是计算 $\theta$ 的余弦，并将它和切光角 $\phi$ 的余弦对比，来决定是否在聚光灯的内部。第 3 页左侧走下面的 `else` 分支，右侧的渐变稍后解释。
+
+```glsl
+    float intensity = 1.0;
+    if (spotlight) {
+        float theta = dot(light_dir, normalize(-light.direction));
+        if (soft_edge) {
+            float epsilon = light.cut_off - light.outer_cut_off;
+            intensity = clamp((theta - light.outer_cut_off) / epsilon, 0.0, 1.0);
+        } else {
+            intensity = theta > light.cut_off ? 1.0 : 0.0;
+        }
+    }
+```
+
+我们首先计算了 `light_dir` 和取反的 `light.direction` 向量之间的点积，取反是因为我们想让向量指向光源。记住要对所有的相关向量标准化。当片段在光锥内时，使用完整的漫反射和镜面光照；在光锥外时，只保留经过距离衰减的环境光。
 
 > **常见误解：** `cut_off`/`outer_cut_off` 直接填角度值（比如 12.5 和 17.5）。
 > **纠正：** 它们是**余弦值**（`std::cos(glm::radians(12.5F))` ≈ 0.976）。着色器里比较的是 `dot` 的结果（余弦），两边必须是同一个量纲；直接传角度会让光锥大得离谱或整灯不亮。且余弦在 0°~180° 单调递减，比较方向也要反过来：`theta > cut_off` 才是「在锥内」。
@@ -267,13 +340,15 @@ struct SpotLight {
 >
 > ![](../img/02/05/light_casters_cos.png)
 >
-> 你现在可以看到，余弦值越接近 1.0，它的角度就越小。这也就解释了为什么 `theta` 要比切光值更大。切光值目前设置为 12.5° 的余弦（约 0.976），所以只有 0.976 到 1.0 范围内的 `theta` 值才能保证片段在聚光灯内，从而被照亮。
+> 你现在可以看到，余弦值越接近 1.0，它的角度就越小。这也就解释了为什么 `theta` 要比切光值更大。切光值目前设置为 12.5° 的余弦（约 0.976），所以只有严格大于这个阈值的 `theta` 值才能保证片段在聚光灯内，从而被照亮。
 
-运行原文程序，你将会看到一个聚光灯，它仅会照亮聚光圆锥内的片段：
+运行程序，你将会看到一个聚光灯，它只给聚光圆锥内的片段提供直接照明。
 
 ![](../img/02/05/light_casters_spotlight_hard.png)
 
-但这仍看起来有些假，主要是因为聚光灯有一圈硬边。当一个片段遇到聚光圆锥的边缘时，它会完全变暗，没有一点平滑的过渡。一个真实的聚光灯会在边缘处逐渐减少亮度。
+你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/5.3.light_casters_spot/light_casters_spot.cpp)找到硬边聚光灯的程序代码。
+
+但这仍看起来有些假，主要是因为聚光灯有一圈硬边。当一个片段遇到聚光圆锥的边缘时，它会突然失去直接光照，没有一点平滑的过渡。一个真实的聚光灯会在边缘处逐渐减少亮度。
 
 ### 平滑/软化边缘
 
@@ -281,13 +356,13 @@ struct SpotLight {
 
 为了创建一个外圆锥，我们只需要再定义一个余弦值来代表聚光方向向量和外圆锥表面方向之间的夹角（外锥半角）。然后，如果一个片段处于内外圆锥之间，将会给它计算出一个 0.0 到 1.0 之间的强度值。如果片段在内圆锥之内，它的强度就是 1.0；如果在外圆锥之外，强度值就是 0.0。
 
-我们可以用下面这个公式来计算这个值：
+我们可以用下面这个公式来计算这个值。为了和着色器中的变量对应，**下式和表中的 $\theta$、$\phi$ 和 $\gamma$ 都表示角度的余弦值**，分别对应片段方向、内切光角和外切光角。
 
 $$
 I = \frac{\theta - \gamma}{\epsilon}
 $$
 
-这里 $\epsilon$（Epsilon）是内（$\phi$）和外圆锥（$\gamma$）之间的余弦值差（$\epsilon = \phi - \gamma$）。最终的 $I$ 值就是当前片段聚光灯的强度。
+这里 $\epsilon$（Epsilon）是内（$\phi$）和外圆锥（$\gamma$）之间的余弦值差（$\epsilon = \phi - \gamma$）。计算得到的 $I$ 还要限制在 0 到 1 之间，才是当前片段使用的强度系数。
 
 很难直观地表现这个公式是怎么工作的，所以我们用一些实例值来看看：
 
@@ -298,28 +373,33 @@ $$
 | 0.97 | 14° | 0.91 | 25° | 0.82 | 35° | 0.09 | (0.97 − 0.82) / 0.09 = 1.67 |
 | 0.83 | 34° | 0.91 | 25° | 0.82 | 35° | 0.09 | (0.83 − 0.82) / 0.09 = 0.11 |
 | 0.64 | 50° | 0.91 | 25° | 0.82 | 35° | 0.09 | (0.64 − 0.82) / 0.09 = −2.0 |
-| 0.966 | 15° | 0.976 | 12.5° | 0.953 | 17.5° | 0.976 − 0.953 = 0.023 | (0.966 − 0.953) / 0.023 ≈ 0.56 |
+| 0.96593 | 15° | 0.97630 | 12.5° | 0.95372 | 17.5° | 0.02258 | (0.96593 − 0.95372) / 0.02258 ≈ 0.54 |
 
-（$I$ 列的分母为 $\epsilon$、分子为 $\theta - \gamma$。**译注：** 原文此行把 12.5° 的余弦写作 0.9978，与其正文「cos(12.5°) ≈ 0.976」的表述自相矛盾——0.9978 实为约 4.1° 的余弦。本表已按 cos(12.5°) ≈ 0.976 修正 $\phi$、$\epsilon$ 与 $I$。）你可以看到，我们基本是在内外余弦值之间根据 $\theta$ 插值。如果你仍不明白发生了什么，不必担心，只需要记住这个公式就好了，在你更聪明的时候再回来看看。
+**译注**　表中前五行按列出的两位小数演算，角度是近似值。最后一行采用本例的内外半角，$\cos(12.5°)\approx0.97630$，$\cos(17.5°)\approx0.95372$。两个余弦值很接近，过早舍入会明显改变结果。你可以看到，我们基本是在内外余弦值之间根据 $\theta$ 插值。如果你仍不明白发生了什么，不必担心，先试着把内外两个边界的余弦值代进去，看看结果是否恰好是 1 和 0。
 
-我们现在有了一个在聚光灯外是负的、在内圆锥内大于 1.0 的、在边缘处于两者之间的强度值了。如果我们正确地**截断**（Clamp）这个值，在片段着色器中就不再需要 `if-else` 了，我们能够使用计算出来的强度值直接乘以光照分量。本仓库 `06_multiple_lights` 示例的实现（逐字取自该示例的 `calc_spot_light` 函数）：
+我们现在有了一个在聚光灯外是负的、在内圆锥内大于 1.0 的、在边缘处于两者之间的强度值了。如果我们正确地**截断**（Clamp）这个值，判断片段在内锥、过渡带还是外锥就不再需要 `if-else` 了，我们能够使用计算出来的强度值直接乘以光照分量。第 3 页右侧使用下面两行。
 
 ```glsl
-    float theta = dot(light_dir, normalize(-light.direction));
-    float epsilon = light.cut_off - light.outer_cut_off;
-    float intensity = clamp((theta - light.outer_cut_off) / epsilon, 0.0, 1.0);
+            float epsilon = light.cut_off - light.outer_cut_off;
+            intensity = clamp((theta - light.outer_cut_off) / epsilon, 0.0, 1.0);
 ```
 
 注意我们使用了 `clamp` 函数，它把第一个参数截断在了 0.0 到 1.0 之间，保证强度值不会超出 [0, 1] 区间。之后的漫反射与镜面光乘以这个强度（环境光不乘，让它总是能有一点底光）：
 
 ```glsl
-    diffuse *= intensity;
-    specular *= intensity;
+    vec3 result = (ambient + intensity * (diffuse + specular)) * attenuation;
+    frag_color = vec4(result, 1.0);
 ```
 
-下图是原文使用内切光角 12.5°、外切光角 17.5° 的效果：
+确保你将 `outer_cut_off` 值添加到了 `Light` 结构体之中，并在程序中设置它的 uniform 值。下面的图片中，我们使用的内切光角是 12.5°，外切光角是 17.5°。
 
 ![](../img/02/05/light_casters_spotlight.png)
+
+你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/5.4.light_casters_spot_soft/light_casters_spot_soft.cpp)找到软边聚光灯的程序代码。
+
+> **本仓库实测**　第 3 页把前排箱子向左移，让光锥边界落在木板上。看同一条木纹，左边的亮度在圆弧处突然变化，右边则逐渐过渡。用方向键转动手电筒，看过渡带如何扫过不同的表面。
+
+![本仓库实测，硬边与软边手电筒](../img/02/05/casters_spot.png)
 
 啊，这样看起来就好多了。稍微对内外切光角实验一下，尝试创建一个更能符合你需求的聚光灯。这样的手电筒/聚光灯类型的灯光非常适合恐怖游戏，结合定向光和点光源，环境就会开始被照亮了。在下一节的教程中，我们将会结合我们至今讨论的所有光照和技巧。
 
@@ -347,14 +427,14 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\02_lighting\05_light_casters\02_lighting__05_light_casters.exe
 ```
 
-运行时交互：按 **Esc**（退出键）退出程序。场景为自动动画——点光源（白色小立方体标记）绕贴图箱子环绕，光照随距离衰减呼吸变化。纹理从 `assets/textures/` 加载。
+按 **空格** 依次切换定向光与点光源、固定点光源衰减、硬边与软边手电筒、环绕点光源衰减。按 **WASD** 移动，**方向键** 转向，**R** 重置视角，**Esc** 退出。
 
 ## 本章整体回顾
 
 本节给光源装上了「方向、位置、衰减、锥角」四种个性：
 
-- **局部（三种投光物）**：定向光只有方向（`normalize(-light.direction)`）；点光源有位置 + `1/(c + ld + qd²)` 衰减（三系数按照亮半径查表）；聚光灯再叠加内外锥角余弦的软边裁剪（`clamp` 截断强度，无需 if-else）。
-- **局部（动态 uniform）**：光源位置不再写死——每帧由 `glfwGetTime()` 驱动计算并上传，着色器代码零改动。「动画 = 更新 uniform」这个模式从此打通。
+- **局部（三种投光物）**：定向光只有方向（`normalize(-light.direction)`）；点光源有位置 + `1/(c + ld + qd²)` 衰减（三系数按经验影响距离查表）；聚光灯再叠加内外锥角余弦的软边裁剪（`clamp` 截断强度，无需逐区间判断）。
+- **局部（动态 uniform）**　第 3 页每帧上传摄像机的位置和朝向，第 4 页用 `glfwGetTime()` 计算灯的位置。物体着色器和灯的模型矩阵使用同一份点光源位置。
 - **整体（光照模型定型）**：冯氏三分量 × 材质贴图 × 投光物衰减，单个光源的所有要素齐备。剩下的最后一步是**同时存在多种光源**——下一节把定向光、四个点光源和聚光灯组合进同一个着色器，用 GLSL 函数与 uniform 数组管理它们。
 
 下一节：[多光源](06_multiple_lights.md)

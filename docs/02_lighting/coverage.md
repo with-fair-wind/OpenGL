@@ -1,6 +1,27 @@
 # 第 02 章上游覆盖与核验清单
 
-## 第 5 批 · 前三篇窗口对照（待人工审核）
+## 第 6 批 · 贴图、投光物、多光源与复习（待人工审核）
+
+**内容核对**　沿用下方中文站固定版本。保留第 04–07 篇的小节、原图、推导、提示和练习。补回木箱与镜面图的正文链接、顶点数据、十个箱子的位置和分步源码链接。原始练习保留在正文，程序对照与额外练习分别标注。第 07 篇核对全部 20 个词条，无单独目标。
+
+| 教程与目标 | 对照页与实测截图，按空格依次切换 | 本地适配 |
+| --- | --- | --- |
+| [光照贴图](04_lighting_maps.md) · [04_lighting_maps](../../apps/02_lighting/04_lighting_maps/main.cpp) | [1 漫反射](../img/02/04/maps_diffuse.png) · [2 镜面](../img/02/04/lighting_maps.png) · [3 反转](../img/02/04/maps_invert.png) · [4 彩色](../img/02/04/maps_color.png) · [5 自发光](../img/02/04/maps_emission.png) | [四张运行时贴图](../../assets/textures/lighting/README.md)与教学图片同源。用三个单元绑定，灰度与彩色镜面共用单元 1，木板遮罩限制字母出现的位置。 |
+| [投光物](05_light_casters.md) · [05_light_casters](../../apps/02_lighting/05_light_casters/main.cpp) | [1 定向光与点光源](../img/02/05/casters_directional.png) · [2 固定灯衰减](../img/02/05/light_casters.png) · [3 硬边与软边](../img/02/05/casters_spot.png) · [4 环绕灯衰减](../img/02/05/casters_orbit.png) | 本篇独立实现三个光源类型。第 3 页两侧同时移动前排箱子，让光锥边缘落在木板上。第 4 页保留原有运动。 |
+| [多光源](06_multiple_lights.md) · [06_multiple_lights](../../apps/02_lighting/06_multiple_lights/main.cpp) | [1 加四盏点光源](../img/02/06/lights_points.png) · [2 加手电筒](../img/02/06/multiple_lights.png) · [3 沙漠与工厂](../img/02/06/lights_desert.png) · [4 恐怖场景与实验室](../img/02/06/lights_lab.png) | 保留聚光灯函数练习和实际实现。禁用的灯贡献为零。四套配色为本地近似，清屏色用裁剪测试分区设置。 |
+
+**核校与差异**
+
+- [Lighting maps](https://learnopengl.com/Lighting/Lighting-maps) 的注意块按 [GLSL 3.30 §4.1.7、§8.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 修正。采样器可以是函数输入参数。补回两个 VAO 的步长、采样、单元绑定和先用固定镜面系数观察木板高光的步骤。
+- [Light casters](https://learnopengl.com/Lighting/Light-casters) 中保留经验距离 50 的选参过程。第 05 篇使用 32 行增强对照，第 06 篇使用 50 行。点积取片段指向灯的方向与反向锥轴。以 12.5° 和 17.5° 为内外半角，15° 处强度约为 0.54。角度先换算成弧度再求余弦，见 [GLSL 3.30 §8.1、§8.3、§8.5](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
+- [Multiple lights](https://learnopengl.com/Lighting/Multiple-lights) 的函数定义置于调用前，结构体数组按成员查询，见 [GLSL 3.30 §4.3.5、§6.1](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。分区清屏依据 [OpenGL 3.3 Core §4.1.2、§4.2.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)。
+- [Review](https://learnopengl.com/Lighting/Review) 保留词条顺序。区分光照模型与着色位置、几何法线与单位法线、线性变换与逆转置，纠正距离增加时的衰减方向，补充第 05、06 篇手电筒对照。
+
+**实现验证**　Windows MinGW GCC Debug 全项目构建通过。第 6 批三例共 13 页均实际运行并检查画面。逐例复验 1000×500、761×517 和 971×351 客户区，空格循环、重复事件不连跳和 Esc 正常退出。第 05、06 篇实测 W 前进、右方向键转向、R 复位，左右视角同步。第 05 篇另检查了环绕灯随时间变化。按键处理和帧缓冲尺寸见 [GLFW 3.4 输入](https://www.glfw.org/docs/3.4/input_guide.html#input_key)与[窗口文档](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)。
+
+本轮也复跑了第 5 批 9 页。全章 22 页，65 段 C++ 和 GLSL 与对应源文件逐字匹配，其中第 6 批 40 段。未在其他工具链、显卡、多屏 DPI 环境上复验，未逐个运行外部参考解答。
+
+## 第 5 批 · 前三篇窗口对照（已提交 5bdddef）
 
 沿用下方 `new-theme` 固定版本。三篇均直接启动，按空格翻页，按 Esc 退出。每一页左右视口共用世界空间中的相机、光源位置和几何数据。下表的截图取自本仓库示例，中文底本原图和视频仍保留在对应小节。
 
@@ -17,7 +38,7 @@
 - [Materials](https://learnopengl.com/Lighting/Materials) 的三路正弦保留频率 2、0.7、1.3，输出映射到非负范围。动态页的漫反射为光色的 0.5 倍，环境光是漫反射的 0.2 倍。灯标记和镜面光保持白色，灯同步变色仍是原练习。结构体按成员查询并设置，见 [OpenGL 3.3 Core §2.11](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)。
 - [GLFW 3.4 按键](https://www.glfw.org/docs/3.4/input_guide.html#input_key)只处理按下事件。[帧缓冲像素尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)决定两侧正方形视口大小。
 
-**验证范围**　Windows MinGW GCC Debug 下构建三个目标，实际运行并检查 9 页。首帧为 1000×500，验证空格循环、重复事件不跳页、761×517 和 971×351 两种客户区尺寸下的绘制及 Esc 正常退出。第 1 页右侧和第 2 页左侧的基础光照画面逐像素相同。材质第 4 页间隔约 0.82 秒采样，左侧不变、右侧变化。三篇共 25 段 C++ 与 GLSL 均按本篇源码逐字核对。本批未验证其它工具链、显卡或多屏 DPI 切换。第 04–07 篇仍按下方记录跟踪，整章尚未验收。
+**验证范围**　Windows MinGW GCC Debug 下构建三个目标，实际运行并检查 9 页。首帧为 1000×500，验证空格循环、重复事件不跳页、761×517 和 971×351 两种客户区尺寸下的绘制及 Esc 正常退出。第 1 页右侧和第 2 页左侧的基础光照画面逐像素相同。材质第 4 页间隔约 0.82 秒采样，左侧不变、右侧变化。三篇共 25 段 C++ 与 GLSL 均按本篇源码逐字核对。本批未验证其它工具链、显卡或多屏 DPI 切换。
 
 ## 六章正文修订记录
 
@@ -43,17 +64,17 @@
 
 | 段落 | 差异与原因 | 技术依据或待核校项 |
 | --- | --- | --- |
-| [多光源](06_multiple_lights.md)「定向光」「点光源」「合并结果」 · [中文底本 L63](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/06%20Multiple%20lights.md?plain=1#L63) | 光照函数、按光源累加与改变场景氛围保留。仓库把函数定义移至 `main` 之前，并已有聚光灯，属于实码适配。底本第 110 行关于单个大结构体与分类型结构体的取舍已保留在第 103 行。能否节省存储和活动 uniform 资源还取决于实际使用的字段与实现。 | **待修**　函数原型或定义须在调用前可见，原型无需放在文件最顶部。第 16 行对位置要求过严，第 54 行提示的首句仍称“需要在调用者的行数之前被定义过”，与下一句允许原型冲突。[英文 Multiple lights](https://learnopengl.com/Lighting/Multiple-lights) · [GLSL 3.30 §4.3.5、§6.1](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
+| [多光源](06_multiple_lights.md)「定向光」「点光源」「合并结果」 · [中文底本 L63](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/06%20Multiple%20lights.md?plain=1#L63) | 光照函数、按光源累加与改变场景氛围保留。仓库把函数定义移至 `main` 之前，并已有聚光灯，属于实码适配。底本第 110 行关于单个大结构体与分类型结构体的取舍已保留在「点光源」提示中。能否节省存储和活动 uniform 资源还取决于实际使用的字段与实现。 | **已核对**　函数原型或定义须在调用前可见，原型无需放在文件最顶部。第 6 批复查确认正文已说明调用处必须能看到声明。[英文 Multiple lights](https://learnopengl.com/Lighting/Multiple-lights) · [GLSL 3.30 §4.3.5、§6.1](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
 | [复习](07_review.md)开头三段与「词汇表」 · [中文底本 L15](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/02%20Lighting/07%20Review.md?plain=1#L15) | 底本的祝贺、动手试灯和转入复杂几何三段被合并或改写为原理概述。20 个词条及顺序保留。法线矩阵、环境光和 Phong 模型／着色法的区分是技术修正。可恢复准确的开场、练习动机和过渡，以现有全景图作补充。 | `GLSL 结构体` 处“便于组织输入、输出”应限定着色阶段及类型，尤其 3.30 的顶点输入禁止结构体，其他阶段可用接口块等符合规则的声明。[英文 Lighting Review](https://learnopengl.com/Lighting/Review) · [GLSL 3.30 §4.3.4–4.3.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
 | [颜色](01_colors.md)首节反射玩具与 RGB 三元数 | 上一轮修正 RGB 色域和蓝色玩具反射的绝对表述合理。仍把物体未吸收的光都写成所感知的颜色，漏掉透射与观察方向，材质发光也不适用此例。限制到白光下的不透明玩具，以及线性 RGB 简化乘法。 | [英文 Colors](https://learnopengl.com/Lighting/Colors) · [PBRT 光谱与颜色](https://www.pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Color) |
-| [基础光照](02_basic_lighting.md)环境光、[材质](03_materials.md)动态光色和[光照贴图](04_lighting_maps.md)镜面遮罩 | 环境光恢复从独立分量到合成的顺序。三路正弦频率和 0.5／0.2 权重与底本源码一致，映射到非负区间是另外的建议。轮胎／木材可能出现高光的修订成立，材质遮罩的黑色是该素材的选择。现有可执行案例缺项仍见原映射表。 | [英文 Basic Lighting](https://learnopengl.com/Lighting/Basic-Lighting) · [英文 Materials](https://learnopengl.com/Lighting/Materials) · [英文 Lighting maps](https://learnopengl.com/Lighting/Lighting-maps) · [PBRT 漫反射](https://www.pbr-book.org/4ed/Reflection_Models/Diffuse_Reflection) |
-| [投光物](05_light_casters.md)「衰减」和「软化边缘」 | 解释由分母各项间的增长关系推出，强度整体是倒数，外锥参数是角度的余弦。**待修**　衰减系数表仍将第一列写成光“所能覆盖的距离”。正系数时曲线不在该距离处归零，应称经验影响范围。进阶中的“中远距离由一次项接力”也应随实际系数说明。 | [英文 Light casters](https://learnopengl.com/Lighting/Light-casters) · [PBRT 理想点光源](https://www.pbr-book.org/4ed/Light_Sources/Point_Lights) |
+| [基础光照](02_basic_lighting.md)环境光、[材质](03_materials.md)动态光色和[光照贴图](04_lighting_maps.md)镜面遮罩 | 环境光恢复从独立分量到合成的顺序。三路正弦频率和 0.5／0.2 权重与底本源码一致，映射到非负区间是另外的建议。轮胎／木材可能出现高光的修订成立，材质遮罩的黑色是该素材的选择。第 5、6 批已补齐相应的窗口案例。 | [英文 Basic Lighting](https://learnopengl.com/Lighting/Basic-Lighting) · [英文 Materials](https://learnopengl.com/Lighting/Materials) · [英文 Lighting maps](https://learnopengl.com/Lighting/Lighting-maps) · [PBRT 漫反射](https://www.pbr-book.org/4ed/Reflection_Models/Diffuse_Reflection) |
+| [投光物](05_light_casters.md)「衰减」和「软化边缘」 | 解释由分母各项间的增长关系推出，强度整体是倒数，外锥参数是角度的余弦。**已核对**　表格首列为经验影响距离，进阶说明一次项与二次项在何处相等。 | [英文 Light casters](https://learnopengl.com/Lighting/Light-casters) · [PBRT 理想点光源](https://www.pbr-book.org/4ed/Light_Sources/Point_Lights) |
 
 权威底本：`LearnOpenGL-CN/LearnOpenGL-CN`，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本次盘点 7 篇、37 个各级标题，并记录非标题案例、公式、提示、练习、媒体与附加资源。以下清单集中记录来源版本和内容去向。教程正文只保留简洁署名。
 
-**验收状态：未通过。** 本清单完成首轮逐项定位与缺口登记，不把“已定位”当成内容等价验收。标题数量、图片散列和源码匹配不能替代逐段教学深度核验。未完成的条目明确保留。
+**验收状态**　已完成第 5、6 批的内容核对和 Windows MinGW GCC Debug 窗口验证。第 6 批及整章结论待人工审核。以下保留固定底本的逐节映射。
 
-前期实现记录为 MinGW GCC Debug 全项目构建。第 5 批新增的窗口、源码和截图验证见本页开头。
+两批的运行范围、截图与未验证项见本页开头。
 
 ## 中文站正文复核
 
@@ -63,13 +84,13 @@
 
 《颜色》修正 RGB 表示范围和反射示例的适用条件。《光照贴图》保留木箱与钢边的对照，明确黑色遮罩是本案例的材质选择。《投光物》恢复衰减下两个子节的相对层级，修正分母各项、强度下降曲线和聚光锥角表述。
 
-本节记录的是六章正文复核时的静态验收。后续窗口验证见第 5 批记录。
+本节记录的是六章正文复核时的静态检查。后续窗口验证见第 5、6 批记录。
 
 ## 本次准确性修订
 
-灯光着色器摘录保留原缩进与空行。第 5 批起镜面项直接引用基础光照目标，定向光与聚光灯的跨示例引用仍按各篇标注。反光度指数控制高光集中程度。
+灯光着色器摘录保留原缩进与空行。镜面项直接引用基础光照目标，定向光与手电筒直接引用投光物目标。反光度指数控制高光集中程度。
 
-本次移除仓库 QA 入口和重复机器清单；来源版本只在此处集中维护。上述修正不改变其他“缺口 / 待复核”的状态。
+来源版本在本清单中集中维护，验证使用临时检查，不增加仓库 QA 入口。
 
 ## 状态约定
 
@@ -163,24 +184,24 @@
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 光照贴图 | 光照贴图 | 待复核 |
-| H1 · 漫反射贴图 | 漫反射贴图 | 待复核 |
-| H1 · 镜面光贴图 | 镜面贴图 | 待复核 |
-| H2 · 采样镜面光贴图 | 采样镜面贴图 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 光照贴图 | 光照贴图 | 从汽车的多种材质过渡到木箱。 |
+| H1 · 漫反射贴图 | 漫反射贴图 | 第 1 页，顶点布局、两个 VAO、采样器及绑定。 |
+| H1 · 镜面光贴图 | 镜面贴图 | 第 2 页，区分木板、钢边和镜面遮罩。 |
+| H2 · 采样镜面光贴图 | 采样镜面贴图 | 第 2 页右侧，单元 1 采样与逐片段高光。 |
+| H2 · 练习 | 练习 | 保留四题、配图和解答链接，第 3–5 页演示后三题。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 漫反射、镜面贴图、彩色镜面与自发光练习 | 练习；`02_lighting__04_lighting_maps`。04_lighting_maps；原练习及其图片仍在，正文深度待验收。 | 待补齐或复核 |
+| 漫反射、镜面贴图、彩色镜面与自发光练习 | 04_lighting_maps 第 1–5 页，原练习和图片均保留。 | 已核对正文与窗口 |
 
 媒体：4 次上游引用；公式：0 项；提示/译注：4 项；资源与练习链接：8 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 漫反射贴图 | [container2.png](../img/02/04/container2.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 漫反射贴图 | [materials_diffuse_map.png](../img/02/04/materials_diffuse_map.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 镜面光贴图 | [container2_specular.png](../img/02/04/container2_specular.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 采样镜面光贴图 | [materials_specular_map.png](../img/02/04/materials_specular_map.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 漫反射贴图 | [container2.png](../img/02/04/container2.png) | 已核对本地引用、图文位置与顺序 |
+| 漫反射贴图 | [materials_diffuse_map.png](../img/02/04/materials_diffuse_map.png) | 已核对本地引用、图文位置与顺序 |
+| 镜面光贴图 | [container2_specular.png](../img/02/04/container2_specular.png) | 已核对本地引用、图文位置与顺序 |
+| 采样镜面光贴图 | [materials_specular_map.png](../img/02/04/materials_specular_map.png) | 已核对本地引用、图文位置与顺序 |
 
 ## 05 · 投光物
 
@@ -188,34 +209,34 @@
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 投光物 | 投光物 | 待复核 |
-| H1 · 平行光 | 定向光 | 待复核 |
-| H1 · 点光源 | 点光源 | 待复核 |
-| H2 · 衰减 | 衰减 | 待复核 |
+| H1 · 投光物 | 投光物 | 第 1–4 页共用视角，逐种比较。 |
+| H1 · 平行光 | 定向光 | 第 1 页左侧，光线方向取反及齐次分量提示。 |
+| H1 · 点光源 | 点光源 | 第 1 页右侧，距离尚不影响强度。 |
+| H2 · 衰减 | 衰减 | 第 2、4 页，倒数公式、曲线、系数表及计算过程。 |
 | H3 · 选择正确的值 | 衰减 → 选择正确的值 | 已恢复相对层级，保留参数表。 |
 | H3 · 实现衰减 | 衰减 → 实现衰减 | 已恢复相对层级，并就地订正衰减解释。 |
-| H1 · 聚光 | 聚光灯 | 待复核 |
-| H2 · 手电筒 | 手电筒 | 待复核 |
-| H2 · 平滑/软化边缘 | 平滑/软化边缘 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 聚光 | 聚光灯 | 第 3 页，对照光源方向与反向锥轴。 |
+| H2 · 手电筒 | 手电筒 | 第 3 页左侧，摄像机位置、朝向及硬边判断。 |
+| H2 · 平滑/软化边缘 | 平滑/软化边缘 | 第 3 页右侧，内外锥插值、六行算例与截断。 |
+| H2 · 练习 | 练习 | 保留向量反向与比较符实验，另列衰减练习。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 平行光、点光源、衰减表、手电筒与软边缘 | 聚光灯；`02_lighting__05_light_casters`。05_light_casters 主要运行点光源；06_multiple_lights 包含其他光源，正文每一步的引用与效果待逐项核对。 | 待补齐或复核 |
+| 平行光、点光源、衰减表、手电筒与软边缘 | 05_light_casters 第 1–4 页，原光锥图、曲线和表格按原顺序保留。 | 已核对正文与窗口 |
 
 媒体：9 次上游引用；公式：30 项；提示/译注：3 项；资源与练习链接：0 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 平行光 | [light_casters_directional.png](../img/02/05/light_casters_directional.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 平行光 | [light_casters_directional_light.png](../img/02/05/light_casters_directional_light.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 点光源 | [light_casters_point.png](../img/02/05/light_casters_point.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 衰减 | [attenuation.png](../img/02/05/attenuation.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 实现衰减 | [light_casters_point_light.png](../img/02/05/light_casters_point_light.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 聚光 | [light_casters_spotlight_angles.png](../img/02/05/light_casters_spotlight_angles.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 手电筒 | [light_casters_cos.png](../img/02/05/light_casters_cos.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 手电筒 | [light_casters_spotlight_hard.png](../img/02/05/light_casters_spotlight_hard.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 平滑/软化边缘 | [light_casters_spotlight.png](../img/02/05/light_casters_spotlight.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 平行光 | [light_casters_directional.png](../img/02/05/light_casters_directional.png) | 已核对本地引用、图文位置与顺序 |
+| 平行光 | [light_casters_directional_light.png](../img/02/05/light_casters_directional_light.png) | 已核对本地引用、图文位置与顺序 |
+| 点光源 | [light_casters_point.png](../img/02/05/light_casters_point.png) | 已核对本地引用、图文位置与顺序 |
+| 衰减 | [attenuation.png](../img/02/05/attenuation.png) | 已核对本地引用、图文位置与顺序 |
+| 实现衰减 | [light_casters_point_light.png](../img/02/05/light_casters_point_light.png) | 已核对本地引用、图文位置与顺序 |
+| 聚光 | [light_casters_spotlight_angles.png](../img/02/05/light_casters_spotlight_angles.png) | 已核对本地引用、图文位置与顺序 |
+| 手电筒 | [light_casters_cos.png](../img/02/05/light_casters_cos.png) | 已核对本地引用、图文位置与顺序 |
+| 手电筒 | [light_casters_spotlight_hard.png](../img/02/05/light_casters_spotlight_hard.png) | 已核对本地引用、图文位置与顺序 |
+| 平滑/软化边缘 | [light_casters_spotlight.png](../img/02/05/light_casters_spotlight.png) | 已核对本地引用、图文位置与顺序 |
 
 ## 06 · 多光源
 
@@ -223,22 +244,22 @@
 
 | 上游小节（保留原层级） | 本地小节 | 状态与说明 |
 |---|---|---|
-| H1 · 多光源 | 多光源 | 待复核 |
-| H2 · 定向光 | 定向光 | 待复核 |
-| H2 · 点光源 | 点光源 | 待复核 |
-| H2 · 合并结果 | 合并结果 | 待复核 |
-| H2 · 练习 | 练习 | 待复核 |
+| H1 · 多光源 | 多光源 | 逐个光源计算贡献，累加到同一片段。 |
+| H2 · 定向光 | 定向光 | 第 1 页左侧，结构体、变量声明与函数定义。 |
+| H2 · 点光源 | 点光源 | 第 1 页右侧，四个结构体元素及逐灯衰减。 |
+| H2 · 合并结果 | 合并结果 | 第 2 页，主函数、手电筒与 uniform 数组设置。 |
+| H2 · 练习 | 练习 | 第 3、4 页，保留氛围练习及解答入口。 |
 
 | 非标题教学案例 | 对应位置与源码/效果 | 状态 |
 |---|---|---|
-| 光源函数组合、数组、四点光源、氛围练习 | 合并结果；`02_lighting__06_multiple_lights`。06_multiple_lights；修正六个示例的计数并接回复习篇，内容深度待验收。 | 待补齐或复核 |
+| 光源函数组合、数组、四点光源、氛围练习 | 06_multiple_lights 第 1–4 页，六个光源贡献与四套配色。 | 已核对正文与窗口 |
 
 媒体：2 次上游引用；公式：0 项；提示/译注：3 项；资源与练习链接：1 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
 
 | 上游媒体所在小节 | 本地资源 | 状态 |
 |---|---|---|
-| 合并结果 | [multiple_lights_combined.png](../img/02/06/multiple_lights_combined.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 合并结果 | [multiple_lights_atmospheres.png](../img/02/06/multiple_lights_atmospheres.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+| 合并结果 | [multiple_lights_combined.png](../img/02/06/multiple_lights_combined.png) | 已核对本地引用、图文位置与顺序 |
+| 合并结果 | [multiple_lights_atmospheres.png](../img/02/06/multiple_lights_atmospheres.png) | 已核对本地引用、图文位置与顺序 |
 
 ## 07 · 复习
 
@@ -259,13 +280,13 @@
 
 已补齐原先遗漏的第 07 篇《复习》及全部 20 个术语，修正六个示例的计数，补回环境光效果图，并恢复多光源→复习→Assimp 的阅读链。
 
-动态光色与环境光中间案例的正文已补齐。可执行案例仍需覆盖单独环境光、动态光色及《投光物》的独立定向光和聚光灯对照。上表保留待验收项。
+独立环境光和动态光色见第 5 批。第 6 批补上投光物的定向光、手电筒以及多光源场景配色，保留可在窗口内观察的对照。
 
 后续修订逐条更新本清单；确认内容及实现两类验收均通过后，才能改写章索引中的完成状态。
 
 ## 非标题教学条目盘点
 
-以下是后续逐项核对的定位索引，保留原练习与参考链接；提示摘要仅用于定位，正确解释以本地正文和规范为准。未标记通过的内容仍待核对。
+以下保留底本的原练习与参考链接。提示摘要仅用于定位，技术修订见各篇正文。
 
 ### 01 · 颜色
 
@@ -314,7 +335,7 @@
 
 ### 04 · 光照贴图
 
-提示与译注（待逐条核对）：
+提示与译注（已核对正文位置）：
 
 - 漫反射贴图：Attention。
 - 漫反射贴图：Important。
@@ -328,7 +349,7 @@
 - 使用漫反射贴图创建一个彩色而不是黑白的镜面光贴图，看看结果看起来并不是那么真实了。如果你不会生成的话，可以使用这张[彩色的镜面光贴图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/lighting_maps_specular_color.png)：[最终效果](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/lighting_maps_exercise3.png)
 - 添加一个叫做**放射光贴图**(Emission Map)的东西，它是一个储存了每个片段的发光值(Emission Value)的贴图。发光值是一个包含（假设）光源的物体发光(Emit)时可能显现的颜色，这样的话物体就能够忽略光照条件进行发光(Glow)。游戏中某个物体在发光的时候，你通常看到的就是放射光贴图（比如 [机器人的眼](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/shaders_enemy.jpg)，或是[箱子上的灯带](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/emissive.png)）。将[这个](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/matrix.jpg)纹理（作者为 creativesam）作为放射光贴图添加到箱子上，产生这些字母都在发光的效果：[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/4.4.lighting_maps_exercise4/lighting_maps_exercise4.cpp)，[最终效果](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/lighting_maps_exercise4.png)
 
-参考资源与解答链接（待逐项核对）：
+参考资源与解答链接（已核对正文引用）：
 
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/lighting_maps-exercise2)。
 - 练习：[彩色的镜面光贴图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/02/04/lighting_maps_specular_color.png)。
@@ -341,9 +362,9 @@
 
 ### 05 · 投光物
 
-公式与推导（待逐式核对）：衰减（5 项）；选择正确的值（3 项）；聚光（5 项）；手电筒（2 项）；平滑/软化边缘（15 项）。
+公式与推导（已按正文复算）：衰减（5 项）；选择正确的值（3 项）；聚光（5 项）；手电筒（2 项）；平滑/软化边缘（15 项）。
 
-提示与译注（待逐条核对）：
+提示与译注（已核对正文位置）：
 
 - 平行光：Important。
 - 实现衰减：Important。
@@ -355,7 +376,7 @@
 
 ### 06 · 多光源
 
-提示与译注（待逐条核对）：
+提示与译注（已核对正文位置）：
 
 - 定向光：Important。
 - 点光源：Important。
@@ -365,7 +386,7 @@
 
 - 你能通过调节光照属性变量，（大概地）重现最后一张图片上不同的氛围吗？[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/multiple_lights-exercise2)
 
-参考资源与解答链接（待逐项核对）：
+参考资源与解答链接（已核对正文引用）：
 
 - 练习：[参考解答](https://learnopengl.com/code_viewer.php?code=lighting/multiple_lights-exercise2)。
 
