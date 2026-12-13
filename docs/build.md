@@ -287,7 +287,9 @@ build/msvc-vs2026/OpenGLLab.sln
 .\build\msvc-ninja-multi\apps\03_model_loading\03_model\Debug\03_model_loading__03_model.exe
 ```
 
-窗口打开后，按 `Esc` 退出。摄像机示例会捕获鼠标光标，使用 `W/A/S/D` 移动、鼠标移动调整视角、滚轮调整 FOV。纹理相关示例会从源码树的 `assets/textures/` 加载图片；模型加载章节（`03_model_loading`）会从 `assets/models/` 读取 OBJ 模型及其材质贴图，并在控制台打印场景统计与材质回退信息。如果移动仓库目录，请重新 configure/build，让 `OPENGL_LAB_ASSET_ROOT` 更新为新的路径。
+窗口打开后，按 `Esc` 退出。摄像机示例会捕获鼠标光标，使用 `W/A/S/D` 移动、鼠标移动调整视角、滚轮调整 FOV。纹理相关示例会从源码树的 `assets/textures/` 加载图片。如果移动仓库目录，请重新 configure/build，让 `OPENGL_LAB_ASSET_ROOT` 更新为新的路径。
+
+模型加载章的[三个示例](03_model_loading/README.md#窗口对照)共有 7 页，按空格切换。`01_assimp` 比较法线和 UV，`02_mesh` 比较不同贴图组合，`03_model` 比较背包和舞台的光照。控制台分别打印场景统计、网格与贴图数量、文件上传与缓存命中及回退次数。两个导入示例使用 `assets/models/` 下的资源。
 
 光照章的[六个示例](02_lighting/README.md#窗口对照)共有 22 页左右对照。按空格翻页，窗口标题依次列出左右两侧的效果。投光物和多光源用 WASD 移动，方向键转向，R 复位。后三例读取 `assets/textures/lighting/` 下的贴图。
 

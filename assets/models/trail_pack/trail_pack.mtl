@@ -1,0 +1,29 @@
+newmtl canvas
+Kd 1 1 1
+Ns 12
+map_Kd pine.ppm
+map_Ks woven.ppm
+
+newmtl flap
+Kd 1 1 1
+Ns 20
+map_Kd ./pine.ppm
+map_Ks woven.ppm
+
+newmtl webbing
+Kd 1 1 1
+Ns 8
+map_Kd slate.ppm
+map_Ks woven.ppm
+
+newmtl leather
+Kd 1 1 1
+Ns 28
+map_Kd tan.ppm
+map_Ks woven.ppm
+
+newmtl brass
+Kd 1 1 1
+Ns 68
+map_Kd gold.ppm
+map_Ks polished.ppm

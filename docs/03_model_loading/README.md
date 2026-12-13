@@ -2,7 +2,7 @@
 
 本目录是 OpenGL Lab 仓库的模型加载章节中文教程，共 3 篇，对应 [LearnOpenGL](http://learnopengl.com) 的 Model Loading 部分。
 
-教程参考 [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 与 [LearnOpenGL 英文原文](https://learnopengl.com/)，技术解释结合规范和本仓库实现修订。内容对应与待补齐项见 [覆盖清单](coverage.md)。
+教程参考 [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 与 [LearnOpenGL 英文原文](https://learnopengl.com/)，技术解释结合规范和本仓库实现修订。逐节对应和验证范围见 [覆盖清单](coverage.md)。
 
 - **修正**：修正译文中术语不准确、病句、笔误等表述问题，统一专业术语（如「渲染」而非「呈现」、Esc = 退出键）。
 - **完善**：从局部到整体的视角补充讲解——每个关键概念先给"一句话核心"，再明确职责边界（Assimp / OpenGL / 应用程序各自负责什么），配全景链路图说明概念在渲染管线中的位置，并用本仓库实际代码逐段讲解。
@@ -12,8 +12,8 @@
 | 篇 | 教程 | 本仓库示例 | 核心内容 |
 |---|---|---|---|
 | 01 | [Assimp](01_assimp.md) | `apps/03_model_loading/01_assimp/` | aiScene/aiNode/aiMesh/aiMaterial 数据模型、后处理标志、节点树递归渲染 |
-| 02 | [Mesh](02_mesh.md) | `apps/03_model_loading/02_mesh/` | Vertex/Mesh 结构体、make/draw/destroy 三函数生命周期、VAO 与 EBO 绑定 |
-| 03 | [Model](03_model.md) | `apps/03_model_loading/03_model/` | 递归加载多 mesh/多材质、贴图相对目录解析、无贴图回退、自包含模型资源 |
+| 02 | [Mesh](02_mesh.md) | `apps/03_model_loading/02_mesh/` | 完整顶点复用、VAO 与 EBO 绑定、五张贴图按类型编号 |
+| 03 | [Model](03_model.md) | `apps/03_model_loading/03_model/` | 递归加载多 mesh/多材质、节点变换、路径缓存、无贴图回退与光照对照 |
 
 ## 如何跟随学习
 
@@ -30,7 +30,21 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\03_model_loading\01_assimp\03_model_loading__01_assimp.exe
 ```
 
-示例通用操作：`Esc` 退出；本章示例相机均为固定视角，模型自转/光源环绕为自动动画；模型与贴图从 `assets/models/` 加载（OBJ + MTL + PPM 均为可读的纯文本资源）。
+## 窗口对照
+
+直接启动示例，按 **空格** 循环翻页，按 **Esc** 退出。三例均固定相机，窗口标题显示当前页和左右两侧的内容。
+
+| 示例 | 页 | 左侧 | 右侧 |
+| --- | --- | --- | --- |
+| Assimp | 1 / 2 | 静止箱子的世界空间法线 | 同一箱子的 UV |
+| Assimp | 2 / 2 | 自转时法线颜色随朝向改变 | UV 跟着箱子转动 |
+| Mesh | 1 / 3 | 木箱和一张镜面贴图 | 沿 u 分区显示三张漫反射贴图 |
+| Mesh | 2 / 3 | 同一基准材质 | 沿 v 分区显示两张镜面贴图 |
+| Mesh | 3 / 3 | 两张贴图，箱子自转 | 同步自转，五张贴图一起参与取色 |
+| Model | 1 / 2 | [自制背包](../../assets/models/trail_pack/README.md)的漫反射贴图 | 冷暖双光源和镜面高光 |
+| Model | 2 / 2 | 舞台的漫反射贴图及纯色回退 | 环绕光源下的地面、箱子和八面体 |
+
+`01_assimp` 和 `03_model` 从 `assets/models/` 加载模型。`02_mesh` 用手写顶点和 `assets/textures/` 中的图片，单独展示一个网格如何绑定多张贴图。
 
 ## 章节主线
 

@@ -1,158 +1,58 @@
 # 第 03 章上游覆盖与核验清单
 
-## 六章正文修订 · 待人工审核
+**第 7 批 · 待人工审核**　内容按 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 的三篇教程核对，版本固定为 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支、提交 `331560886468e28f28326429334fc48470f9c27b`。中文站对应的 `master` 发布版本见 [发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/03%20Model%20Loading)。保留此前 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 旧稿对照结论，本章在 `606ca02` 至 `117f79e` 之间没有正文改动。
 
-算法说明和可运行实现分别记录。多贴图循环、按路径去重及其共享所有权仍待补齐。
-
-| 本地教程与固定版原段 | 恢复或复核的讲解 | 技术纠错、代码适配与补充 |
-| --- | --- | --- |
-| [Assimp](01_assimp.md) · [底本 L17](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/01%20Assimp.md?plain=1#L17) | 从箱子模型到文件格式、模型加载库和场景结构 | 区分历史工具与当前构建方式，保留手工部署和 Conan 的对应说明。 |
-| [网格](02_mesh.md) · [底本 L135](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/02%20Mesh.md?plain=1#L135) | 按类型编号材质纹理、生成采样器名称并绑定 | 写入前使用目标程序并检查位置。区分通用多贴图算法与当前只绑定两张纹理的实现。 |
-| [模型（Model）](03_model.md) · [底本 L131](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/03%20Model.md?plain=1#L131) | 从节点索引递归取得网格、顶点、面、材质，再讨论贴图复用 | 区分场景索引与网格局部索引，说明导入结束后网格保留的 OpenGL 句柄。路径缓存与共享所有权是待实现的优化，不能计作现有功能。 |
-
-**验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
-
-## 修订前复审记录 · 第 03 章
-
-> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
-
-本章三篇均有正文改动。复审覆盖上一轮修改的三篇正文、已定位的中间案例和相关 Assimp 版本依据。文中算法用于讲解底本对应章节，实际目标的能力仍按下方矩阵验收。
-
-| 段落 | 差异与原因 | 技术依据或待核校项 |
-| --- | --- | --- |
-| [Assimp](01_assimp.md)「模型加载库」「构建与引入 Assimp」 | 教程从基于旧版 Assimp 的手工安装扩展为 x64、Debug/Release、导入库和 DLL 的搭配，再说明项目 Conan 路线。材质保存纹理引用，引用可指向文件或内嵌资源。旧 DirectX/S1023 作为历史问题保留。仍缺原配置错误出现在哪类旧目标、为什么检查该依赖这一步的简短对应说明。5.4.3 默认构建、安装的要求应查本版构建文件。 | [英文 Assimp](https://learnopengl.com/Model-Loading/Assimp) · [Assimp 5.4.3 构建文档](https://github.com/assimp/assimp/blob/v5.4.3/Build.md) · [5.4.3 scene.h](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/scene.h) |
-| [网格](02_mesh.md)「渲染」编号和绑定、索引复用 | 三张漫反射和两张镜面贴图的命名及绑定顺序恢复。每个元素用哪组 sampler 语义须与程序一致。源程序只绑定两张。硬边立方体共享的是完整属性组，24 条顶点记录加 36 个索引是正确示例。**待修**　需明确在写 sampler uniform 前绑定目标程序，同时说明查询结果为 `-1` 时的活动变量约束。 | [英文 Mesh](https://learnopengl.com/Model-Loading/Mesh) · [OpenGL 3.3 Core §2.8、§2.11.2、§2.11.4–2.11.5、§3.8.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
-| [模型](03_model.md)「索引」「材质」「重大优化」与背包对照 | 独立索引小节与遍历顺序已恢复，点和线保持不动符合 Assimp。枚举材质、缓存与两步背包案例是底本保留的教学方案。当前运行目标仍只取首张贴图。第 181–185 行已说明复用纹理对象与区分内部格式。可补充同一路径用于不同材质时，当前槽位的用途需单独记录。实际示例未实现该缓存，不能据此认定有运行错误。 | [英文 Model](https://learnopengl.com/Model-Loading/Model) · [Assimp 5.4.3 postprocess.h](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h) · [5.4.3 material.h](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/material.h) |
-
-权威底本：`LearnOpenGL-CN/LearnOpenGL-CN`，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本次盘点 3 篇、14 个各级标题，并记录非标题案例、公式、提示、练习、媒体与附加资源。以下清单集中记录来源版本和内容去向。教程正文只保留简洁署名。
-
-**验收状态：未通过。** 本清单完成首轮逐项定位与缺口登记，不把“已定位”当成内容等价验收。标题数量、图片散列和源码匹配不能替代逐段教学深度核验。未完成的条目明确保留。
-
-本轮实现验证：MinGW GCC Debug 全项目构建通过。01–03 章仍没有有限帧命令行入口，本轮未重新验证其完整交互与视觉。第 04–06 章已有的运行记录保留在各章覆盖清单，不新增仓库 QA 入口。
-
-## 中文站正文复核
-
-本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。3 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/03%20Model%20Loading)
-
-本章三篇在 `606ca02` 至 `117f79e` 之间没有正文改动。本轮补回此前已压缩的讲解，包括 Assimp 手工编译与部署、多贴图编号与绑定、独立索引小节、材质贴图枚举、去重时的复用流程和背包案例的两步光照对照。旧版 DirectX SDK 安装问题作为历史配置说明保留，当前项目获取依赖的步骤以 Conan 为准。
-
-当前网格与模型目标每种类型只取一张贴图。多贴图、缓存及复杂模型的分步可运行对照仍待实现。
-
-保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
-
-## 本次准确性修订
-
-已依据 C++ 标准布局规则与实际编译结果修正 Vertex 上传；02_mesh / 03_model 用类型特征断言及 offsetof/sizeof 计算偏移和步长，不再依赖紧密布局假设。当前 MinGW GCC / GLM 1.0.1 检查为 32 字节、偏移 0/12/24。依据 Assimp 5.4.3 后处理说明修正三角化范围，并澄清模型坐标、节点变换和世界坐标。全项目重新构建通过；两个修改过的示例在临时隔离副本中隐藏运行 3 帧，均退出 0、无错误输出。临时副本只限制帧数及窗口可见性，没有给正式示例增加检查接口；本轮没有重新目视验收画面或完整交互。
-
-本次移除仓库 QA 入口和重复机器清单；来源版本只在此处集中维护。上述修正不改变其他“缺口 / 待复核”的状态。
-
-## 状态约定
-
-- **已核验**：明确核对过该项内容与对应技术事实；不外推到整章。
-- **待复核**：找到对应位置，但尚不能证明概念、推导与案例同等完整。
-- **缺口**：确认缺少小节、案例、实现或原教学层级，必须补齐后重新验收。
-
-本仓库新增的全景图、职责说明、进阶块与整体回顾均为补充，不替代底本条目。
+下表按底本顺序记录 14 个标题、8 处提示及非标题案例。原图共 3 张，三篇均无独立公式或练习小节。本地的练习、全景图、进阶说明、运行截图和回顾均为补充。源码摘录按各篇对应目标的 `main.cpp` 核验。
 
 ## 01 · Assimp
 
 上游：[docs/03 Model Loading/01 Assimp.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/01%20Assimp.md)；本地：[01_assimp.md](01_assimp.md)；源码目标：`03_model_loading__01_assimp`。
 
-| 上游小节（保留原层级） | 本地小节 | 状态与说明 |
-|---|---|---|
-| H1 · Assimp | Assimp | 待复核 |
-| H2 · 模型加载库 | 模型加载库 | 待复核 |
-| H2 · 构建Assimp | 构建与引入 Assimp | 已补回 CMake 构建、架构和配置匹配、动态库部署及历史 DirectX 问题的说明。手工构建未实跑。 |
+| 底本 → 本地 | 内容与差异原因 | 代码、图示与核验 |
+| --- | --- | --- |
+| H1 Assimp → Assimp | 保留箱子、建模工具、UV 映射、OBJ 和 Collada 的例子。导出哪些属性取决于模型与选项，OBJ 可经 MTL 引用材质。 | [01_assimp](../../apps/03_model_loading/01_assimp/main.cpp) 导入 `crate.obj`，检查 24 个顶点、12 个三角形与材质索引 1。 |
+| H2 模型加载库 → 模型加载库 | 按[结构图](../img/03/01/assimp_structure.png)讲场景、节点、网格、面与材质，保留网格拆分提示。网格以索引关联材质，节点保存局部变换。 | `print_scene_stats`、`upload_mesh`、`render_node`。按场景网格上传一次，以父级乘局部变换递归绘制。 |
+| H2 构建Assimp → 构建与引入 Assimp | 保留手工配置、DirectX 缺失诊断、S1023、架构、Debug/Release、导入库、DLL 与头文件部署。区分历史工具和当前库，避免照搬卸载运行库的旧建议。 | 仓库使用 Conan 2 和 Assimp 5.4.3。旧版手工构建仅核对文档，未在旧环境安装。 |
 
-| 非标题教学案例 | 对应位置与源码/效果 | 状态 |
-|---|---|---|
-| 建模/UV、格式差异、aiScene 数据模型与构建 | 模型加载库；`03_model_loading__01_assimp`。01_assimp；保留结构主线，补齐手工构建、部署与当前 Conan 的对应说明。 | 待补齐或复核 |
+补充的后处理、变换和可视化对应第 1 页[静止](../img/03/01/assimp.png)、第 2 页[旋转](../img/03/01/assimp_rotation.png)。两个视口都从应用传入的整体变换开始遍历。左侧用逆转置变换法线，右侧显示 UV。保留查看 OBJ、翻转 UV 和错误路径三项练习。
 
-媒体：1 次上游引用；公式：0 项；提示/译注：1 项；资源与练习链接：0 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
-
-| 上游媒体所在小节 | 本地资源 | 状态 |
-|---|---|---|
-| 模型加载库 | [assimp_structure.png](../img/03/01/assimp_structure.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
+核校依据包括[英文 Assimp](https://learnopengl.com/Model-Loading/Assimp)、[场景与节点](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/scene.h)、[网格和材质索引](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/mesh.h)、[构建说明](https://github.com/assimp/assimp/blob/v5.4.3/Build.md)、[工具开关](https://github.com/assimp/assimp/blob/v5.4.3/CMakeLists.txt)和[微软的 SDK 说明](https://learn.microsoft.com/en-us/windows/desktop/directx-sdk--august-2009-)。
 
 ## 02 · 网格
 
 上游：[docs/03 Model Loading/02 Mesh.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/02%20Mesh.md)；本地：[02_mesh.md](02_mesh.md)；源码目标：`03_model_loading__02_mesh`。
 
-| 上游小节（保留原层级） | 本地小节 | 状态与说明 |
-|---|---|---|
-| H1 · 网格 | 网格 | 待复核 |
-| H2 · 初始化 | 初始化 | 待复核 |
-| H2 · 渲染 | 渲染 | 已恢复多贴图分类、sampler 编号与逐单元绑定步骤。当前目标每类一张，多贴图对照待实现。 |
+| 底本 → 本地 | 内容与差异原因 | 代码、图示与核验 |
+| --- | --- | --- |
+| H1 网格 → 网格、顶点与纹理结构体 | 保留顶点、纹理、网格、构造与绘制关系。用结构体和独立函数实现。顶点和索引上传后无需保留 CPU 副本。 | [02_mesh](../../apps/03_model_loading/02_mesh/main.cpp) 的 `Vertex`、`Texture`、`Mesh`。网格持有几何缓冲，纹理由调用方释放。 |
+| H2 初始化 → 初始化 | 保留布局示意、连续上传、步长、成员偏移和增添属性的步骤。说明结构体填充与标准布局约束。 | `make_mesh` 中用 `sizeof`、`offsetof` 与类型断言，当前布局示例为 32 字节，偏移 0、12、24。24 条完整顶点、36 个索引，底面共用端点的 UV 一致。 |
+| H2 渲染 → 渲染 | 保留三张漫反射和两张镜面贴图、两类独立编号、名称拼接、纹理单元与绘制。保留可选方案及自增顺序两处提示。原例从 1 后置递增，本例从 0 前置递增。 | `prepare_material` 查询并检查五个位置，`draw_mesh` 先启用程序再写入 0–4。三页实测为[漫反射](../img/03/02/mesh.png)、[镜面](../img/03/02/mesh_specular.png)、[组合旋转](../img/03/02/mesh_layers.png)。 |
 
-| 非标题教学案例 | 对应位置与源码/效果 | 状态 |
-|---|---|---|
-| Vertex 布局、缓冲、offsetof、纹理编号与绑定 | 初始化；`03_model_loading__02_mesh`。02_mesh；布局说明与成员偏移已修正；多贴图主案例仍待实现。 | 待补齐或复核 |
+左侧始终只取每类第一张图，右侧按 UV 分区。两侧绑定同一列表。补充练习沿用顶点扩展、光源不采样、同类多图的目标，最后一项改为扩展第四张漫反射贴图。保留[原例 Mesh 源码](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/mesh.h)。
 
-媒体：0 次上游引用；公式：0 项；提示/译注：2 项；资源与练习链接：0 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
+核校依据包括[英文 Mesh](https://learnopengl.com/Model-Loading/Mesh)、[C++ 成员偏移](https://eel.is/c++draft/support.types.layout)、[OpenGL 3.3 Core §2.8、§2.11.2、§2.11.4–5、§3.8.1](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)和 [GLSL 3.30 §4.1.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。
 
 ## 03 · 模型
 
 上游：[docs/03 Model Loading/03 Model.md](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/03%20Model%20Loading/03%20Model.md)；本地：[03_model.md](03_model.md)；源码目标：`03_model_loading__03_model`。
 
-| 上游小节（保留原层级） | 本地小节 | 状态与说明 |
-|---|---|---|
-| H1 · 模型 | 模型（Model） | 已说明导入器、场景与网格资源的生命周期，多贴图与缓存仍待实现。 |
-| H2 · 导入3D模型到OpenGL | 导入 3D 模型到 OpenGL | 待复核 |
-| H3 · 从Assimp到网格 | 从 Assimp 到网格 | 待复核 |
-| H3 · 索引 | 索引 | 已恢复独立小节，解释两层遍历与 EBO 上传。说明三角化对点和线的边界。 |
-| H3 · 材质 | 材质 | 已恢复 GetTextureCount/GetTexture 的全部槽位枚举过程。仓库代码读取每类第 0 张，列表待实现。 |
-| H1 · 重大优化 | 重大优化：纹理去重 | 已恢复查找、复用、加载及缓存资源释放步骤。实际路径缓存、共享释放和重复资源复验待完成。 |
-| H1 · 和箱子模型告别 | 和箱子模型告别 | 已恢复教程版背包下载、相对路径、图像朝向和两阶段光照步骤。仓库 stage 的可运行对照待完成。 |
-| H2 · 延伸阅读 | 延伸阅读 | 待复核 |
+| 底本 → 本地 | 内容与差异原因 | 代码、图示与核验 |
+| --- | --- | --- |
+| H1 模型 → 模型（Model）、加载流程全景 | 保留房子比喻、vector 译注、构造加载与循环绘制。显式检查加载结果，模型统一持有文件纹理和回退纹理。 | [03_model](../../apps/03_model_loading/03_model/main.cpp) 的 `Model`、`draw_model`。 |
+| H2 导入3D模型到OpenGL → 导入 3D 模型到 OpenGL、递归节点树 | 头文件、导入器、后处理选项、错误与目录、递归退出条件和汽车父子关系提示。子节点递归调用 `process_node`。本例额外保存累积变换，导入结束后不引用场景内存。 | `load_model`、`process_node`。翻转图像一次，保留原 UV。静态节点引用各自创建几何缓冲。 |
+| H3 从Assimp到网格 → 从 Assimp 到网格 | 三个 vector，逐顶点转换位置、法线与第一组 UV，保留 `mVertices` 名称提示。 | `process_mesh` 检查法线和 UV 指针，缺 UV 时为零。 |
+| H3 索引 → 索引 | 遍历面及其局部顶点索引。三角化不转换点和线，本例过滤非三角形。 | `mFaces` → `indices` → EBO → `glDrawElements`。 |
+| H3 材质 → 材质 | 检查无符号材质索引上界，逐类型枚举所有槽位。保留相对路径与绝对路径提示。路径由应用拼接，槽位信息写入 `Texture`。 | `load_material_textures`、`make_mesh`、`prepare_material`。未声明贴图时用纯色回退，已声明但读取失败时报告路径并终止导入。 |
+| H1 重大优化 → 重大优化：纹理去重 | 保留花岗岩复用、保存路径、查找、命中跳过、未命中上传与 Debug 性能提示。用模型内的路径表取代逐个比较。 | `textures_loaded` 只缓存纹理 ID，槽位另存用途。`destroy_model` 统一释放。保留[原例 Model 源码](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/model.h)。 |
+| H1 和箱子模型告别 → 和箱子模型告别 | 保留作者、[教程版背包](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/backpack.zip)、相对路径提示、图像方向、[漫反射原图](../img/03/03/model_diffuse.png)、[程序源码](https://learnopengl.com/code_viewer_gh.php?code=src/3.model_loading/1.model_loading/model_loading.cpp)、[双光源原图](../img/03/03/model_lighting.png)。 | 第 1 页用[自制背包](../../assets/models/trail_pack/README.md)复现两步[光照对照](../img/03/03/trail_pack.png)。第 2 页保留[舞台](../img/03/03/model.png)，比较三种材质和环绕光源。 |
+| H2 延伸阅读 → 和箱子模型告别下的 H3 延伸阅读 | 保留 Matthew Early 的 [Blender 与 OBJ 视频](https://www.youtube.com/watch?v=4DQquG_o-Ac)。 | 本地另有节点变换、整体旋转、纯色回退和缓存复用练习。 |
 
-| 非标题教学案例 | 对应位置与源码/效果 | 状态 |
-|---|---|---|
-| 导入、递归、几何、索引、所有材质贴图 | 导入 3D 模型到 OpenGL；`03_model_loading__03_model`。03_model；节点变换是显式边界，全部贴图循环与结构待补齐。 | 待补齐或复核 |
-| 路径去重缓存与复杂模型对照 | 重大优化：纹理去重；`03_model_loading__03_model`。待补齐缓存、共享所有权、重复贴图资源和分步光照对照。 | 待补齐或复核 |
+核校依据包括[英文 Model](https://learnopengl.com/Model-Loading/Model)、[Assimp 5.4.3 后处理](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)、[材质槽位接口](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/material.h)及 [OpenGL 3.3 Core §3.8.11、§3.8.14](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)。
 
-媒体：2 次上游引用；公式：0 项；提示/译注：5 项；资源与练习链接：2 项。这些数量是盘点索引，不是验收结论。资源逐项去向见下表，其他教学条目见文末盘点。
+## 第 7 批验证记录
 
-| 上游媒体所在小节 | 本地资源 | 状态 |
-|---|---|---|
-| 和箱子模型告别 | [model_diffuse.png](../img/03/03/model_diffuse.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-| 和箱子模型告别 | [model_lighting.png](../img/03/03/model_lighting.png) | 已引用；字节散列另由检查入口核对，图文作用与顺序待验收 |
-
-## 本轮已修正与后续顺序
-
-已补齐手工构建、多贴图和纹理缓存的正文说明，保留原译者与校对信息。可执行目标的缺口见上表。
-
-优先补齐 Mesh 的动态纹理列表及命名/绑定过程，再补 Model 的全部材质贴图循环和路径缓存（含共享纹理生命周期），最后完成复杂模型的漫反射与光照对照。节点变换另作为能力边界记录；原文加载器本身同样没有完整处理层级变换，不能把这项扩展误称为上游遗漏。
-
-后续修订逐条更新本清单；确认内容及实现两类验收均通过后，才能改写章索引中的完成状态。
-
-## 非标题教学条目盘点
-
-以下是后续逐项核对的定位索引，保留原练习与参考链接；提示摘要仅用于定位，正确解释以本地正文和规范为准。未标记通过的内容仍待核对。
-
-### 01 · Assimp
-
-提示与译注（待逐条核对）：
-
-- 模型加载库：Important。
-
-### 02 · 网格
-
-提示与译注（待逐条核对）：
-
-- 渲染：Important。
-- 渲染：Important。
-
-### 03 · 模型
-
-提示与译注（待逐条核对）：
-
-- 导入3D模型到OpenGL：Important。
-- 从Assimp到网格：Important。
-- 材质：Important。
-- 重大优化：Attention。
-- 和箱子模型告别：Important。
-
-参考资源与解答链接（待逐项核对）：
-
-- 和箱子模型告别：[这里](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/backpack.zip)。
-- 延伸阅读：[如何将Wavefront(.obj)模型纹理加载到OpenGL](https://www.youtube.com/watch?v=4DQquG_o-Ac)。
+- **内容**　三篇保留原图顺序、来源与译校署名，36 段 C++ / GLSL 摘录逐字匹配对应源码（3、15、18）。本地链接、锚点、图片与章节导航已检查。7 张窗口截图采自本批 Windows 实际运行。
+- **构建与窗口**　Windows、MinGW GCC Debug。`clang-format --dry-run --Werror` 与 `cmake --build --preset mingw-gcc-debug` 通过。三个目标无参数启动，7 页逐页检查左右对照、动画、空格翻页、长按不连跳、回到首页、窗口缩放和 Esc 正常退出。初始客户区 1000 × 500，另测 761 × 517 与 971 × 351。
+- **模型**　背包 29 个网格、58 次贴图引用、6 次文件上传、52 次命中、0 次回退。舞台 3 个网格、3 次文件上传、0 次命中、3 次回退。背包 OBJ 的 3132 个三角形检查了绕序与法线方向、UV 非退化。
+- **额外验证**　临时隐藏窗口构造含三张漫反射和两张镜面贴图的 Assimp 材质，检查同图跨类型复用、五个采样器的单元值、超出容量报错、父级缩放与子级平移顺序。对缺少 `box_diffuse.ppm` 的临时舞台副本检查失败清理、重新加载、纹理释放和 OpenGL 错误状态。没有增加仓库 QA 入口。
+- **边界**　仅验证上述工具链和资源，未运行原版吉他背包、老版 SDK 与其他构建预设。模型示例支持外部二维漫反射和镜面贴图、第一组 UV，着色器容量分别为 3 和 2。没有实现内嵌图片解码、通用材质混合、骨骼动画或跨模型缓存。

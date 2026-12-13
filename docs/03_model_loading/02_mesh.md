@@ -13,15 +13,15 @@
 
 首先我们来回顾一下我们目前学到的知识，想想我们要绘制的这个网格需要什么数据。它需要一系列的顶点，每个顶点包含一个位置向量、一个法向量和一个纹理坐标向量。一个网格还应该包含用于索引绘制的索引以及纹理形式的材质数据（漫反射/镜面贴图）。
 
-**一句话核心：** Mesh = 顶点/索引数组上传后的 VAO/VBO/EBO 句柄 + 索引数量 + 材质（贴图、shininess）；`make_mesh` 负责创建、`draw_mesh` 负责绘制、`destroy_mesh` 负责释放——三函数生命周期，样板代码从此只写一次。
+**一句话核心：** Mesh = 顶点/索引数组上传后的 VAO/VBO/EBO 句柄 + 索引数量 + 材质（贴图、shininess）；`make_mesh` 负责创建、`draw_mesh` 负责绘制、`destroy_mesh` 负责释放——各个网格共用这套函数。
 
-> **本仓库示例**　原例把网格的初始化和绘制写在 `class Mesh` 中。本例用 `struct Mesh` 保存绘制所需的数据，由 `make_mesh`、`draw_mesh` 和 `destroy_mesh` 分别创建、绘制和释放网格。下面会先讨论怎样给同类的多张贴图编号，再看本例只用一张漫反射贴图和一张镜面光贴图时的做法。
+> **本仓库示例**　原例把网格的初始化和绘制写在 `class Mesh` 中。本例用 `struct Mesh` 保存绘制所需的数据，由 `make_mesh`、`draw_mesh` 和 `destroy_mesh` 分别创建、绘制和释放网格。`prepare_material` 负责把每张贴图和着色器中的采样器对应起来。
 
 ## 顶点与纹理结构体
 
 既然我们知道了这个网格需要哪些数据，就可以定义一个顶点了。下面是本仓库示例 `main.cpp` 中的 `Vertex`。
 
-```c++
+```cpp
 struct Vertex {
     glm::vec3 position;
     glm::vec3 normal;
@@ -29,55 +29,80 @@ struct Vertex {
 };
 ```
 
-我们将所有需要的向量储存到一个叫做 `Vertex` 的结构体中，我们可以用它来访问每个顶点属性。除了 `Vertex` 结构体之外，还可以将纹理数据整理到一个 `Texture` 结构体中。我们储存纹理的对象名和它的类型，比如 `texture_diffuse` 或 `texture_specular`。这样，一个网格即使有多张纹理，也能分清每张纹理的用途。
+我们将所有需要的向量储存到一个叫做 `Vertex` 的结构体中，我们可以用它来访问每个顶点属性。除了 `Vertex` 结构体之外，还需要将纹理数据整理到一个 `Texture` 结构体中。
 
-> **本仓库示例**　每个网格固定使用一张漫反射贴图和一张镜面贴图，两个对象名直接作为 `Mesh` 的字段保存。后面讨论渲染时，我们再看看怎样为数量不定的纹理命名。
-
-知道了顶点和纹理的实现，我们可以开始定义网格的结构了（逐字取自示例）：
-
-```c++
-struct Mesh {
-    GLuint vertex_array_object{0};
-    GLuint vertex_buffer_object{0};
-    GLuint element_buffer_object{0};
-    GLsizei index_count{0};
-    GLuint diffuse_map{0};
-    GLuint specular_map{0};
-    float shininess{32.0F};
+```cpp
+/** @brief 一个材质槽位借用纹理对象，类型决定采样器名称。 */
+enum class texture_kind { diffuse, specular };
+struct Texture {
+    GLuint id;
+    texture_kind kind;
+    GLint location{-1};
 };
 ```
 
-几何部分（前四个字段）对应原文类中的私有渲染数据（`VAO/VBO/EBO`）与索引数量；材质部分（后三个字段）对应原文的 `vector<Texture> textures` 的简化版。一个 Mesh 就是一个**可以独立绘制的东西**。
+我们储存了纹理的 `id` 以及它的类型，比如是漫反射贴图或者是镜面光贴图。这里还保存了对应采样器的位置 `location`，等着色器程序链接成功后再查询。
+
+知道了顶点和纹理的实现，我们可以开始定义网格的结构了（逐字取自示例）：
+
+```cpp
+/** @brief 网格持有几何缓冲，纹理由调用方集中释放。 */
+struct Mesh {
+    GLuint vertex_array_object{0U};
+    GLuint vertex_buffer_object{0U};
+    GLuint element_buffer_object{0U};
+    GLsizei index_count{0};
+    std::vector<Texture> textures;
+    float shininess{32.0F};
+    GLint diffuse_count{0};
+    GLint specular_count{0};
+};
+```
+
+你可以看到这个结构并不复杂。我们将所有必需的数据交给 `make_mesh`，在这里初始化缓冲，并最终使用 `draw_mesh` 函数来绘制网格。注意我们将一个着色器程序传入了 `draw_mesh` 函数中，这可以让我们在绘制之前设置一些 uniform（像是把采样器关联到纹理单元）。
+
+原例在构造函数中用参数设置类的公有变量，再调用 `setupMesh`。这里把两步放在同一个函数里。先把纹理列表移到网格中，记下高光指数和索引数量。顶点和索引随后就会上传，因此网格无需再保存这两个数组的副本。
+
+```cpp
+    Mesh mesh{};
+    mesh.textures = std::move(textures);
+    mesh.shininess = shininess;
+    mesh.index_count = static_cast<GLsizei>(indices.size());
+```
 
 ```mermaid
 flowchart LR
     A["顶点数组 vector of Vertex<br/>+ 索引数组"] -->|"make_mesh<br/>一次性上传"| B["VAO + VBO + EBO"]
-    T["材质：diffuse / specular 贴图<br/>+ shininess"] --> M["Mesh"]
+    T["材质：纹理列表与采样器位置<br/>+ shininess"] --> M["Mesh"]
     B --> M
     M -->|"draw_mesh（每帧）"| C["绑纹理 + 绑 VAO<br/>glDrawElements"]
-    M -->|"destroy_mesh（收尾）"| D["glDelete*<br/>先于 glfwTerminate"]
+    M -->|"destroy_mesh（收尾）"| D["释放 VAO/VBO/EBO<br/>先于 glfwTerminate"]
 ```
 
 ## 初始化
 
 多亏了 `make_mesh`，我们现在有一大列的网格数据可以用于渲染。在此之前我们还必须配置正确的缓冲，并通过顶点属性指针定义顶点着色器的布局。现在你应该对这些概念都很熟悉了，但这次会稍微有一点变动：使用结构体中的顶点数据（逐字取自示例）：
 
-```c++
+```cpp
 Mesh make_mesh(const std::vector<Vertex>& vertices, const std::vector<GLuint>& indices,
-               GLuint diffuse_map, GLuint specular_map, float shininess) {
+               std::vector<Texture> textures, float shininess) {
     Mesh mesh{};
-    mesh.diffuse_map = diffuse_map;
-    mesh.specular_map = specular_map;
+    mesh.textures = std::move(textures);
     mesh.shininess = shininess;
     mesh.index_count = static_cast<GLsizei>(indices.size());
 
+    // OpenGL: 申请记录顶点属性与索引缓冲绑定的 VAO。
     glGenVertexArrays(1, &mesh.vertex_array_object);
+    // OpenGL: 为顶点和索引申请独立的缓冲对象。
     glGenBuffers(1, &mesh.vertex_buffer_object);
     glGenBuffers(1, &mesh.element_buffer_object);
 
+    // OpenGL: 后续属性与 EBO 绑定保存在该 VAO 中。
     glBindVertexArray(mesh.vertex_array_object);
 
+    // OpenGL: 选择顶点数据的上传目标。
     glBindBuffer(GL_ARRAY_BUFFER, mesh.vertex_buffer_object);
+    // OpenGL: 将连续的顶点记录复制到 GPU，长度以字节计。
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(Vertex)),
                  vertices.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.element_buffer_object);
@@ -91,7 +116,9 @@ Mesh make_mesh(const std::vector<Vertex>& vertices, const std::vector<GLuint>& i
     constexpr auto normal_offset{offsetof(Vertex, normal)};
     constexpr auto tex_coord_offset{offsetof(Vertex, tex_coords)};
 
+    // OpenGL: 从当前 VBO 按步长提取位置属性。
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
+    // OpenGL: 启用对应属性，绘制时才会读取缓冲。
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, vertex_stride,
                           reinterpret_cast<const void*>(normal_offset));
@@ -106,84 +133,243 @@ Mesh make_mesh(const std::vector<Vertex>& vertices, const std::vector<GLuint>& i
 }
 ```
 
-代码应该和你所想的没什么不同，但有了 `Vertex` 结构体的帮助，事情变得非常优雅。
+代码应该和你所想的没什么不同，但有了 `Vertex` 结构体的帮助，我们使用了一些小技巧。
 
-`std::vector<Vertex>` 的元素在内存中连续存放，因此可用 `vertices.data()` 和 `vertices.size() * sizeof(Vertex)` 上传整个数组。结构体成员之间及末尾可能有对齐填充；不能由“成员总共有八个 float”就推断所有配置下都紧密排列。
+`std::vector<Vertex>` 的元素在内存中连续存放。比如说，如果我们有一个填充了数据的 `Vertex` 结构体，那么在本例的构建配置下，它的内存布局将会是这样。
 
-`sizeof(Vertex)` 给出包含填充的步长，`offsetof(Vertex, normal)` 与 `offsetof(Vertex, tex_coords)` 给出实际成员偏移。当前 GLM 1.0.1 / MinGW GCC 配置中，大小为 32 字节、两个偏移为 12 与 24 字节；代码使用查询结果而不是把这些数值写死。
+```text
+字节偏移      0    4    8      12   16   20      24   28       32
+          |  x    y    z   |  nx   ny   nz   |   u    v   | 下一个顶点 …
+              position            normal        tex_coords
+```
+
+由于有了这个有用的特性，我们能够直接传入一大列 `Vertex` 结构体的指针作为缓冲的数据。`vertices.data()` 给出首地址，`glBufferData` 还需要知道要复制多少字节。
+
+```cpp
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(Vertex)),
+                 vertices.data(), GL_STATIC_DRAW);
+```
+
+自然，`sizeof` 运算也可以用在结构体上来计算它的字节大小。这里是 32 字节（8 个 float，每个 4 字节）。结构体成员之间及末尾可能有对齐填充，换一套 GLM 配置，大小就有可能改变。
+
+结构体的另外一个很好的用途是可以使用 `offsetof(s, m)`。它的第一个参数是结构体类型，第二个参数是这个结构体中成员的名字。这个宏会返回那个成员距结构体头部的字节偏移量（Byte Offset）。这正好可以用在定义 `glVertexAttribPointer` 函数中的偏移参数。
+
+```cpp
+    constexpr GLsizei vertex_stride{static_cast<GLsizei>(sizeof(Vertex))};
+    constexpr auto normal_offset{offsetof(Vertex, normal)};
+    constexpr auto tex_coord_offset{offsetof(Vertex, tex_coords)};
+```
+
+```cpp
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, vertex_stride,
+                          reinterpret_cast<const void*>(normal_offset));
+```
+
+在这里，法向量的字节偏移量是 3 个 float，即 12 字节，纹理坐标的偏移量是 24 字节。注意，我们同样将步长参数设置为了 `Vertex` 结构体的大小。
 
 > **重要：** `offsetof` 对标准布局类型有标准保证；对非标准布局类型是有条件支持的。不能仅因成员是 `glm::vec3` 或内部使用联合，就断定整个顶点类型不是标准布局。示例通过 `std::is_standard_layout_v<Vertex>` 和 `std::is_trivially_copyable_v<Vertex>` 明确检查上传布局的前提。若库配置改变导致断言失败，应重新设计可上传的顶点表示，而不是忽略诊断。见 [C++ 标准：布局与成员偏移](https://eel.is/c++draft/support.types.layout)。
 
-增加属性时，需要同时更新 `Vertex`、顶点着色器输入与 VAO 的属性配置；实际步长和已有成员偏移由 `sizeof/offsetof` 计算，不需要另行手算。
+使用这样的一个结构体不仅能够提供可读性更高的代码，也允许我们很容易地扩展这个结构。如果我们希望添加另一个顶点属性，需要把它添加到结构体中，并更新顶点着色器输入与 VAO 的属性配置。已有成员的偏移和步长就会随布局一起更新。
 
-> **进阶（VAO 与 EBO 的绑定关系）：** `glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo)` 发生在**某个 VAO 绑定期间**时，这个绑定会被记录进该 VAO 的状态——之后每次 `glBindVertexArray(vao)`，EBO 自动恢复。绑定某个 VAO 时解绑 EBO 会清空该 VAO 的元素缓冲绑定。核心配置下 VAO 0 不是可修改的 VAO，不应在绑定 0 时修改元素缓冲绑定；本例只解绑 VAO，不额外解绑 EBO。这就是 `make_mesh` 里「先绑 VAO、再绑 EBO」的顺序依据，也是为什么 `draw_mesh` 从不需要单独绑定 EBO。注意 VBO 没有这种记录：VAO 只存 attribute 指针（含它们引用的 VBO 绑定），不存「当前 GL_ARRAY_BUFFER 绑定」。
+> **进阶（VAO 与 EBO 的绑定关系）：** **切换 VAO 时，元素缓冲的绑定也会跟着切换。** 在 VAO 上解绑 EBO 会清空它记录的绑定，所以 `make_mesh` 最后只解绑 VAO。核心配置下也不要在 VAO 0 上修改元素缓冲绑定。至于顶点缓冲，`glVertexAttribPointer` 会把当时的 VBO 记录到相应属性中。随后改变 `GL_ARRAY_BUFFER` 的当前绑定并不会改变这些属性。
 
 ## 渲染
 
 我们需要为网格定义最后一个函数，让它能够绘制自己。在真正渲染这个网格之前，我们需要先绑定相应的纹理，再调用 `glDrawElements`。然而，这实际上有些困难，我们一开始并不知道这个网格（如果有的话）有多少纹理、纹理是什么类型的。所以我们该如何在着色器中设置纹理单元和采样器呢？
 
-为了解决这个问题，我们需要设定一个命名标准。每个漫反射纹理被命名为 `texture_diffuseN`，每个镜面贴图被命名为 `texture_specularN`。同一类型的编号 `N` 从 1 开始。假设一个网格有三张漫反射贴图和两张镜面贴图，那么它们分别对应 `texture_diffuse1` 到 `texture_diffuse3`，以及 `texture_specular1` 和 `texture_specular2`。如果把采样器放进材质结构体，还要在名称前加上 `material.`。
+为了解决这个问题，我们需要设定一个命名标准。每个漫反射纹理被命名为 `texture_diffuseN`，每个镜面贴图被命名为 `texture_specularN`。同一类型的编号 `N` 从 1 开始。假设一个网格有三张漫反射贴图和两张镜面贴图，那么它们分别对应 `texture_diffuse1` 到 `texture_diffuse3`，以及 `texture_specular1` 和 `texture_specular2`。如果把采样器放进材质结构体，还要在名称前加上 `material.`。下面是 `02_mesh/main.cpp` 片段着色器中的材质定义。
 
-绘制前遍历网格的纹理列表。漫反射与镜面编号各从 1 开始，每取出一种贴图，只增加该种类型的编号。对列表中第 $i$ 张贴图（从 0 开始），用 `glActiveTexture(GL_TEXTURE0 + i)` 选纹理单元，用整数 `i` 设置对应的 sampler uniform，再用 `glBindTexture` 把其二维纹理对象绑定到该单元。纹理准备完毕后，再绑定 VAO 并调用 `glDrawElements`。这里的采样器编号、纹理单元索引与纹理对象名属于三个不同的数据。
+```glsl
+struct Material {
+    sampler2D texture_diffuse1;
+    sampler2D texture_diffuse2;
+    sampler2D texture_diffuse3;
+    sampler2D texture_specular1;
+    sampler2D texture_specular2;
+    int diffuse_count;
+    int specular_count;
+    float shininess;
+};
+```
 
-> **补充（给采样器赋值）**　先用 `glUseProgram` 启用链接成功的目标程序，再向它的采样器位置写入单元编号。对默认 uniform 块中的采样器，若 `glGetUniformLocation` 返回 `-1`，检查名称、数组下标以及该变量是否仍处于活动状态。传入 `-1` 的 `glUniform1i` 调用会忽略这次赋值。[OpenGL 3.3 Core §2.11.4–2.11.5](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
-
-采样器要由着色器声明，并在着色器中明确怎样使用这些贴图。可绑定和采样的数量仍受纹理单元及着色阶段的资源限制。下面这份仓库摘录采用每类各一张贴图的接口。
+根据这个标准，我们可以在着色器中定义需要的纹理采样器，如果一个网格真的包含了这么多纹理，我们也能知道它们的名字是什么。开发者可以自由选择需要使用的数量，只需要定义正确的采样器，写出怎样使用这些贴图的代码，并遵守相应着色阶段的资源限制。绑定了却不使用也会浪费绑定和 uniform 调用。
 
 > **重要：** 像这样的问题有很多种不同的解决方案。如果你不喜欢这个解决方案，你可以自己想一个解决办法。
 
-本仓库采用了那个「另外的解决办法」——**每类贴图固定一张**：`Material` 着色器只有 `material.diffuse`/`material.specular` 两个采样器（与光照章节完全一致），`draw_mesh` 把两张贴图固定绑定到纹理单元 0/1（逐字取自示例）：
+最终的渲染代码是这样的。先看程序链接后执行一次的编号和查找，再看每次绘制时的绑定。以下两段均取自 `02_mesh/main.cpp`，三页共用。
 
-```c++
-void draw_mesh(const Mesh& mesh) {
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, mesh.diffuse_map);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, mesh.specular_map);
-
-    glBindVertexArray(mesh.vertex_array_object);
-    glDrawElements(GL_TRIANGLES, mesh.index_count, GL_UNSIGNED_INT, nullptr);
-    glBindVertexArray(0);
+```cpp
+/** @brief 为材质中的每种贴图独立编号，记录此链接程序的活动采样器位置。 */
+bool prepare_material(Mesh& mesh, GLuint program) {
+    mesh.diffuse_count = 0;
+    mesh.specular_count = 0;
+    for (Texture& texture : mesh.textures) {
+        const bool diffuse{texture.kind == texture_kind::diffuse};
+        const GLint number{diffuse ? ++mesh.diffuse_count : ++mesh.specular_count};
+        const std::string name{
+            (diffuse ? "material.texture_diffuse" : "material.texture_specular") +
+            std::to_string(number)};
+        texture.location = glGetUniformLocation(program, name.c_str());
+        if (texture.location == -1 || texture.id == 0U) {
+            std::cerr << "Invalid texture or missing sampler: " << name << '\n';
+            return false;
+        }
+    }
+    return mesh.diffuse_count > 0 && mesh.specular_count > 0;
 }
 ```
 
-这适用于本仓库的资产，每个材质的每种类型最多一张贴图。多贴图的绘制过程见本小节前半部分。
+```cpp
+/** @brief 用列表下标分配连续纹理单元。类型内编号从 1 开始，单元从 0 开始。 */
+void draw_mesh(const Mesh& mesh, GLuint program, bool layered_color, bool layered_gloss) {
+    // OpenGL: 后续 uniform 写入作用于这个已链接的程序。
+    glUseProgram(program);
+    for (std::size_t i{0U}; i < mesh.textures.size(); ++i) {
+        const Texture& texture{mesh.textures[i]};
+        // OpenGL: glActiveTexture 接收枚举，采样器 uniform 接收从零开始的单元编号。
+        glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(i));
+        glUniform1i(texture.location, static_cast<GLint>(i));
+        glBindTexture(GL_TEXTURE_2D, texture.id);
+    }
+    // OpenGL: 写入材质的镜面高光指数。
+    glUniform1f(glGetUniformLocation(program, "material.shininess"), mesh.shininess);
+    glUniform1i(glGetUniformLocation(program, "material.diffuse_count"),
+                layered_color ? mesh.diffuse_count : 1);
+    glUniform1i(glGetUniformLocation(program, "material.specular_count"),
+                layered_gloss ? mesh.specular_count : 1);
+    glBindVertexArray(mesh.vertex_array_object);
+    // OpenGL: 最后一个参数是当前 EBO 的字节偏移，空指针对应起点。
+    glDrawElements(GL_TRIANGLES, mesh.index_count, GL_UNSIGNED_INT, nullptr);
+    glBindVertexArray(0U);
+    glActiveTexture(GL_TEXTURE0);
+}
+```
 
-> **进阶（索引的真正价值）：** 本示例的索引是 0..35 顺序号，似乎多此一举——但它的价值在**共享顶点**时爆发：有硬边和独立 UV 的立方体通常有 24 个「位置-法线-UV 组合」。由 36 条三角形顶点记录改为 24 条记录和 36 个索引，可以省掉 12 条重复的顶点记录。同一角点在不同面上的法线或 UV 不同时，不能共用同一个索引。上一节 Assimp 给出的 `mFaces` 索引数组正是建模软件算好的共享索引；下一节 `process_mesh` 直接把它喂给 `make_mesh`，享受现成的顶点复用。
+我们首先计算了每个纹理类型的 N 分量，并将其拼接到纹理类型字符串上，来获取对应的 uniform 名称。接下来我们查找对应的采样器，将它的值设置为当前激活的纹理单元编号，并绑定纹理。这也是我们在 `draw_mesh` 函数中需要着色器程序的原因。我们也将 `"material."` 添加到了最终的 uniform 名称中，因为我们希望将纹理采样器储存在一个材质结构体中（这在每个实现中可能都不同）。
+
+> **重要：** 注意我们在生成采样器名称时，对漫反射计数器和镜面光计数器进行了递增。在 C++ 中，`variable++` 会产生递增前的值，而 `++variable` 则是**先**递增，再使用新值。原例从 1 开始，把原本的计数器值插入 `stringstream`，之后再递增它，供下一次循环使用。本例从 0 开始，先递增，再用 `std::to_string` 转换为字符串，两种写法的第一个编号都是 1。
+
+> **补充（给采样器赋值）**　先用 `glUseProgram` 启用链接成功的目标程序，再向它的采样器位置写入单元编号。对默认 uniform 块中的采样器，若 `glGetUniformLocation` 返回 `-1`，检查名称、数组下标以及该变量是否仍处于活动状态。传入 `-1` 的 `glUniform1i` 调用会忽略这次赋值。[OpenGL 3.3 Core §2.11.4–2.11.5](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)
+
+本例要用的采样器必须能找到。位置属于查询时的链接程序，更换程序或重新链接后需要重新查询。程序只声明了三张漫反射和两张镜面贴图，遇到超出的槽位就会报告缺少哪个采样器。
+
+把五张贴图交错放进列表，就能看出类型内的编号和纹理单元编号有什么不同。比如列表中第三张图是第二张漫反射贴图，采样器名的末尾是 2，恰好绑定在单元 2。第五张图却要把单元 4 写入末尾是 3 的采样器。
+
+| 纹理单元 | 文件 | 采样器 |
+| --- | --- | --- |
+| 0 | `container2.png` | `material.texture_diffuse1` |
+| 1 | `container2_specular.png` | `material.texture_specular1` |
+| 2 | `brickwall.jpg` | `material.texture_diffuse2` |
+| 3 | `lighting_maps_specular_color.png` | `material.texture_specular2` |
+| 4 | `checker.ppm` | `material.texture_diffuse3` |
+
+> **进阶（索引的真正价值）：** **共享索引要求整组顶点属性相同。** 箱子有 8 个角，但同一角点在不同面上的法线或 UV 不同，所以这里用 24 条顶点记录。每个面上的两个三角形可以共用对角线的两个端点。这样，36 个索引就能引用 24 条记录，省掉 12 条重复记录。下一节会从 `mFaces` 取得索引，交给 `make_mesh`。
 
 > **常见误解：** Mesh 应该写成带析构函数的 RAII 类，析构时自动 `glDelete*`。
-> **纠正：** 析构函数**无法保证在 OpenGL 上下文销毁之后不运行**——Mesh 若是全局/静态对象，其析构可能发生在 `glfwTerminate()` 之后，`glDelete*` 在无上下文的线程上是未定义行为。教学示例里更稳妥的模式是**显式生命周期**：`destroy_mesh(mesh)` 在主循环结束后、`glfwDestroyWindow` 之前手动调用（本示例正是如此）。工程代码通常把所有 GL 资源收进一个「资源池」对象，保证它先于窗口析构——本质仍是显式控制销毁顺序。
+> **纠正：** 可以用 RAII，但要安排好对象的生命周期，确保释放时线程仍有合适的当前上下文。这里主循环结束后先用 `destroy_mesh` 释放几何资源，再由创建贴图的调用方删除纹理，最后销毁窗口。
 
-示例用 Mesh 画**两个**东西：贴图箱子（漫反射 + 镜面贴图、shininess 32）与光源小立方体。从光照章节的 288-float 手写数组到 `std::vector<Vertex>` 的转换（逐字取自示例）：
+让我们看看箱子上的两个三角形是怎样共用顶点的。前六个索引是 0、3、2 和 2、1、0，两个三角形共用第 0、2 号顶点。下面是 `02_mesh/main.cpp` 中箱子的完整顶点与索引。
 
-```c++
-    std::vector<Vertex> box_vertices;
-    box_vertices.reserve(cube_vertices.size() / 8U);
-    for (std::size_t offset{0}; offset < cube_vertices.size(); offset += 8U) {
-        box_vertices.push_back(
-            Vertex{glm::vec3{cube_vertices[offset], cube_vertices[offset + 1U],
-                             cube_vertices[offset + 2U]},
-                   glm::vec3{cube_vertices[offset + 3U], cube_vertices[offset + 4U],
-                             cube_vertices[offset + 5U]},
-                   glm::vec2{cube_vertices[offset + 6U], cube_vertices[offset + 7U]}});
+```cpp
+    // 同一面共享顶点，跨面保留各自的法线与 UV。
+    const std::vector<Vertex> box_vertices{
+        {{-0.5F, -0.5F, -0.5F}, {0.0F, 0.0F, -1.0F}, {0.0F, 0.0F}},
+        {{0.5F, -0.5F, -0.5F}, {0.0F, 0.0F, -1.0F}, {1.0F, 0.0F}},
+        {{0.5F, 0.5F, -0.5F}, {0.0F, 0.0F, -1.0F}, {1.0F, 1.0F}},
+        {{-0.5F, 0.5F, -0.5F}, {0.0F, 0.0F, -1.0F}, {0.0F, 1.0F}},
+        {{-0.5F, -0.5F, 0.5F}, {0.0F, 0.0F, 1.0F}, {0.0F, 0.0F}},
+        {{0.5F, -0.5F, 0.5F}, {0.0F, 0.0F, 1.0F}, {1.0F, 0.0F}},
+        {{0.5F, 0.5F, 0.5F}, {0.0F, 0.0F, 1.0F}, {1.0F, 1.0F}},
+        {{-0.5F, 0.5F, 0.5F}, {0.0F, 0.0F, 1.0F}, {0.0F, 1.0F}},
+        {{-0.5F, 0.5F, 0.5F}, {-1.0F, 0.0F, 0.0F}, {1.0F, 0.0F}},
+        {{-0.5F, 0.5F, -0.5F}, {-1.0F, 0.0F, 0.0F}, {1.0F, 1.0F}},
+        {{-0.5F, -0.5F, -0.5F}, {-1.0F, 0.0F, 0.0F}, {0.0F, 1.0F}},
+        {{-0.5F, -0.5F, 0.5F}, {-1.0F, 0.0F, 0.0F}, {0.0F, 0.0F}},
+        {{0.5F, 0.5F, 0.5F}, {1.0F, 0.0F, 0.0F}, {1.0F, 0.0F}},
+        {{0.5F, 0.5F, -0.5F}, {1.0F, 0.0F, 0.0F}, {1.0F, 1.0F}},
+        {{0.5F, -0.5F, -0.5F}, {1.0F, 0.0F, 0.0F}, {0.0F, 1.0F}},
+        {{0.5F, -0.5F, 0.5F}, {1.0F, 0.0F, 0.0F}, {0.0F, 0.0F}},
+        {{-0.5F, -0.5F, -0.5F}, {0.0F, -1.0F, 0.0F}, {0.0F, 1.0F}},
+        {{0.5F, -0.5F, -0.5F}, {0.0F, -1.0F, 0.0F}, {1.0F, 1.0F}},
+        {{0.5F, -0.5F, 0.5F}, {0.0F, -1.0F, 0.0F}, {1.0F, 0.0F}},
+        {{-0.5F, -0.5F, 0.5F}, {0.0F, -1.0F, 0.0F}, {0.0F, 0.0F}},
+        {{-0.5F, 0.5F, -0.5F}, {0.0F, 1.0F, 0.0F}, {0.0F, 1.0F}},
+        {{0.5F, 0.5F, -0.5F}, {0.0F, 1.0F, 0.0F}, {1.0F, 1.0F}},
+        {{0.5F, 0.5F, 0.5F}, {0.0F, 1.0F, 0.0F}, {1.0F, 0.0F}},
+        {{-0.5F, 0.5F, 0.5F}, {0.0F, 1.0F, 0.0F}, {0.0F, 0.0F}},
+    };
+    const std::vector<GLuint> box_indices{
+        0U,  3U,  2U,  2U,  1U,  0U,  4U,  5U,  6U,  6U,  7U,  4U,  8U,  9U,  10U, 10U, 11U, 8U,
+        12U, 15U, 14U, 14U, 13U, 12U, 16U, 17U, 18U, 18U, 19U, 16U, 20U, 23U, 22U, 22U, 21U, 20U};
+```
+
+接着，按表中的顺序加载贴图，给箱子指定材质，并检查程序中的采样器。
+
+```cpp
+    const std::filesystem::path root{std::filesystem::path{OPENGL_LAB_ASSET_ROOT} / "textures"};
+    const std::array maps{
+        create_texture((root / "lighting/container2.png").generic_string()),
+        create_texture((root / "lighting/container2_specular.png").generic_string()),
+        create_texture((root / "advanced_lighting/brickwall.jpg").generic_string()),
+        create_texture((root / "lighting/lighting_maps_specular_color.png").generic_string()),
+        create_texture((root / "checker.ppm").generic_string()),
+    };
+```
+
+```cpp
+    Mesh box_mesh{make_mesh(box_vertices, box_indices,
+                            {{maps[0], texture_kind::diffuse},
+                             {maps[1], texture_kind::specular},
+                             {maps[2], texture_kind::diffuse},
+                             {maps[3], texture_kind::specular},
+                             {maps[4], texture_kind::diffuse}},
+                            16.0F)};
+    if (!prepare_material(box_mesh, object_program)) {
+        destroy_mesh(box_mesh);
+        glDeleteTextures(static_cast<GLsizei>(maps.size()), maps.data());
+        glDeleteProgram(light_program);
+        glDeleteProgram(object_program);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return EXIT_FAILURE;
     }
-
-    // 索引就是 0..35 的顺序编号：立方体数据本身已按三角形展开，索引绘制保持一致性。
-    std::vector<GLuint> box_indices(cube_vertices.size() / 8U, 0U);
-    std::iota(box_indices.begin(), box_indices.end(), 0U);
 ```
 
-`cube_vertices` 仍是光照章节那份 288-float 数组（数据零改动），按 8 个一组重新打包成 `Vertex`；索引用 `std::iota` 填成 0..35 的顺序号。两个 Mesh 各自持有独立的 GPU 对象（逐字取自示例）：
+白色小立方体只需要位置，直接复用箱子的 VAO 和 EBO。箱子的两个视口都绑定了五张图，左侧始终只用第一张漫反射和第一张镜面贴图。右侧用传入的数量决定参与取色的贴图。为了能看清每张图的作用，这里用 UV 把同一面分成几块。下面是片段着色器的 `main`。
 
-```c++
-    // Mesh: 贴图箱子与光源小立方体共用同一份几何，各自持有独立的 GPU 对象。
-    Mesh box_mesh{make_mesh(box_vertices, box_indices, diffuse_map, specular_map, 32.0F)};
-    Mesh light_mesh{make_mesh(box_vertices, box_indices, 0U, 0U, 1.0F)};
+```glsl
+void main()
+{
+    vec3 base = texture(material.texture_diffuse1, tex_coord).rgb;
+    vec3 gloss = texture(material.texture_specular1, tex_coord).rgb;
+    if (material.diffuse_count >= 2) {
+        vec3 second = texture(material.texture_diffuse2, tex_coord).rgb;
+        base = mix(base, second, step(1.0 / float(material.diffuse_count), tex_coord.x));
+    }
+    if (material.diffuse_count >= 3) {
+        vec3 third = texture(material.texture_diffuse3, tex_coord).rgb;
+        base = mix(base, third, step(2.0 / 3.0, tex_coord.x));
+    }
+    if (material.specular_count >= 2) {
+        vec3 second = texture(material.texture_specular2, tex_coord).rgb;
+        gloss = mix(gloss, second, step(0.5, tex_coord.y));
+    }
+    vec3 color = shade(light, base, gloss);
+    frag_color = vec4(color, 1.0);
+}
 ```
 
-光源小立方体复用同一份几何、不绑贴图（着色器不采样纹理，多绑定的两个句柄 0 只是多余状态，不产生影响）。主循环里画箱子只剩三步：设置 uniform、算 model 矩阵、`draw_mesh(box_mesh)`——对比上一章动辄几十行的循环体，封装的收益直观可见：
+以下是本仓库的三个实测画面。第 1 页沿 u 方向分成三段，右侧可以依次看到木箱、砖墙和彩色图案。两边的镜面贴图相同。
 
 ![](../img/03/02/mesh.png)
+
+按 **空格** 切到第 2 页。两边都用木箱的漫反射贴图，右边在 v ≥ 0.5 时换用第二张镜面贴图。注意观察金属边框上的彩色高光。
+
+![同一张漫反射贴图，比较一张和两张镜面贴图](../img/03/02/mesh_specular.png)
+
+再按 **空格** 切到第 3 页。箱子同步旋转，右边同时使用五张贴图，可以看到高光随朝向变化。
+
+![旋转中的两张和五张贴图对照](../img/03/02/mesh_layers.png)
 
 你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/mesh.h)找到原文 `Mesh` 类的完整源代码。
 
@@ -192,8 +378,8 @@ void draw_mesh(const Mesh& mesh) {
 ## 练习
 
 - 给 `Vertex` 加一个 `glm::vec3 tangent` 成员，同步修改着色器输入与 attribute 设置，使用 `sizeof/offsetof` 查询新的布局——体会布局约定一旦改动要动哪几处。
-- 把 `light_mesh` 的 diffuse 换成一张 1×1 白色纹理（提示：`glTexImage2D` 宽高传 1），验证「多绑定纹理不采样无影响」的说法。
-- 按原文的 `texture_diffuseN` 命名标准扩展 `Mesh`，支持一个网格多张漫反射贴图（`std::vector` + 循环拼接 uniform 名）。
+- 在画光源小立方体之前，给单元 0 绑定一张 1×1 白色纹理（提示：`glTexImage2D` 宽高传 1）。光源着色器没有采样这张图，光源的颜色会变吗？
+- 按 `texture_diffuseN` 命名标准给网格添加第四张漫反射贴图。先观察缺少采样器时的错误，再补上着色器中的声明和第四段取色逻辑。
 
 ## 本仓库示例
 
@@ -213,14 +399,14 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\03_model_loading\02_mesh\03_model_loading__02_mesh.exe
 ```
 
-运行时交互：按 **Esc**（退出键）退出程序。场景为自动动画——贴图箱子（`assets/textures/container_*.ppm`）绕斜轴自转，右上点光源（白色小立方体）位置固定。
+直接启动，按 **空格** 依次比较漫反射、镜面和旋转中的组合效果，按 **Esc**（退出键）退出。控制台打印顶点、索引和两类贴图的数量。
 
 ## 本章整体回顾
 
 本节把散装 GPU 样板收拢成一个抽象：
 
-- **局部（Vertex/Mesh 结构体）**：顶点从裸 float 变成结构体，布局在类型里自描述；Mesh 打包 VAO/VBO/EBO + 索引数 + 材质三件套。顶点数组连续，可以整块上传；成员偏移用 `offsetof`、步长用 `sizeof`，通过类型特征断言检查布局前提。
-- **局部（三函数生命周期）**：`make_mesh` 上传一次、`draw_mesh` 绘制一条龙、`destroy_mesh` 在上下文销毁前显式释放；VAO 记录 attribute 布局与 EBO 绑定。
+- **局部（Vertex/Mesh 结构体）**：顶点从裸 float 变成结构体，布局在类型里自描述；Mesh 打包 VAO/VBO/EBO + 索引数 + 纹理列表、分类计数与高光指数。顶点数组连续，可以整块上传；成员偏移用 `offsetof`、步长用 `sizeof`，通过类型特征断言检查布局前提。
+- **局部（资源生命周期）**：`make_mesh` 上传一次、`prepare_material` 缓存采样器位置，`draw_mesh` 绑定并绘制、`destroy_mesh` 在上下文销毁前显式释放；VAO 记录 attribute 布局与 EBO 绑定。
 - **整体（最后一块缺口）**：Mesh 解决了「一份几何怎么画」，但模型文件里有**几十个 mesh、每个带不同材质**——谁来挨个调用 `make_mesh` 并管理它们？下一节的 **Model** 沿 aiNode 节点树递归遍历，把整个模型文件变成 `std::vector<Mesh>`，并从 aiMaterial 读取贴图路径完成加载。
 
 下一节：[Model](03_model.md)

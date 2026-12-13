@@ -9,12 +9,16 @@
  * mesh 再通过材质索引关联 aiMaterial。
  * 本示例加载 assets/models/crate/crate.obj，打印场景统计信息，
  * 把每个 mesh 上传到独立的 VAO/EBO，然后沿节点树递归渲染，
- * 用"法线 -> RGB"着色直观展示几何朝向（不涉及纹理和光照）。
+ * 对比世界空间法线与第一组 UV，在第二页观察模型自转。
  */
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
+#include <initializer_list>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -32,19 +36,28 @@
 
 namespace {
 
-constexpr int window_width{800};
-constexpr int window_height{600};
-constexpr const char* window_title{"OpenGL Lab - Assimp Import"};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 #if !defined(OPENGL_LAB_ASSET_ROOT)
 #define OPENGL_LAB_ASSET_ROOT "."
 #endif
+
+/** @brief 标题依次标明两个视口的显示内容。 */
+constexpr std::array pages{
+    "Assimp 1/2 | Normals vs UV | Space: next, Esc: exit",
+    "Assimp 2/2 | Rotating normals vs UV | Space: next, Esc: exit",
+};
+std::size_t page_index{0U};
 
 constexpr const char* vertex_shader_source{R"glsl(
 #version 330 core
 layout (location = 0) in vec3 a_pos;
 layout (location = 1) in vec3 a_normal;
 
+layout (location = 2) in vec2 a_tex_coord;
+
+out vec2 uv;
 out vec3 normal_world;
 
 uniform mat4 model;
@@ -53,8 +66,8 @@ uniform mat4 projection;
 
 void main()
 {
-    // 模型只做刚体旋转，用 model 矩阵直接变换法线即可（无非均匀缩放）。
-    normal_world = normalize(mat3(model) * a_normal);
+    uv = a_tex_coord;
+    normal_world = mat3(transpose(inverse(model))) * a_normal;
     gl_Position = projection * view * model * vec4(a_pos, 1.0);
 }
 )glsl"};
@@ -62,12 +75,15 @@ void main()
 constexpr const char* fragment_shader_source{R"glsl(
 #version 330 core
 in vec3 normal_world;
+in vec2 uv;
+uniform bool show_uv;
 out vec4 frag_color;
 
 void main()
 {
     // 法线可视化：把 [-1, 1] 的法线分量映射到 [0, 1] 的 RGB，直观展示几何朝向。
-    frag_color = vec4(normalize(normal_world) * 0.5 + 0.5, 1.0);
+    vec3 color = show_uv ? vec3(uv, 0.2) : normalize(normal_world) * 0.5 + 0.5;
+    frag_color = vec4(color, 1.0);
 }
 )glsl"};
 
@@ -85,47 +101,59 @@ struct GpuMesh {
     GLsizei index_count{0};
 };
 
-/**
- * @brief 回调：窗口帧缓冲尺寸变化时更新 OpenGL 视口。
- */
-void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    // OpenGL: 默认帧缓冲尺寸改变后必须更新视口，否则画面会被裁切或拉伸。
-    glViewport(0, 0, width, height);
-}
-
-/**
- * @brief 处理 ESC 退出输入。
- */
-void process_input(GLFWwindow* window) {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+/** @brief 每次按下空格只翻一页，不处理长按产生的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 请求关闭，留给主循环释放图形资源。
         glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 标题中的两项依次对应左、右视口。
+        glfwSetWindowTitle(window, pages[page_index]);
     }
 }
 
-/**
- * @brief 编译指定阶段的 GLSL shader。
- */
+/** @brief 绘制前检查所有必需的活动 uniform，避免拼写错误导致静默跳过更新。 */
+bool check_uniforms(GLuint program, std::initializer_list<const char*> names) {
+    for (const char* name : names) {
+        // OpenGL: 同名变量的位置也由各自的链接结果决定，必须逐个程序查询。
+        if (glGetUniformLocation(program, name) == -1) {
+            std::cerr << "Missing uniform: " << name << '\n';
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief 编译单个着色阶段，失败时打印日志并返回 0。 */
 GLuint compile_shader(GLenum shader_type, const char* source) {
+    // OpenGL: 创建对应阶段的着色器对象。
     const GLuint shader{glCreateShader(shader_type)};
+    // OpenGL: 驱动复制源码，最后一个参数为空表示源字符串以零结尾。
     glShaderSource(shader, 1, &source, nullptr);
+    // OpenGL: 编译错误需要单独查询，不能靠返回值判断。
     glCompileShader(shader);
 
     GLint success{GL_FALSE};
+    // OpenGL: 检查当前阶段能否参与链接。
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
     if (success == GL_TRUE) {
         return shader;
     }
 
     std::array<char, 1024> info_log{};
+    // OpenGL: 读取编译诊断，保留源码行号便于定位。
     glGetShaderInfoLog(shader, static_cast<GLsizei>(info_log.size()), nullptr, info_log.data());
     std::cerr << "Failed to compile shader:\n" << info_log.data() << '\n';
+    // OpenGL: 释放编译失败的对象，不能把它交给链接器。
     glDeleteShader(shader);
     return 0U;
 }
 
-/**
- * @brief 链接顶点着色器和片段着色器。
- */
+/** @brief 链接法线与 UV 可视化程序，调用方负责释放成功返回的句柄。 */
 GLuint create_shader_program(const char* vertex_source, const char* fragment_source) {
     const GLuint vertex_shader{compile_shader(GL_VERTEX_SHADER, vertex_source)};
     if (vertex_shader == 0U) {
@@ -138,27 +166,33 @@ GLuint create_shader_program(const char* vertex_source, const char* fragment_sou
         return 0U;
     }
 
+    // OpenGL: 程序对象负责链接不同着色阶段。
     const GLuint shader_program{glCreateProgram()};
+    // OpenGL: 将刚才编译的各阶段接入同一程序。
     glAttachShader(shader_program, vertex_shader);
     glAttachShader(shader_program, fragment_shader);
+    // OpenGL: 链接时检查阶段接口，并决定活动 uniform 的位置。
     glLinkProgram(shader_program);
+
     glDeleteShader(vertex_shader);
     glDeleteShader(fragment_shader);
 
     GLint success{GL_FALSE};
+    // OpenGL: 编译成功的阶段也可能因接口不匹配而链接失败。
     glGetProgramiv(shader_program, GL_LINK_STATUS, &success);
     if (success == GL_TRUE) {
         return shader_program;
     }
 
     std::array<char, 1024> info_log{};
+    // OpenGL: 获取程序链接诊断，区别于单个阶段的编译日志。
     glGetProgramInfoLog(shader_program, static_cast<GLsizei>(info_log.size()), nullptr,
                         info_log.data());
     std::cerr << "Failed to link shader program:\n" << info_log.data() << '\n';
+    // OpenGL: 回收链接失败的程序，避免继续使用无效接口。
     glDeleteProgram(shader_program);
     return 0U;
 }
-
 /**
  * @brief 生成模型文件路径。
  */
@@ -174,7 +208,7 @@ std::string model_path(const char* relative_path) {
  *
  * @details
  * aiMatrix4x4 按行主序存储（a1..a4 是第一行），glm::mat4 构造函数按列主序接收参数，
- * 转换时必须行列互换，否则节点变换会被转置，模型会出现镜像或错位。
+ * 按列收集相同位置的元素，保持数学矩阵不变。直接按行传入会得到转置矩阵。
  */
 glm::mat4 to_glm_mat4(const aiMatrix4x4& transform) {
     return glm::mat4{transform.a1, transform.b1, transform.c1, transform.d1,
@@ -255,23 +289,30 @@ GpuMesh upload_mesh(const aiMesh* mesh) {
         }
     }
 
-    // Assimp: mFaces 里的索引是 mesh 顶点数组的下标，triangulate 后每个面恰好 3 个。
+    // Assimp: mFaces 里的索引是 mesh 顶点数组的下标，三角化保留点和线，下面只收集三角形。
     std::vector<GLuint> indices;
     indices.reserve(static_cast<std::size_t>(mesh->mNumFaces) * 3U);
     for (unsigned int face_index{0U}; face_index < mesh->mNumFaces; ++face_index) {
         const aiFace& face{mesh->mFaces[face_index]};
+        if (face.mNumIndices != 3U)
+            continue;
         for (unsigned int corner{0U}; corner < face.mNumIndices; ++corner) {
             indices.push_back(face.mIndices[corner]);
         }
     }
 
     GpuMesh gpu_mesh{};
+    // OpenGL: 申请记录顶点属性与索引缓冲绑定的 VAO。
     glGenVertexArrays(1, &gpu_mesh.vertex_array_object);
+    // OpenGL: 为顶点和索引申请独立的缓冲对象。
     glGenBuffers(1, &gpu_mesh.vertex_buffer_object);
     glGenBuffers(1, &gpu_mesh.element_buffer_object);
 
+    // OpenGL: 后续属性与 EBO 绑定保存在该 VAO 中。
     glBindVertexArray(gpu_mesh.vertex_array_object);
+    // OpenGL: 选择顶点数据的上传目标。
     glBindBuffer(GL_ARRAY_BUFFER, gpu_mesh.vertex_buffer_object);
+    // OpenGL: 将连续的顶点记录复制到 GPU，长度以字节计。
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertex_data.size() * sizeof(float)),
                  vertex_data.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu_mesh.element_buffer_object);
@@ -283,7 +324,9 @@ GpuMesh upload_mesh(const aiMesh* mesh) {
     constexpr auto texture_offset{6 * sizeof(float)};
 
     // OpenGL: attribute 0 解释顶点位置。
+    // OpenGL: 从当前 VBO 按步长提取位置属性。
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, vertex_stride, nullptr);
+    // OpenGL: 启用对应属性，绘制时才会读取缓冲。
     glEnableVertexAttribArray(0);
     // OpenGL: attribute 1 解释法线，偏移 3 个 float。
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, vertex_stride,
@@ -311,15 +354,17 @@ GpuMesh upload_mesh(const aiMesh* mesh) {
 void render_node(const aiNode* node, const glm::mat4& parent_transform, GLuint shader_program,
                  const std::vector<GpuMesh>& gpu_meshes) {
     // Assimp: 节点变换相对父节点，左乘父级累积变换得到世界变换。
-    const glm::mat4 node_transform{to_glm_mat4(node->mTransformation) * parent_transform};
+    const glm::mat4 node_transform{parent_transform * to_glm_mat4(node->mTransformation)};
 
     for (unsigned int mesh_slot{0U}; mesh_slot < node->mNumMeshes; ++mesh_slot) {
         const unsigned int scene_mesh_index{node->mMeshes[mesh_slot]};
         const GpuMesh& gpu_mesh{gpu_meshes[scene_mesh_index]};
 
+        // OpenGL: 按 GLM 列主序写入当前程序的变换矩阵。
         glUniformMatrix4fv(glGetUniformLocation(shader_program, "model"), 1, GL_FALSE,
                            glm::value_ptr(node_transform));
         glBindVertexArray(gpu_mesh.vertex_array_object);
+        // OpenGL: 最后一个参数是当前 EBO 的字节偏移，空指针对应起点。
         glDrawElements(GL_TRIANGLES, gpu_mesh.index_count, GL_UNSIGNED_INT, nullptr);
     }
 
@@ -330,17 +375,14 @@ void render_node(const aiNode* node, const glm::mat4& parent_transform, GLuint s
 
 }  // namespace
 
-/**
- * @brief assimp import 示例入口。
- *
- * @return 正常运行返回 EXIT_SUCCESS；初始化、导入或编译失败返回 EXIT_FAILURE。
- */
 int main() {
+    // GLFW: 初始化窗口系统，成功后再设置上下文属性。
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
         return EXIT_FAILURE;
     }
 
+    // GLFW: 请求 OpenGL 3.3 核心上下文。
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -349,30 +391,40 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
+    // GLFW: 同时创建窗口和关联的上下文。
     GLFWwindow* window =
-        glfwCreateWindow(window_width, window_height, window_title, nullptr, nullptr);
+        glfwCreateWindow(window_width, window_height, pages.front(), nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
+        // GLFW: 结束本次 GLFW 会话，释放平台资源。
         glfwTerminate();
         return EXIT_FAILURE;
     }
 
+    // GLFW: 在加载 OpenGL 函数前先让上下文在当前线程生效。
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 请求与显示器刷新同步，实际节奏取决于驱动。
+    glfwSwapInterval(1);
+    // GLFW: 按键事件由回调处理，避免把长按当成连续翻页。
+    glfwSetKeyCallback(window, key_callback);
 
+    // GLAD: 从当前上下文加载 OpenGL 入口，失败时不能继续绘制。
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
+        // GLFW: 销毁窗口及其关联的上下文。
         glfwDestroyWindow(window);
         glfwTerminate();
         return EXIT_FAILURE;
     }
 
-    glViewport(0, 0, window_width, window_height);
+    // OpenGL: 深度测试保留每个像素前方的表面。
     glEnable(GL_DEPTH_TEST);
 
     const GLuint shader_program{
         create_shader_program(vertex_shader_source, fragment_shader_source)};
-    if (shader_program == 0U) {
+    if (shader_program == 0U ||
+        !check_uniforms(shader_program, {"view", "model", "projection", "show_uv"})) {
+        glDeleteProgram(shader_program);
         glfwDestroyWindow(window);
         glfwTerminate();
         return EXIT_FAILURE;
@@ -384,8 +436,8 @@ int main() {
     // Assimp: 后处理把导入数据整理成 GPU 友好的形式——
     // Triangulate 把多边形拆成三角形；GenSmoothNormals 为缺法线的 mesh 生成平滑法线
     // （已有法线则保持原样）；JoinIdenticalVertices 合并重复顶点；OptimizeMeshes
-    // 把过碎的 mesh 合并减少绘制调用。注意不使用 aiProcess_FlipUVs：本仓库纹理
-    // 统一由 stbi_set_flip_vertically_on_load(1) 翻转，后处理再翻会导致二次翻转。
+    // 尝试合并兼容的 mesh。这里保留第一组 UV，与 03_model 的方向约定一致。
+    // 03_model 加载图像时调用 stbi_set_flip_vertically_on_load(1)，不再翻转 UV。
     constexpr unsigned int import_flags{aiProcess_Triangulate | aiProcess_GenSmoothNormals |
                                         aiProcess_JoinIdenticalVertices | aiProcess_OptimizeMeshes};
     const aiScene* scene{importer.ReadFile(model_path("crate/crate.obj"), import_flags)};
@@ -409,38 +461,53 @@ int main() {
 
     const glm::mat4 view{glm::lookAt(glm::vec3{1.6F, 1.1F, 2.3F}, glm::vec3{0.0F, 0.0F, 0.0F},
                                      glm::vec3{0.0F, 1.0F, 0.0F})};
-    const glm::mat4 projection{glm::perspective(
-        glm::radians(45.0F), static_cast<float>(window_width) / static_cast<float>(window_height),
-        0.1F, 100.0F)};
-
+    const glm::mat4 projection{glm::perspective(glm::radians(39.0F), 1.0F, 0.1F, 100.0F)};
+    // GLFW: 关闭请求在下一轮循环开始前生效。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        process_input(window);
+        int width{};
+        int height{};
+        // GLFW: 视口的单位是帧缓冲像素，在高 DPI 屏幕上可能不同于窗口尺寸。
+        glfwGetFramebufferSize(window, &width, &height);
+        const int size{std::min(width / 2, height)};
+        if (size == 0) {
+            // GLFW: 窗口最小化或不足两个像素宽时休眠，直到下一条事件。
+            glfwWaitEvents();
+            continue;
+        }
 
-        glClearColor(0.08F, 0.10F, 0.14F, 1.0F);
+        // OpenGL: 设置两侧共用的背景色。
+        glClearColor(0.05F, 0.07F, 0.10F, 1.0F);
+        // OpenGL: 两个视口互不重叠，绘制前清空整帧的颜色和深度即可。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        // GLFW: 只取一次时间，两个视口共用同一个根变换。
+        const float angle{
+            page_index == 0U ? 0.0F : glm::radians(static_cast<float>(glfwGetTime()) * 25.0F)};
+        const glm::mat4 model{glm::rotate(glm::mat4{1.0F}, angle, glm::vec3{0.0F, 1.0F, 0.0F})};
+        // OpenGL: 后续 uniform 写入作用于这个已链接的程序。
         glUseProgram(shader_program);
         glUniformMatrix4fv(glGetUniformLocation(shader_program, "view"), 1, GL_FALSE,
                            glm::value_ptr(view));
         glUniformMatrix4fv(glGetUniformLocation(shader_program, "projection"), 1, GL_FALSE,
                            glm::value_ptr(projection));
+        for (int side{0}; side < 2; ++side) {
+            // OpenGL: 居中放置两个等大的正方形视口，奇数宽度时可能空出一列。
+            glViewport((width - 2 * size) / 2 + side * size, (height - size) / 2, size, size);
 
-        // Camera: 相机固定，模型绕 Y 轴自转，从各侧面观察法线着色。
-        glm::mat4 model{1.0F};
-        model = glm::rotate(model, glm::radians(static_cast<float>(glfwGetTime()) * 25.0F),
-                            glm::vec3{0.0F, 1.0F, 0.0F});
-        glUniformMatrix4fv(glGetUniformLocation(shader_program, "model"), 1, GL_FALSE,
-                           glm::value_ptr(model));
-
-        render_node(scene->mRootNode, glm::mat4{1.0F}, shader_program, gpu_meshes);
-
+            // OpenGL: 同一批顶点，左侧显示法线，右侧显示插值后的 UV。
+            glUniform1i(glGetUniformLocation(shader_program, "show_uv"), side);
+            render_node(scene->mRootNode, model, shader_program, gpu_meshes);
+        }
+        // GLFW: 两侧完成后再交换前后缓冲，保证同帧显示。
         glfwSwapBuffers(window);
+        // GLFW: 派发本帧的按键、缩放和关闭事件。
         glfwPollEvents();
     }
-
     for (GpuMesh& gpu_mesh : gpu_meshes) {
+        // OpenGL: 在上下文仍有效时释放网格缓冲。
         glDeleteBuffers(1, &gpu_mesh.element_buffer_object);
         glDeleteBuffers(1, &gpu_mesh.vertex_buffer_object);
+        // OpenGL: 删除保存顶点属性和缓冲引用的 VAO。
         glDeleteVertexArrays(1, &gpu_mesh.vertex_array_object);
     }
 

@@ -108,11 +108,11 @@ Conan 当前管理这些库：
 5. 投光物：`apps/02_lighting/05_light_casters/`
 6. 多光源：`apps/02_lighting/06_multiple_lights/`
 
-第三阶段进入模型加载：
+第三阶段进入[模型加载](docs/03_model_loading/README.md#窗口对照)。三个示例共 7 页，按空格翻页，按 Esc 退出。
 
-1. Assimp 导入与节点树遍历：`apps/03_model_loading/01_assimp/`
-2. Mesh 数据与 GPU 资源生命周期：`apps/03_model_loading/02_mesh/`
-3. Model 多网格、多材质与贴图回退：`apps/03_model_loading/03_model/`
+1. Assimp 导入、节点树遍历与法线和 UV 对照：`apps/03_model_loading/01_assimp/`
+2. Mesh 索引复用、五张贴图与 GPU 资源生命周期：`apps/03_model_loading/02_mesh/`
+3. Model 多网格、贴图复用与回退、背包和舞台光照：`apps/03_model_loading/03_model/`
 
 第四阶段进入[高级 OpenGL](docs/04_advanced_opengl/README.md)：深度测试 → 模板测试 → 混合 → 面剔除 → 帧缓冲 → 立方体贴图 → 高级数据 → 高级 GLSL → 几何着色器 → 实例化 → 抗锯齿。每节均有独立示例；启动命令、键鼠操作和空格切换方式见[构建指南](docs/build.md#高级-opengl-示例)。
 
