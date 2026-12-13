@@ -74,12 +74,19 @@
 
 ## 本仓库实测图
 
-每个节号目录中的 `<NN>_<slug>.png` 是该节当前模式 0 的实测截图。MinGW GCC Debug、NVIDIA GeForce GTX 1660，截图时使用的旧版运行参数为 `--frames 3 --mode 0 --capture path.ppm`，在交换之前读回默认后缓冲，再无损转为 PNG。首次对齐时的 46 个模式还生成了本地检查用合成图，未将 build 产物加入版本控制。截图只证明本次功能与外观，不证明键鼠交互、其他工具链和性能数据。
+第 8 批在 Windows、MinGW GCC Debug、NVIDIA GeForce GTX 1660 上截取前四例的窗口客户区（1000 × 500）。以下按空格切换的页序列出，每张图包含左右两个视口。
+
+- 深度测试　[比较函数](01/01_depth_testing.png) · [写掩码](01/depth_write.png) · [线性化](01/depth_linear.png) · [深度冲突](01/depth_pair.png)
+- 模板测试　[空心矩形](02/stencil_mask.png) · [双箱轮廓](02/02_stencil_testing.png) · [重叠轮廓](02/stencil_groups.png)
+- 混合　[草叶](03/grass_discard.png) · [深度写入](03/glass_depth.png) · [排序](03/03_blending.png)
+- 面剔除　[正面定义](04/04_face_culling.png) · [正反面分类](04/face_classification.png) · [箱内视角](04/face_inside.png)
+
+05–11 目录中的 `<NN>_<slug>.png` 仍为早期版本模式 0 的实测图，在同一工具链与显卡上交换缓冲前读回默认后缓冲，再无损转为 PNG。
 
 ## 程序资源
 
 草叶和玻璃 PNG 从本表 `03/grass.png`、`03/blending_transparent_window.png` 原样复制到 `assets/textures/`，供 stb_image 实际加载。天空盒六张照片来自 [JoeyDeVries/LearnOpenGL](https://github.com/JoeyDeVries/LearnOpenGL/tree/master/resources/textures/skybox)，每张文件的 blob SHA 在[程序资源记录](../../../assets/chapter04_resources.md)固定记录。小行星 OBJ 是本仓库自制教学模型，不是上游背包/行星资源。
 
-构建与截图参数见[构建指南](../../build.md#高级-opengl-示例)，逐节去向见[覆盖清单](../../04_advanced_opengl/coverage.md)。
+构建与窗口操作见[构建指南](../../build.md#高级-opengl-示例)，逐节去向见[覆盖清单](../../04_advanced_opengl/coverage.md)。
 
-2026-10-22 复核修正增加 [共面冲突](01/depth_conflict.png) 与 [分离几何对照](01/depth_separated.png) 截图，分别来自当时版本的 `01_depth_testing --frames 3 --mode 4/5`，同样在 MinGW GCC Debug / GTX 1660 上保存末帧并无损转换。更新后共 48 个模式接受有限帧检查。
+[共面冲突](01/depth_conflict.png) 与 [分离几何对照](01/depth_separated.png) 是 2026-10-22 复核时保存的单视图，分别对应旧模式 4、5。当前第 4 页的双视口画面见[深度冲突](01/depth_pair.png)。

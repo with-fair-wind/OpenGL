@@ -9,11 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <cstring>
-#include <filesystem>
 #include <iostream>
-#include <memory>
-#include <random>
 #include <string>
 #include <vector>
 
@@ -41,8 +37,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -209,6 +205,41 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题按左、右视口的顺序标出当前实验。 */
+constexpr std::array pages{
+    "Stencil 1/3 | Mask vs EQUAL | Space: next, R: reset, Esc: exit",
+    "Stencil 2/3 | Objects vs Outlines | Space: next, R: reset, Esc: exit",
+    "Stencil 3/3 | Group vs Separate outlines | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 1.2F, 5.0F};
+    camera_front = glm::normalize(glm::vec3{0.0F, -0.2F, -1.0F});
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        glfwSetWindowTitle(window, pages[page_index]);
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -285,6 +316,17 @@ void main()
 }
 )glsl"};
 
+/** @brief 轮廓和模板预览都只输出单一颜色，不受表面图案影响。 */
+constexpr const char* solid_fragment_shader_source{R"glsl(
+#version 330 core
+uniform vec4 object_color;
+out vec4 frag_color;
+void main()
+{
+    frag_color = object_color;
+}
+)glsl"};
+
 /** @brief 缓存所有场景 uniform 的位置。 */
 struct scene_uniforms {
     GLint model{-1};
@@ -314,6 +356,20 @@ void draw_cube(const scene_uniforms& uniforms, const glm::vec3& position, const 
     glDrawArrays(GL_TRIANGLES, 0, 36);
 }
 
+/** @brief 用两次局部清除写出空心矩形。调用时裁剪测试已打开。 */
+void write_frame_mask(int x, int y, int size) {
+    // OpenGL: 先把外矩形清为 1，再把内矩形清回 0，保留一圈模板值 1。
+    // OpenGL: glClear 只改写裁剪区域内允许写入的模板位。
+    glClearStencil(1);
+    glScissor(x + size / 10, y + size / 10, size - 2 * (size / 10), size - 2 * (size / 10));
+    // OpenGL: 只清除模板，不影响颜色或深度。
+    glClear(GL_STENCIL_BUFFER_BIT);
+    glClearStencil(0);
+    glScissor(x + size / 3, y + size / 3, size - 2 * (size / 3), size - 2 * (size / 3));
+    glClear(GL_STENCIL_BUFFER_BIT);
+    glScissor(x, y, size, size);
+}
+
 /** @brief 在当前有效上下文内创建资源并运行渲染循环。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
@@ -326,12 +382,30 @@ int run(GLFWwindow* window) {
     if (!uniforms.valid()) {
         return EXIT_FAILURE;
     }
+    const GLuint solid_program{
+        create_program(resources, vertex_shader_source, solid_fragment_shader_source)};
+    if (solid_program == 0U) {
+        return EXIT_FAILURE;
+    }
+    const scene_uniforms solid{find_scene_uniforms(solid_program)};
+    if (!solid.valid()) {
+        return EXIT_FAILURE;
+    }
+    // OpenGL: GLFW 的模板位数是请求值，先确认默认帧缓冲确有模板位。
+    GLint stencil_bits{};
+    glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_STENCIL,
+                                          GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE, &stencil_bits);
+    if (stencil_bits < 1) {
+        std::cerr << "A stencil buffer is required\n";
+        return EXIT_FAILURE;
+    }
     const GLuint vao{create_vertex_array(resources, cube_vertices.data(), sizeof(cube_vertices))};
     // OpenGL: 后续 uniform 更新和绘制使用此程序。
     glUseProgram(program);
     // OpenGL: 启用当前示例所需的固定功能状态。
     glEnable(GL_DEPTH_TEST);
 
+    // OpenGL: 模板比较使用当前帧缓冲的模板附件。
     glEnable(GL_STENCIL_TEST);
     // OpenGL: 分别指定模板失败、深度失败和全部通过时的模板操作。
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
@@ -340,9 +414,6 @@ int run(GLFWwindow* window) {
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -350,47 +421,95 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        const int size{std::min(width / 2, height)};
+        if (size == 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
             continue;
         }
-        glViewport(0, 0, width, height);
-        // OpenGL: 设置之后清除颜色缓冲使用的值。
+        // OpenGL: 清除会受写掩码和裁剪矩形影响，先恢复全窗清除的条件。
+        glDisable(GL_SCISSOR_TEST);
+        glStencilMask(0xFFU);
+        // OpenGL: 先设置两侧共同使用的背景色。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        glEnable(GL_SCISSOR_TEST);
 
-        glUseProgram(program);
-        glBindVertexArray(vao);
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        glUseProgram(program);
         glUniformMatrix4fv(uniforms.view, 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
+        for (int side{0}; side < 2; ++side) {
+            // OpenGL: 两个正方形视口互不重叠，左右采用相同的投影。
+            const int x{(width - 2 * size) / 2 + side * size};
+            const int y{(height - size) / 2};
+            glViewport(x, y, size, size);
+            glBindVertexArray(vao);
+            // OpenGL: glViewport 不限制 glClear，用裁剪测试隔离两侧的模板清除。
+            glScissor(x, y, size, size);
+            glStencilMask(0xFFU);
+            if (page_index == 0U) {
+                write_frame_mask(x, y, size);
+                // OpenGL: 模板等于 1 的位置可通过，写掩码 0 保留原值。
+                glStencilFunc(GL_EQUAL, 1, 0xFFU);
+                glStencilMask(0x00U);
+                if (side == 0) {
+                    // OpenGL: 用覆盖整个视口的白色几何显示通过测试的区域。
+                    glUseProgram(solid_program);
+                    const glm::mat4 identity{1.0F};
+                    glUniformMatrix4fv(solid.view, 1, GL_FALSE, glm::value_ptr(identity));
+                    glUniformMatrix4fv(solid.projection, 1, GL_FALSE, glm::value_ptr(identity));
+                    draw_cube(solid, glm::vec3{0.0F}, {2.0F, 2.0F, 1.0F}, glm::vec4{1.0F});
+                    glUseProgram(program);
+                    continue;
+                }
+            } else {
+                glStencilFunc(GL_ALWAYS, 1, 0xFFU);
+                glStencilMask(0x00U);
+            }
+            // OpenGL: 地板参与深度测试，但不为轮廓留下标记。
+            draw_cube(uniforms, {0.0F, -0.85F, 0.0F}, {6.0F, 0.1F, 6.0F},
+                      {0.3F, 0.35F, 0.4F, 1.0F});
+            const float offset{page_index == 2U ? 0.32F : 0.9F};
+            const std::array positions{glm::vec3{offset, -0.2F, -1.0F},
+                                       glm::vec3{-offset, -0.2F, 0.0F}};
+            const bool outline{page_index == 2U || (page_index == 1U && side == 1)};
+            const bool separate{page_index == 2U && side == 1};
+            const std::size_t group_size{separate ? 1U : positions.size()};
+            for (std::size_t first{0U}; first < positions.size(); first += group_size) {
+                if (outline) {
+                    glStencilMask(0xFFU);
+                    if (separate) {
+                        glClear(GL_STENCIL_BUFFER_BIT);
+                    }
+                    glStencilFunc(GL_ALWAYS, 1, 0xFFU);
+                }
+                for (std::size_t i{first}; i < first + group_size; ++i) {
+                    draw_cube(uniforms, positions[i], glm::vec3{1.0F}, {0.15F, 0.65F, 0.8F, 1.0F});
+                }
+                if (!outline) {
+                    continue;
+                }
 
-        // OpenGL: 清除也受写掩码限制，必须在每帧清除前恢复全部模板位。
-        // OpenGL: 设置模板写掩码，零表示保留所有已有位。
-        glStencilMask(0xFFU);
-        // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-        glStencilMask(0x00U);
-        draw_cube(uniforms, {0.0F, -0.85F, 0.0F}, {6.0F, 0.1F, 6.0F}, {0.3F, 0.35F, 0.4F, 1.0F});
-        // OpenGL: 将掩码后的参考值与存储模板值进行比较。
-        glStencilFunc(GL_ALWAYS, 1, 0xFFU);
-        glStencilMask(0xFFU);
-        draw_cube(uniforms, {-0.9F, -0.2F, 0.0F}, {1.0F, 1.0F, 1.0F}, {0.15F, 0.65F, 0.8F, 1.0F});
-        draw_cube(uniforms, {0.9F, -0.2F, -1.0F}, {1.0F, 1.0F, 1.0F}, {0.15F, 0.65F, 0.8F, 1.0F});
-        glStencilFunc(GL_NOTEQUAL, 1, 0xFFU);
-        glStencilMask(0x00U);
-        // OpenGL: 本例选择可穿透遮挡的轮廓；保留深度测试可让轮廓参与场景遮挡。
-        // OpenGL: 关闭指定状态；多阶段绘制结束后恢复下一阶段的前置条件。
-        glDisable(GL_DEPTH_TEST);
-        draw_cube(uniforms, {-0.9F, -0.2F, 0.0F}, {1.08F, 1.08F, 1.08F}, {1.0F, 0.65F, 0.1F, 1.0F});
-        draw_cube(uniforms, {0.9F, -0.2F, -1.0F}, {1.08F, 1.08F, 1.08F}, {1.0F, 0.65F, 0.1F, 1.0F});
-        glEnable(GL_DEPTH_TEST);
-        glStencilFunc(GL_ALWAYS, 0, 0xFFU);
-        glStencilMask(0xFFU);
+                glStencilFunc(GL_NOTEQUAL, 1, 0xFFU);
+                glStencilMask(0x00U);
+                // OpenGL: 放大外壳只受模板限制，轮廓可以穿过遮挡物。
+                glDisable(GL_DEPTH_TEST);
+                glUseProgram(solid_program);
+                glUniformMatrix4fv(solid.view, 1, GL_FALSE, glm::value_ptr(view));
+                glUniformMatrix4fv(solid.projection, 1, GL_FALSE, glm::value_ptr(projection));
+                for (std::size_t i{first}; i < first + group_size; ++i) {
+                    draw_cube(solid, positions[i], glm::vec3{1.08F}, {1.0F, 0.65F, 0.1F, 1.0F});
+                }
+                glUseProgram(program);
+                glEnable(GL_DEPTH_TEST);
+                glStencilFunc(GL_ALWAYS, 0, 0xFFU);
+                glStencilMask(0xFFU);
+            }
+        }
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -417,8 +536,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height,
-                                        "OpenGL Lab - 02_stencil_testing", nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -441,6 +560,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 在事件分发时接收翻页、复位和退出键。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

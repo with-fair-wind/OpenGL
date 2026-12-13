@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 深度测试独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。左右共用相机，空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -9,11 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <cstring>
-#include <filesystem>
 #include <iostream>
-#include <memory>
-#include <random>
 #include <string>
 #include <vector>
 
@@ -41,8 +37,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -183,15 +179,6 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -218,6 +205,51 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题按左、右视口的顺序标出当前实验。 */
+constexpr std::array pages{
+    "Depth 1/4 | ALWAYS vs LESS | Space: next, R: reset, Esc: exit",
+    "Depth 2/4 | Depth writes off vs on | Space: next, R: reset, Esc: exit",
+    "Depth 3/4 | Window depth vs Linear depth | Space: next, R: reset, Esc: exit",
+    "Depth 4/4 | Coplanar vs Separated | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 1.2F, 5.0F};
+    camera_front = glm::normalize(glm::vec3{0.0F, -0.2F, -1.0F});
+    if (page_index == 3U) {
+        // Camera: 从箱子内部向下观察，两个视口共用同一观察点。
+        camera_position = {-0.65F, -0.35F, 0.15F};
+        camera_front = glm::normalize(glm::vec3{0.25F, -1.0F, -0.35F});
+    }
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        glfwSetWindowTitle(window, pages[page_index]);
+        // Camera: 进出箱内视角时恢复预置，避免把极近的观察点带回首页。
+        if (page_index == pages.size() - 1U || page_index == 0U) {
+            reset_camera();
+        }
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -243,6 +275,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 移动键按当前状态连续处理。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -357,26 +390,11 @@ int run(GLFWwindow* window) {
     if (depth_mode_uniform < 0) {
         return EXIT_FAILURE;
     }
-    int depth_mode{0};
-    bool previous_space{false};
-    const auto position_conflict_camera = [] {
-        // Camera: 从第一个箱子内部向下观察箱底与地板，两个对照模式使用相同视角。
-        camera_position = {-0.65F, -0.35F, 0.15F};
-        camera_front = glm::normalize(glm::vec3{0.25F, -1.0F, -0.35F});
-        yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
-        pitch = glm::degrees(std::asin(camera_front.y));
-    };
-    if (depth_mode >= 4) {
-        position_conflict_camera();
-    }
 
     // GLFW: 取得单调计时器秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -384,44 +402,49 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        const int size{std::min(width / 2, height)};
+        if (size == 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
             continue;
         }
-        glViewport(0, 0, width, height);
-        // OpenGL: 设置之后清除颜色缓冲使用的值。
+        // OpenGL: glClear 不受视口限制，两个视口绘制前统一清空整帧。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
-
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            depth_mode = (depth_mode + 1) % 6;
-            if (depth_mode >= 4) {
-                position_conflict_camera();
-            }
-        }
-
-        glUseProgram(program);
-        glBindVertexArray(vao);
-        const glm::mat4 view{
-            glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
-        const glm::mat4 projection{glm::perspective(
-            glm::radians(field_of_view), static_cast<float>(width) / static_cast<float>(height),
-            depth_mode >= 4 ? 0.001F : 0.1F, 100.0F)};
-        glUniformMatrix4fv(uniforms.view, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
-
-        glDepthFunc(depth_mode == 3 ? GL_ALWAYS : GL_LESS);
-        // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
-        glUniform1i(depth_mode_uniform, depth_mode == 1 || depth_mode == 2 ? depth_mode : 0);
-        // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        const float box_y{depth_mode == 5 ? -0.22F : -0.25F};
-        draw_cube(uniforms, {-0.8F, box_y, 0.0F}, {1.0F, 1.0F, 1.0F}, {1.0F, 0.48F, 0.2F, 1.0F});
-        draw_cube(uniforms, {0.8F, -0.25F, -1.3F}, {1.0F, 1.0F, 1.0F}, {0.15F, 0.7F, 0.85F, 1.0F});
-        // OpenGL: 模式 4 的地板顶面与箱底同为 y=-0.75；模式 5 将箱子抬高 0.03。
-        const float floor_y{depth_mode >= 4 ? -0.80F : -0.85F};
-        draw_cube(uniforms, {0.0F, floor_y, 0.0F}, {6.0F, 0.1F, 6.0F}, {0.25F, 0.3F, 0.4F, 1.0F});
+        const glm::mat4 view{
+            glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
+        const glm::mat4 projection{glm::perspective(glm::radians(field_of_view), 1.0F,
+                                                    page_index == 3U ? 0.001F : 0.1F, 100.0F)};
+        glUseProgram(program);
+        glUniformMatrix4fv(uniforms.view, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
+        for (int side{0}; side < 2; ++side) {
+            // OpenGL: 两个正方形视口互不重叠，左右采用相同的投影。
+            const int x{(width - 2 * size) / 2 + side * size};
+            const int y{(height - size) / 2};
+            glViewport(x, y, size, size);
+            glBindVertexArray(vao);
+            // OpenGL: 第一页只改变比较函数，第二页只改变深度写掩码。
+            glDepthFunc(page_index == 0U && side == 0 ? GL_ALWAYS : GL_LESS);
+            // OpenGL: 第三页分别显示窗口深度与线性化的轴向距离。
+            glUniform1i(depth_mode_uniform, page_index == 2U ? side + 1 : 0);
+
+            const bool conflict_page{page_index == 3U};
+            const float box_y{conflict_page && side == 1 ? -0.22F : -0.25F};
+            draw_cube(uniforms, {-0.8F, box_y, 0.0F}, {1.0F, 1.0F, 1.0F},
+                      {1.0F, 0.48F, 0.2F, 1.0F});
+            // OpenGL: 橙色箱子已经写入深度，第二页仅改变蓝色箱子的写掩码。
+            glDepthMask(page_index == 1U && side == 0 ? GL_FALSE : GL_TRUE);
+            draw_cube(uniforms, {0.8F, -0.25F, -1.3F}, {1.0F, 1.0F, 1.0F},
+                      {0.15F, 0.7F, 0.85F, 1.0F});
+            // OpenGL: 地板仍做正常的深度比较与写入。
+            glDepthMask(GL_TRUE);
+            // OpenGL: 第四页左侧箱底和地板顶面同为 -0.75，右侧抬高箱子 0.03。
+            const float floor_y{conflict_page ? -0.80F : -0.85F};
+            draw_cube(uniforms, {0.0F, floor_y, 0.0F}, {6.0F, 0.1F, 6.0F},
+                      {0.25F, 0.3F, 0.4F, 1.0F});
+        }
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -448,8 +471,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height,
-                                        "OpenGL Lab - 01_depth_testing", nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -472,6 +495,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 在事件分发时接收翻页、复位和退出键。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

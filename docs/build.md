@@ -303,10 +303,10 @@ build/msvc-vs2026/OpenGLLab.sln
 
 | 示例目录 | 目标名称 | 空格切换 |
 | --- | --- | --- |
-| `01_depth_testing` | `04_advanced_opengl__01_depth_testing` | LESS 场景 / 原始深度 / 线性距离 / ALWAYS 对照 / 共面冲突 / 抬高箱子对照 |
-| `02_stencil_testing` | `04_advanced_opengl__02_stencil_testing` | — |
-| `03_blending` | `04_advanced_opengl__03_blending` | 排序玻璃 / 未排序且写深度 / 草叶不丢弃 / 草叶丢弃 |
-| `04_face_culling` | `04_advanced_opengl__04_face_culling` | CCW / CW 正面定义 |
+| `01_depth_testing` | `04_advanced_opengl__01_depth_testing` | 深度比较 / 写掩码 / 深度可视化 / 共面与分离 |
+| `02_stencil_testing` | `04_advanced_opengl__02_stencil_testing` | 空心矩形模板 / 双箱轮廓 / 合并与逐个描边 |
+| `03_blending` | `04_advanced_opengl__03_blending` | 草叶丢弃 / 玻璃深度写入 / 玻璃排序 |
+| `04_face_culling` | `04_advanced_opengl__04_face_culling` | 正面定义 / 剔除目标与正反面着色 / 箱内视角 |
 | `05_framebuffers` | `04_advanced_opengl__05_framebuffers` | 原色 / 反相 / 加权灰度 / 锐化 / 模糊 / 边缘检测 / 平均灰度 |
 | `06_cubemaps` | `04_advanced_opengl__06_cubemaps` | 立方体反射 / 折射 / 模型反射 / 折射 |
 | `07_advanced_data` | `04_advanced_opengl__07_advanced_data` | 范围映射 / 整体映射，标题标出当前方法 |
@@ -314,6 +314,8 @@ build/msvc-vs2026/OpenGLLab.sln
 | `09_geometry_shader` | `04_advanced_opengl__09_geometry_shader` | 雪顶房子 / 点传递 / 线段 / 彩色房子 / 模型爆破 / 法线叠加 / 绿色房子 |
 | `10_instancing` | `04_advanced_opengl__10_instancing` | 实例数组 / uniform 数组 / 普通小行星 / 矩阵实例小行星 / ID 尺寸渐变 |
 | `11_anti_aliasing` | `04_advanced_opengl__11_anti_aliasing` | RBO 解析 / 单采样 / 多采样纹理自定义解析 / 默认窗口 MSAA / 解析后灰度 |
+
+前四例在同一窗口左右对照，按空格逐页循环，按 `R` 复位当前页的相机和视野。详见[窗口对照](04_advanced_opengl/README.md#窗口对照)。
 
 三维示例使用 `W/A/S/D` 移动、鼠标转向、滚轮改变 FOV；`07_advanced_data` 为固定二维视图，不捕获鼠标。09/10 同时包含固定二维与可移动三维模式。全部支持 `Esc` 退出。格纹由程序生成；03 读取草/玻璃 PNG，06 读取六张天空盒 JPG 及场景模型，09 读取木箱 OBJ/贴图，10 读取自制行星/岩石 OBJ。路径由 `OPENGL_LAB_ASSET_ROOT` 定位，来源见[资源记录](../assets/chapter04_resources.md)。
 
@@ -331,7 +333,7 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__05_framebuff
 .\build\msvc-ninja-multi\apps\04_advanced_opengl\05_framebuffers\Debug\04_advanced_opengl__05_framebuffers.exe
 ```
 
-多模式示例启动后显示模式 0，按空格依表中的顺序循环切换。模板轮廓示例展示固定场景。
+前四例从第 1 页开始，05–11 从模式 0 开始。按空格依表中的顺序循环切换。
 
 GLFW/GLAD 初始化、着色器编译链接、必需 uniform、缓冲映射、FBO 完整性或帧内 OpenGL 错误会报告失败并返回非零退出码。离屏 MSAA 会打印请求的采样数，并检查帧缓冲附件是否完整。
 

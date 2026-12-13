@@ -1,6 +1,23 @@
 # 第 04 章上游覆盖与验证记录
 
-## 六章正文修订 · 待人工审核
+## 第 8 批 · 01–04 窗口对照与正文复核 · 待人工审核
+
+沿用 [LearnOpenGL CN 固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)（`new-theme`，`331560886468e28f28326429334fc48470f9c27b`）。[逐小节对应](#逐小节对应)列出文件路径和 18 项标题，前四例按[窗口页码](README.md#窗口对照)查找。以下记录优先于历史模式编号与旧稿行号。
+
+| 英文核校 | 保留的教学步骤 | 技术修订与仓库补充 |
+| --- | --- | --- |
+| [深度测试](https://learnopengl.com/Advanced-OpenGL/Depth-testing) | 由箱子遮挡引出比较与只读，推导投影深度并反算，再复现共面冲突和三种处理办法。 | 区分比较与写入。先让橙箱写深度，只改变蓝箱写掩码。区分观察空间轴向距离除以远裁剪距离与严格归一化。第 4 页对照共面和抬高，切出时恢复普通视角。 |
+| [模板测试](https://learnopengl.com/Advanced-OpenGL/Stencil-testing) | 空心矩形、比较和写入掩码、三种测试结果、八种操作、双箱描边与重叠物体。 | 写掩码为零会保留旧值。用剪裁测试限制清除范围，比较合并描边与逐个清模板的结果，说明绘制顺序的限制。 |
+| [混合](https://learnopengl.com/Advanced-OpenGL/Blending) | 草叶阈值、边缘译注、混合因子与方程、半透明窗户、按距离逆序遍历和排序局限。 | 草叶原图含中间 alpha。分开计算 RGB 和 alpha，交换部分玻璃的红蓝通道便于辨层。分别改变深度写入和排序，稳定排序保留等距对象。 |
+| [面剔除](https://learnopengl.com/Advanced-OpenGL/Face-culling) | 环绕顺序、正面定义、剔除目标、反向顶点练习和解答链接。 | 按窗口坐标判断朝向。保留相同三角形时 `gl_FrontFacing` 仍可能不同。补充箱内观察，保留反向顶点为练习，不承诺固定性能收益。 |
+
+依据包括 [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) §3.6.1、§4.1.2、§4.1.4–5、§4.1.7、§4.2.2–3，[GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) §6.4.4、§7.2，以及 GLFW 3.4 的[输入](https://www.glfw.org/docs/3.4/input_guide.html)和[窗口](https://www.glfw.org/docs/3.4/window_guide.html)说明。
+
+- **内容与引用**　按原顺序核对四篇教学图和行内资源，保留提示、练习及附加链接。31 段 C++ / GLSL 摘录（8、10、11、2）与对应 `main.cpp` 连续文本逐字匹配。已检查本地链接、锚点及[实测截图](../img/04/README.md#本仓库实测图)。
+- **运行与画面**　Windows、MinGW GCC Debug、GTX 1660。四个目标构建通过，逐页查看 13 张双视口截图。验证空格翻页、重复按键事件、回到首页、标题、两种窗口尺寸（761 × 517、971 × 351）及 Esc 正常退出。每例末页分别验证 W 移动和滚轮缩放，按 R 后画面恢复。退出码均为 0，标准错误为空。
+- **边界**　本批未复跑 05–11，未逐键测试 A/S/D 或实测鼠标转向，未覆盖其他工具链、显卡与性能基准。
+
+## 六章正文修订 · 历史记录
 
 此前仅改来源的 9 篇也已修订。保留原图与窗口模式的区别，尤其是点大小与正背面案例。旧稿本身已有改写，以下列出本次恢复的主要段落及仍与底本有别的处理。
 
@@ -49,9 +66,9 @@
 
 保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
 
-## 窗口交互复验
+## 第 8 批前的窗口交互复验
 
-11 个目标直接启动，多模式示例按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 48 个案例并检查渲染输出与 OpenGL 错误。模板测试为固定场景。高级数据分别映射缓冲末尾的颜色块与整个缓冲，读回画面一致，实际窗口中的空格切换及 Esc 退出通过。另验证切换时映射失败会报告错误并退出。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。
+11 个目标直接启动，多模式示例按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 48 个案例并检查渲染输出与 OpenGL 错误。当时的模板测试为固定场景。高级数据分别映射缓冲末尾的颜色块与整个缓冲，读回画面一致，实际窗口中的空格切换及 Esc 退出通过。另验证切换时映射失败会报告错误并退出。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。
 
 ## 2026-10-23 错误报告回归
 
@@ -59,7 +76,7 @@
 
 中文底本：[LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本次按该版本的 11 篇完整文章盘点，不以 fork 或浮动分支作为验收基准。正文依原教学顺序重写，示例代码适配本仓库 C++23 实现；多 H1 文章规范化为单 H1，其余标题保持对应内容和父子关系。
 
-## 验收范围
+## 早期整章验收范围
 
 - 内容：逐节核对概念、公式/推导、参数与状态含义、案例过程、注意事项、原有练习和资源；下面列出全部标题映射，并另列非标题条目。
 - 实现：11 个独立目标、48 个窗口案例。MinGW GCC Debug configure/build 通过，NVIDIA GeForce GTX 1660 上各模式运行 3 帧、保存 PPM、转换 PNG 并检查合成图；运行时包含 shader/链接、资源加载、FBO 和 GL 错误检查。
@@ -83,7 +100,7 @@
 
 ## 逐小节对应
 
-“源码/模式”编号的完整可观察行为见各篇模式表；同一目标的二维与三维模式明确分开。模式只验证它实际实现的路径，不替代内容检查。
+前四例从第 1 页起编号，后七例从模式 0 起编号。可观察行为见各篇示例表；同一目标的二维与三维模式明确分开。模式只验证它实际实现的路径，不替代内容检查。
 
 
 ### 01 深度测试
@@ -92,12 +109,12 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 深度测试 | [深度测试](01_depth_testing.md#深度测试)（H1） | `01_depth_testing`：0–5 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`depth_linear_graph.png`、`depth_non_linear_graph.png`、`depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、`depth_testing_z_fighting.png`、`01_depth_testing.png`；公式：展示3组/行内27处 | 已覆盖；相关模式通过 |
-| ## 深度测试函数 | [深度测试函数](01_depth_testing.md#深度测试函数)（H2） | `01_depth_testing`：0 / 3；其他比较见表 | `depth_testing_func_always.png`、`depth_testing_func_less.png`；公式：展示0组/行内8处 | 已覆盖；相关模式通过 |
-| ## 深度值精度 | [深度值精度](01_depth_testing.md#深度值精度)（H2） | `01_depth_testing`：1 / 2；投影推导 | `depth_linear_graph.png`、`depth_non_linear_graph.png`；公式：展示2组/行内12处 | 已覆盖（概念） |
-| ## 深度缓冲的可视化 | [深度缓冲的可视化](01_depth_testing.md#深度缓冲的可视化)（H2） | `01_depth_testing`：1 / 2 | `depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`；公式：展示1组/行内6处 | 已覆盖；相关模式通过 |
-| ## 深度冲突 | [深度冲突](01_depth_testing.md#深度冲突)（H2） | `01_depth_testing`：4；箱内视角、共面高度与复现步骤 | `depth_testing_z_fighting.png`、`depth_conflict.png` | 已补齐；相关模式通过 |
-| ### 防止深度冲突 | [防止深度冲突](01_depth_testing.md#防止深度冲突)（H3） | `01_depth_testing`：5；抬高箱子消除共面，另保留近裁剪距离与深度格式说明 | `depth_separated.png`、几何高度源码 | 已补齐；几何对照模式通过 |
+| # 深度测试 | [深度测试](01_depth_testing.md#深度测试)（H1） | `01_depth_testing` 第 1–4 页，比较、写入、可视化与冲突 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`depth_linear_graph.png`、`depth_non_linear_graph.png`、`depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、`depth_testing_z_fighting.png`、`01_depth_testing.png` | 已核对，窗口已复验，待审核 |
+| ## 深度测试函数 | [深度测试函数](01_depth_testing.md#深度测试函数)（H2） | `01_depth_testing` 第 1、2 页，比较函数与蓝箱写掩码，其余比较见表 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`01_depth_testing.png`、`depth_write.png` | 已核对，窗口已复验，待审核 |
+| ## 深度值精度 | [深度值精度](01_depth_testing.md#深度值精度)（H2） | `01_depth_testing` 第 3 页，透视投影推导 | `depth_linear_graph.png`、`depth_non_linear_graph.png`、线性映射与倒数关系 | 已核对，窗口已复验，待审核 |
+| ## 深度缓冲的可视化 | [深度缓冲的可视化](01_depth_testing.md#深度缓冲的可视化)（H2） | `01_depth_testing` 第 3 页，窗口深度与轴向距离 | `depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、深度逆变换、`depth_linear.png` | 已核对，窗口已复验，待审核 |
+| ## 深度冲突 | [深度冲突](01_depth_testing.md#深度冲突)（H2） | `01_depth_testing` 第 4 页左侧，共面箱底与地板 | `depth_testing_z_fighting.png`、`depth_conflict.png`、`depth_pair.png` | 已核对，窗口已复验，待审核 |
+| ### 防止深度冲突 | [防止深度冲突](01_depth_testing.md#防止深度冲突)（H3） | `01_depth_testing` 第 4 页右侧，抬高箱子，另讲近裁剪面与深度格式 | `depth_separated.png`、几何高度源码、`depth_pair.png` | 已核对，窗口已复验，待审核 |
 
 图片/公式：`depth_testing_func_always.png`、`depth_testing_func_less.png`、`depth_linear_graph.png`、`depth_non_linear_graph.png`、`depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、`depth_testing_z_fighting.png`
 
@@ -110,9 +127,9 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 模板测试 | [模板测试](02_stencil_testing.md#模板测试)（H1） | `02_stencil_testing`：0 | `stencil_buffer.png`、`stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`；公式：展示0组/行内9处 | 已覆盖；相关模式通过 |
-| ## 模板函数 | [模板函数](02_stencil_testing.md#模板函数)（H2） | `02_stencil_testing`：0；比较/操作完整表 | ；公式：展示0组/行内9处 | 已覆盖；相关模式通过 |
-| # 物体轮廓 | [物体轮廓](02_stencil_testing.md#物体轮廓)（H2） | `02_stencil_testing`：0；双物体八步；另保留逐物体清模板与深度配合提示 | `stencil_object_outlining.png`、`stencil_scene_outlined.png` | 已覆盖；相关模式通过 |
+| # 模板测试 | [模板测试](02_stencil_testing.md#模板测试)（H1） | `02_stencil_testing` 第 1–3 页，模板写入、读取与轮廓 | `stencil_buffer.png`、`stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`、`stencil_mask.png` | 已核对，窗口已复验，待审核 |
+| ## 模板函数 | [模板函数](02_stencil_testing.md#模板函数)（H2） | `02_stencil_testing` 第 1 页，比较、掩码与操作表 | (ref & mask) 与 (stencil & mask) 的比较 | 已核对，窗口已复验，待审核 |
+| # 物体轮廓 | [物体轮廓](02_stencil_testing.md#物体轮廓)（H2） | `02_stencil_testing` 第 2、3 页，双箱八步与逐物体清模板 | `stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`、`stencil_groups.png` | 已核对，窗口已复验，待审核 |
 
 图片/公式：`stencil_buffer.png`、`stencil_object_outlining.png`、`stencil_scene_outlined.png`
 
@@ -125,11 +142,11 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 混合 | [混合](03_blending.md#混合)（H1） | `03_blending`：0–3 | `blending_transparency.png`、`blending_transparent_window.png`、`grass.png`、`blending_no_discard.png`、`blending_discard.png`、`blending_equation.png`、`blending_equation_mixed.png`、`blending_incorrect_order.png`、`blending_sorted.png`、`03_blending.png`；公式：展示1组/行内25处 | 已覆盖；相关模式通过 |
-| ## 丢弃片段 | [丢弃片段](03_blending.md#丢弃片段)（H2） | `03_blending`：2 / 3；RGBA 加载 | `grass.png`、`blending_no_discard.png`、`blending_discard.png` | 已覆盖；相关模式通过 |
-| ## 混合 | [混合](03_blending.md#混合-1)（H2） | `03_blending`：0 / 1；因子与方程表 | `blending_equation.png`、`blending_equation_mixed.png`；公式：展示1组/行内24处 | 已覆盖；相关模式通过 |
-| ## 渲染半透明纹理 | [渲染半透明纹理](03_blending.md#渲染半透明纹理)（H2） | `03_blending`：1；未排序对照 | `blending_incorrect_order.png` | 已覆盖；相关模式通过 |
-| ## 不要打乱顺序 | [不要打乱顺序](03_blending.md#不要打乱顺序)（H2） | `03_blending`：0 / 1；排序与深度写入 | `blending_sorted.png`；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
+| # 混合 | [混合](03_blending.md#混合)（H1） | `03_blending` 第 1–3 页，草叶与半透明玻璃 | `blending_transparency.png`、`blending_transparent_window.png`、`grass.png`、`blending_no_discard.png`、`blending_discard.png`、`blending_equation.png`、`blending_equation_mixed.png`、`blending_incorrect_order.png`、`blending_sorted.png`、`03_blending.png` | 已核对，窗口已复验，待审核 |
+| ## 丢弃片段 | [丢弃片段](03_blending.md#丢弃片段)（H2） | `03_blending` 第 1 页，RGBA 加载、边缘采样与丢弃 | `grass.png`、`blending_no_discard.png`、`blending_discard.png`、`grass_discard.png` | 已核对，窗口已复验，待审核 |
+| ## 混合 | [混合](03_blending.md#混合-1)（H2） | `03_blending` 第 2、3 页，因子与方程表 | `blending_equation.png`、`blending_equation_mixed.png`、RGB 与 alpha 分量的混合公式 | 已核对，窗口已复验，待审核 |
+| ## 渲染半透明纹理 | [渲染半透明纹理](03_blending.md#渲染半透明纹理)（H2） | `03_blending` 第 2 页，未排序时比较深度写入 | `blending_incorrect_order.png`、`glass_depth.png` | 已核对，窗口已复验，待审核 |
+| ## 不要打乱顺序 | [不要打乱顺序](03_blending.md#不要打乱顺序)（H2） | `03_blending` 第 3 页，深度只读，比较原顺序与稳定排序 | `blending_sorted.png`、`03_blending.png`、距离平方 | 已核对，窗口已复验，待审核 |
 
 图片/公式：`blending_transparency.png`、`blending_transparent_window.png`、`grass.png`、`blending_no_discard.png`、`blending_discard.png`、`blending_equation.png`、`blending_equation_mixed.png`、`blending_incorrect_order.png`、`blending_sorted.png`
 
@@ -142,9 +159,9 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 面剔除 | [面剔除](04_face_culling.md#面剔除)（H1） | `04_face_culling`：0 / 1 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`faceculling_reverse.png`、`04_face_culling.png` | 已覆盖；相关模式通过 |
-| ## 环绕顺序 | [环绕顺序](04_face_culling.md#环绕顺序)（H2） | `04_face_culling`：0 / 1；窗口空间定向 | `faceculling_windingorder.png`、`faceculling_frontback.png` | 已覆盖；相关模式通过 |
-| ## 面剔除 | [面剔除](04_face_culling.md#面剔除-1)（H2） | `04_face_culling`：0 / 1；三种剔除目标表 | `faceculling_reverse.png` | 已覆盖；相关模式通过 |
+| # 面剔除 | [面剔除](04_face_culling.md#面剔除)（H1） | `04_face_culling` 第 1–3 页，环绕与剔除 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`faceculling_reverse.png`、`04_face_culling.png` | 已核对，窗口已复验，待审核 |
+| ## 环绕顺序 | [环绕顺序](04_face_culling.md#环绕顺序)（H2） | `04_face_culling` 第 1 页，窗口空间定向 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`04_face_culling.png` | 已核对，窗口已复验，待审核 |
+| ## 面剔除 | [面剔除](04_face_culling.md#面剔除-1)（H2） | `04_face_culling` 第 1–3 页，三种剔除目标、正反面着色与箱内视角 | `faceculling_reverse.png`、`face_classification.png`、`face_inside.png` | 已核对，窗口已复验，待审核 |
 | ## 练习 | [练习](04_face_culling.md#练习)（H2） | `04_face_culling`：原顶点反向练习，未冒称已实现 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
 
 图片/公式：`faceculling_windingorder.png`、`faceculling_frontback.png`、`faceculling_reverse.png`
@@ -297,4 +314,4 @@
 - 上游标题映射共 74 项，11 篇全部对应；图片及行内链接教学资源共 67 个，均已本地复制，文件与 blob 来源见[图片记录](../img/04/README.md)。
 - 原有作者/译者/校对署名保留在每篇元数据；源码与附加资源链接集中列出并在相关正文保留用途。
 - 本仓库补充：每篇核心句、职责边界、全景图、常见误解、1 个进阶块、模式表、实测图和整体回顾。补充项没有替代上游条目。
-- 本次只核验第 04 章；前 01–03 章是否满足后来加强的逐项覆盖契约，需单独核验。
+- 本清单只记录第 04 章。其他章节的验收范围见各章覆盖清单。
