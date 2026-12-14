@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 点光源阴影独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。空格翻页对照，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -48,8 +48,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -167,15 +167,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -208,6 +199,11 @@ void mouse_callback(GLFWwindow*, double x, double y) {
         last_x = x;
         last_y = y;
         first_mouse = false;
+        // Camera: 首次事件只记录基准，避免零位移时用角度重新计算复位后的视线。
+        return;
+    }
+    if (x == last_x && y == last_y) {
+        return;
     }
     yaw += static_cast<float>(x - last_x) * 0.1F;
     pitch = std::clamp(pitch + static_cast<float>(last_y - y) * 0.1F, -89.0F, 89.0F);
@@ -227,6 +223,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动查询按键状态，单次翻页交给按键回调。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -421,6 +418,7 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
     resources.textures.push_back(texture);
     // OpenGL: 将纹理绑定到当前活动单元的指定目标。
     glBindTexture(GL_TEXTURE_2D, texture);
+    // OpenGL: sRGB 颜色贴图采样时解码 RGB，深度数据使用独立格式。
     glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0, GL_RGBA,
                  GL_UNSIGNED_BYTE, pixels.get());
     // OpenGL: 设置当前目标纹理的过滤或环绕参数。
@@ -517,7 +515,10 @@ uniform samplerCube depth_cubemap;
 uniform vec3 light_pos;
 uniform vec3 camera_pos;
 uniform float far_plane;
-uniform int mode;
+uniform bool shadows;
+uniform int depth_view;
+uniform int sample_count;
+uniform bool fixed_radius;
 const vec3 offsets[20] = vec3[](
     vec3(1,1,1),vec3(1,-1,1),vec3(-1,-1,1),vec3(-1,1,1),
     vec3(1,1,-1),vec3(1,-1,-1),vec3(-1,-1,-1),vec3(-1,1,-1),
@@ -528,9 +529,9 @@ float calculate_shadow(vec3 ray) {
     float distance_to_light = length(ray);
     if (distance_to_light >= far_plane) return 0.0;
     float bias = 0.05;
-    if (mode == 1) return distance_to_light - bias > texture(depth_cubemap, ray).r * far_plane ? 1.0 : 0.0;
+    if (sample_count == 1) return distance_to_light - bias > texture(depth_cubemap, ray).r * far_plane ? 1.0 : 0.0;
     float shadow = 0.0;
-    if (mode == 4) {
+    if (sample_count == 64) {
         for (int x=0; x<4; ++x) for (int y=0; y<4; ++y) for (int z=0; z<4; ++z) {
             vec3 offset = (vec3(x,y,z) - vec3(1.5)) * 0.04;
             shadow += distance_to_light - bias > texture(depth_cubemap, ray + offset).r * far_plane ? 1.0 : 0.0;
@@ -538,7 +539,7 @@ float calculate_shadow(vec3 ray) {
         return shadow / 64.0;
     }
     float view_distance = length(camera_pos - vertex_in.position);
-    float disk_radius = (1.0 + view_distance / far_plane) / 25.0;
+    float disk_radius = fixed_radius ? 0.05 : (1.0 + view_distance / far_plane) / 25.0;
     for (int i=0; i<20; ++i) {
         float closest = texture(depth_cubemap, ray + offsets[i] * disk_radius).r * far_plane;
         shadow += distance_to_light - bias > closest ? 1.0 : 0.0;
@@ -547,8 +548,9 @@ float calculate_shadow(vec3 ray) {
 }
 void main() {
     vec3 ray = vertex_in.position - light_pos;
-    if (mode == 2) {
-        frag_color = vec4(vec3(texture(depth_cubemap,ray).r),1.0);
+    if (depth_view != 0) {
+        float depth = depth_view == 1 ? texture(depth_cubemap, ray).r : length(ray) / far_plane;
+        frag_color = vec4(vec3(depth), 1.0);
         return;
     }
     vec3 normal = normalize(vertex_in.normal);
@@ -556,7 +558,7 @@ void main() {
     vec3 view_dir = normalize(camera_pos - vertex_in.position);
     float diffuse = max(dot(normal, light_dir),0.0);
     float specular = diffuse > 0.0 ? pow(max(dot(normal,normalize(light_dir+view_dir)),0.0),32.0) : 0.0;
-    float shadow = mode == 3 ? 0.0 : calculate_shadow(ray);
+    float shadow = shadows ? calculate_shadow(ray) : 0.0;
     vec3 albedo = texture(diffuse_texture,vertex_in.tex_coord * 3.0).rgb;
     vec3 color = 0.12 * albedo + (1.0-shadow) * (diffuse * albedo + vec3(0.15 * specular));
     frag_color = vec4(pow(max(color,vec3(0.0)),vec3(1.0/2.2)),1.0);
@@ -611,6 +613,64 @@ void main() {
 }
 )glsl"};
 
+/** @brief 第六页只改变捕获方式，两个视口都用随观察距离调整的 20 方向 PCF。 */
+enum class technique {
+    unshadowed,
+    hard,
+    stored_depth,
+    current_depth,
+    grid,
+    fixed_disk,
+    disk,
+    six_pass
+};
+struct comparison {
+    const char* title;
+    technique left;
+    technique right;
+};
+
+constexpr std::array<comparison, 6> pages{{
+    {"1/6  No shadow | Hard shadow", technique::unshadowed, technique::hard},
+    {"2/6  Closest depth | Current distance", technique::stored_depth, technique::current_depth},
+    {"3/6  Hard shadow | 64 taps", technique::hard, technique::grid},
+    {"4/6  64 taps | 20 directions", technique::grid, technique::disk},
+    {"5/6  Fixed radius | View-dependent radius", technique::fixed_disk, technique::disk},
+    {"6/6  Six passes | Layered", technique::six_pass, technique::disk},
+}};
+std::size_t page_index{0U};
+
+/** @brief 不依赖当前页，恢复两个视口共同使用的视线和视野。 */
+void reset_camera() {
+    point_camera({0.0F, 1.0F, 5.0F}, {0.0F, 0.0F, -1.0F});
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 窗口标题从左到右对应两个视口。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"Point Shadows  "} + pages[page_index].title +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 调用期间标题字符串保持有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 单击空格翻一页，忽略按住时系统产生的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        update_title(window);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 请求退出，资源仍在当前上下文有效时释放。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
+
 /** @brief 在当前上下文创建资源、按阶段绘制，OpenGL 错误会使程序以失败状态退出。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
@@ -618,7 +678,8 @@ int run(GLFWwindow* window) {
     const shader_program program{
         make_shader(resources, scene_vertex_source, fragment_shader_source,
                     {"model", "view", "projection", "reverse_normals", "diffuse_texture",
-                     "depth_cubemap", "light_pos", "camera_pos", "far_plane", "mode"})};
+                     "depth_cubemap", "light_pos", "camera_pos", "far_plane", "shadows",
+                     "depth_view", "sample_count", "fixed_radius"})};
     const shader_program depth_program{make_shader(
         resources, depth_vertex_source, depth_fragment_source,
         {"model", "shadow_matrices[0]", "light_pos", "far_plane"}, depth_geometry_source)};
@@ -655,9 +716,8 @@ int run(GLFWwindow* window) {
                                         light_position + glm::vec3{0.0F, 0.0F, -1.0F},
                                         glm::vec3{0.0F, -1.0F, 0.0F})};
 
-    point_camera({0.0F, 1.0F, 5.0F}, {0.0F, 0.0F, -1.0F});
-    int mode{0};
-    bool previous_space{false};
+    reset_camera();
+    update_title(window);
     // GLFW: 读取单调计时器的秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // OpenGL: 本章默认在片段程序末尾编码，禁止对中间附件自动重复编码。
@@ -665,9 +725,6 @@ int run(GLFWwindow* window) {
     // OpenGL: 不透明几何阶段启用深度测试，后处理阶段按需关闭。
     glEnable(GL_DEPTH_TEST);
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -675,71 +732,84 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 查询真实附件像素尺寸，区别于逻辑客户区大小。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
             // GLFW: 最小化时不分配零尺寸附件。
             glfwWaitEvents();
             continue;
         }
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 6;
-        }
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
-        // OpenGL: 设定随后颜色清除使用的各分量数值。
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 清除整个窗口，包括两个方形视口之外的留白。
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
-        bind_texture(1, 0U, GL_TEXTURE_CUBE_MAP);
-        glBindFramebuffer(GL_FRAMEBUFFER, depth_framebuffer);
-        glViewport(0, 0, 512, 512);
-        glEnable(GL_DEPTH_TEST);
-        if (mode == 5) {
-            // OpenGL: 后续 uniform 更新和绘制使用当前绑定的程序。
-            glUseProgram(face_program.id);
-            set_vec3(face_program, "light_pos", light_position);
-            set_float(face_program, "far_plane", far_plane);
-            for (unsigned int face{0U}; face < 6U; ++face) {
-                // OpenGL: 将纹理的一张二维图像作为当前 FBO 的附件。
-                glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-                                       GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, depth_cubemap, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        const comparison& page{pages[page_index]};
+        for (int side{0}; side < 2; ++side) {
+            const technique current{side == 0 ? page.left : page.right};
+            bind_texture(1, 0U, GL_TEXTURE_CUBE_MAP);
+            glBindFramebuffer(GL_FRAMEBUFFER, depth_framebuffer);
+            // OpenGL: 立方体每个面都需要正方形的视口。
+            glViewport(0, 0, 512, 512);
+            glEnable(GL_DEPTH_TEST);
+            if (current == technique::six_pass) {
+                // OpenGL: 后续 uniform 更新和绘制使用当前绑定的程序。
+                glUseProgram(face_program.id);
+                set_vec3(face_program, "light_pos", light_position);
+                set_float(face_program, "far_plane", far_plane);
+                for (unsigned int face{0U}; face < 6U; ++face) {
+                    // OpenGL: 将纹理的一张二维图像作为当前 FBO 的附件。
+                    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                                           GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, depth_cubemap, 0);
+                    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+                        return EXIT_FAILURE;
+                    // OpenGL: 清除当前绘制目标的所选缓冲，仍受写掩码约束。
+                    glClear(GL_DEPTH_BUFFER_BIT);
+                    set_mat4(face_program, "shadow_face", shadow_matrices[face]);
+                    draw_room(face_program, cube, false);
+                }
+            } else {
+                glFramebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, depth_cubemap, 0);
                 if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
                     return EXIT_FAILURE;
-                // OpenGL: 清除当前绘制目标的所选缓冲，仍受写掩码约束。
                 glClear(GL_DEPTH_BUFFER_BIT);
-                set_mat4(face_program, "shadow_face", shadow_matrices[face]);
-                draw_room(face_program, cube, false);
+                glUseProgram(depth_program.id);
+                // OpenGL: 六个矩阵连续上传；mat4 的列主序布局与 GLSL 一致。
+                glUniformMatrix4fv(depth_program.uniforms.at("shadow_matrices[0]"), 6, GL_FALSE,
+                                   glm::value_ptr(shadow_matrices[0]));
+                set_vec3(depth_program, "light_pos", light_position);
+                set_float(depth_program, "far_plane", far_plane);
+                draw_room(depth_program, cube, false);
             }
-        } else {
-            glFramebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, depth_cubemap, 0);
-            if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-                return EXIT_FAILURE;
-            glClear(GL_DEPTH_BUFFER_BIT);
-            glUseProgram(depth_program.id);
-            // OpenGL: 六个矩阵连续上传；mat4 的列主序布局与 GLSL 一致。
-            glUniformMatrix4fv(depth_program.uniforms.at("shadow_matrices[0]"), 6, GL_FALSE,
-                               glm::value_ptr(shadow_matrices[0]));
-            set_vec3(depth_program, "light_pos", light_position);
-            set_float(depth_program, "far_plane", far_plane);
-            draw_room(depth_program, cube, false);
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            // OpenGL: 窗口在循环外清除一次，避免后画的一侧擦掉前一侧。
+            glViewport(left + side * size, bottom, size, size);
+            glUseProgram(program.id);
+            set_mat4(program, "view", view);
+            set_mat4(program, "projection", projection);
+            set_vec3(program, "camera_pos", camera_position);
+            set_vec3(program, "light_pos", light_position);
+            set_float(program, "far_plane", far_plane);
+            set_int(program, "shadows", current != technique::unshadowed);
+            set_int(program, "depth_view",
+                    current == technique::stored_depth    ? 1
+                    : current == technique::current_depth ? 2
+                                                          : 0);
+            set_int(program, "sample_count",
+                    current == technique::hard   ? 1
+                    : current == technique::grid ? 64
+                                                 : 20);
+            set_int(program, "fixed_radius", current == technique::fixed_disk);
+            set_int(program, "diffuse_texture", 0);
+            set_int(program, "depth_cubemap", 1);
+            bind_texture(0, wood);
+            bind_texture(1, depth_cubemap, GL_TEXTURE_CUBE_MAP);
+            draw_room(program, cube, true);
         }
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, width, height);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glUseProgram(program.id);
-        set_mat4(program, "view", view);
-        set_mat4(program, "projection", projection);
-        set_vec3(program, "camera_pos", camera_position);
-        set_vec3(program, "light_pos", light_position);
-        set_float(program, "far_plane", far_plane);
-        set_int(program, "mode", mode);
-        set_int(program, "diffuse_texture", 0);
-        set_int(program, "depth_cubemap", 1);
-        bind_texture(0, wood);
-        bind_texture(1, depth_cubemap, GL_TEXTURE_CUBE_MAP);
-        draw_room(program, cube, true);
-
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -792,6 +862,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 用按键事件捕获短按和退出请求。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。
