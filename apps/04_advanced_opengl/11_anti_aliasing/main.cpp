@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 抗锯齿独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 同一相机左右对照。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -41,8 +41,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -183,15 +183,6 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -218,6 +209,52 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题依次标出左、右视口与窗口操作。 */
+constexpr std::array pages{
+    "MSAA 1/5 | Window off vs on | Space: next, R: reset, Esc: exit",
+    "MSAA 2/5 | Single vs MSAA blit | Space: next, R: reset, Esc: exit",
+    "MSAA 3/5 | Blit vs Shader resolve | Space: next, R: reset, Esc: exit",
+    "MSAA 4/5 | Resolved vs Grayscale | Space: next, R: reset, Esc: exit",
+    "MSAA 5/5 | 5x zoom: Single vs MSAA | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+GLint default_samples{0};
+
+/** @brief 窗口格式不支持多重采样时保留离屏页，并说明第一页限制。 */
+void update_title(GLFWwindow* window) {
+    // GLFW: 仅标记当前窗口实际可用的抗锯齿路径。
+    glfwSetWindowTitle(window, page_index == 0U && default_samples < 2
+                                   ? "MSAA 1/5 | Window MSAA unavailable | Space: offscreen pages"
+                                   : pages[page_index]);
+}
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 1.2F, 5.0F};
+    camera_front = glm::normalize(glm::vec3{0.0F, -0.2F, -1.0F});
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        update_title(window);
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -243,6 +280,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按帧查询按键状态，不依赖系统重复事件。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -346,23 +384,9 @@ uniform sampler2D screen_texture;
 uniform int effect;
 void main()
 {
-    vec3 color = texture(screen_texture, tex_coord).rgb;
-    if (effect == 1) color = vec3(1.0) - color;
+    vec2 uv = effect == 1 ? (tex_coord - 0.5) / 5.0 + vec2(0.40, 0.49) : tex_coord;
+    vec3 color = texture(screen_texture, uv).rgb;
     if (effect == 2) color = vec3(dot(color, vec3(0.2126, 0.7152, 0.0722)));
-    if (effect == 6) color = vec3((color.r + color.g + color.b) / 3.0);
-    if (effect >= 3 && effect <= 5) {
-        vec2 step_size = 1.0 / vec2(textureSize(screen_texture, 0));
-        float blur[9] = float[](1.0,2.0,1.0,2.0,4.0,2.0,1.0,2.0,1.0);
-        color = vec3(0.0);
-        for (int y = -1; y <= 1; ++y) {
-            for (int x = -1; x <= 1; ++x) {
-                bool center = x == 0 && y == 0;
-                float weight = effect == 3 ? (center ? 9.0 : -1.0) :
-                    effect == 4 ? blur[(y+1)*3+x+1] / 16.0 : (center ? -8.0 : 1.0);
-                color += texture(screen_texture, tex_coord + vec2(x,y)*step_size).rgb * weight;
-            }
-        }
-    }
     frag_color = vec4(color, 1.0);
 }
 )glsl"};
@@ -398,8 +422,8 @@ bool resize_target(gpu_resources& resources, render_target& target, int width, i
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE,
                      nullptr);
         // OpenGL: 配置纹理过滤与环绕状态。
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         // OpenGL: 将纹理的一个图像层接到当前 FBO。
@@ -424,7 +448,7 @@ bool resize_target(gpu_resources& resources, render_target& target, int width, i
     return true;
 }
 
-/** @brief 覆盖整个默认帧缓冲的两个三角形。 */
+/** @brief 覆盖单个视口的两个三角形。 */
 constexpr std::array<float, 18> screen_vertices{-1.0F, -1.0F, 0.0F, 1.0F,  -1.0F, 0.0F,
                                                 1.0F,  1.0F,  0.0F, -1.0F, -1.0F, 0.0F,
                                                 1.0F,  1.0F,  0.0F, -1.0F, 1.0F,  0.0F};
@@ -515,14 +539,17 @@ bool resize_multisample_texture(gpu_resources& resources, multisample_texture_ta
 }
 constexpr const char* resolve_fragment_source{R"glsl(
 #version 330 core
+in vec2 tex_coord;
 out vec4 frag_color;
 uniform sampler2DMS multisample_texture;
 uniform int sample_count;
 void main() {
-    vec3 color = vec3(0);
-    for (int sample_index=0; sample_index<sample_count; ++sample_index)
-        color += texelFetch(multisample_texture,ivec2(gl_FragCoord.xy),sample_index).rgb;
-    frag_color = vec4(color/float(sample_count),1);
+    ivec2 size = textureSize(multisample_texture);
+    ivec2 pixel = clamp(ivec2(tex_coord * vec2(size)), ivec2(0), size - 1);
+    vec3 color = vec3(0.0);
+    for (int sample_index = 0; sample_index < sample_count; ++sample_index)
+        color += texelFetch(multisample_texture, pixel, sample_index).rgb;
+    frag_color = vec4(color / float(sample_count), 1.0);
 }
 )glsl"};
 
@@ -557,21 +584,19 @@ int run(GLFWwindow* window) {
     const GLuint screen_vao{
         create_vertex_array(resources, screen_vertices.data(), sizeof(screen_vertices))};
     render_target target{};
-    int effect{0};
-    bool previous_space{false};
 
     multisample_target multisample{};
     GLint max_samples{0};
     // OpenGL: 查询实现上限，不能假定所有驱动支持相同采样数。
     glGetIntegerv(GL_MAX_SAMPLES, &max_samples);
-    const GLsizei samples{std::min(4, max_samples)};
+    GLint max_color_samples{0};
+    glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &max_color_samples);
+    const GLsizei samples{std::min({4, max_samples, max_color_samples})};
     if (samples < 2) {
         std::cerr << "At least two MSAA samples are required\n";
         return EXIT_FAILURE;
     }
-    std::cout << "Offscreen MSAA samples: " << samples << '\n';
-    effect = 0;
-    int mode{0};
+    std::cout << "Requested offscreen samples: " << samples << '\n';
     multisample_texture_target texture_target{};
     const GLuint resolve_program{
         create_program(resources, screen_vertex_source, resolve_fragment_source)};
@@ -584,18 +609,21 @@ int run(GLFWwindow* window) {
     if (multisample_texture_uniform < 0 || sample_count_uniform < 0) {
         return EXIT_FAILURE;
     }
-    GLint default_samples{0};
+
     glGetIntegerv(GL_SAMPLES, &default_samples);
     std::cout << "Default framebuffer samples: " << default_samples << '\n';
+    update_title(window);
+    if (default_samples < 2) {
+        // GLFW: 样本数只是窗口格式偏好，不能把单采样窗口标为 MSAA。
+        std::cerr << "Window MSAA unavailable. Use offscreen pages.\n";
+    }
     glEnable(GL_MULTISAMPLE);
+    GLint texture_samples{0};
 
     // GLFW: 取得单调计时器秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -603,77 +631,97 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height <= 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
+            last_frame_time = glfwGetTime();
             continue;
         }
-        glViewport(0, 0, width, height);
+        // OpenGL: 两个等大的正方形视口共享投影，奇数宽度多余的一列留在边缘。
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         // OpenGL: 设置之后清除颜色缓冲使用的值。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
 
-        glUseProgram(program);
-        glBindVertexArray(vao);
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glUniformMatrix4fv(uniforms.view, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
-
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 5;
-        }
-        if (!resize_target(resources, target, width, height) ||
-            !resize_multisample(resources, multisample, width, height, samples) ||
-            !resize_multisample_texture(resources, texture_target, width, height, samples)) {
-            return EXIT_FAILURE;
-        }
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
-        glBindFramebuffer(GL_FRAMEBUFFER, mode == 3   ? 0U
-                                          : mode == 1 ? target.framebuffer
-                                          : mode == 2 ? texture_target.framebuffer
-                                                      : multisample.framebuffer);
-        // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glEnable(GL_DEPTH_TEST);
+        // OpenGL: 默认帧缓冲统一清除一次，避免第二个视口擦除第一个视口。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        draw_scene(uniforms);
-        if (mode == 3) {
-            // GLFW: 默认帧缓冲在窗口创建时请求 MSAA，交换缓冲时由窗口系统完成解析。
-        } else if (mode == 2) {
-            // OpenGL: 关闭指定状态；多阶段绘制结束后恢复下一阶段的前置条件。
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glDisable(GL_DEPTH_TEST);
-            // OpenGL: 选择纹理单元；sampler uniform 中填写相应的零起始索引。
-            glUseProgram(resolve_program);
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, texture_target.color);
-            // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
-            glUniform1i(multisample_texture_uniform, 0);
-            glUniform1i(sample_count_uniform, samples);
-            glBindVertexArray(screen_vao);
-            glDrawArrays(GL_TRIANGLES, 0, 6);
-        } else {
-            if (mode != 1) {
+        if (page_index != 0U) {
+            const bool resized{target.width != size || target.height != size};
+            if (!resize_target(resources, target, size, size) ||
+                !resize_multisample(resources, multisample, size, size, samples) ||
+                !resize_multisample_texture(resources, texture_target, size, size, samples)) {
+                return EXIT_FAILURE;
+            }
+            if (resized) {
+                // OpenGL: 多采样纹理目标仍绑定，从完整的 FBO 查询实际样本数。
+                glGetIntegerv(GL_SAMPLES, &texture_samples);
+                if (texture_samples < 2) {
+                    std::cerr << "Invalid multisample texture sample count\n";
+                    return EXIT_FAILURE;
+                }
+                std::cout << "Texture samples: " << texture_samples << '\n';
+            }
+        }
+        for (int side{0}; side < 2; ++side) {
+            const int x{left + side * size};
+            glUseProgram(program);
+            glBindVertexArray(vao);
+            glUniformMatrix4fv(uniforms.view, 1, GL_FALSE, glm::value_ptr(view));
+            glUniformMatrix4fv(uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
+            glEnable(GL_DEPTH_TEST);
+            if (page_index == 0U) {
+                glViewport(x, bottom, size, size);
+                // OpenGL: 两侧共用窗口样本存储，左侧关闭多重采样光栅化。
+                if (side == 0) {
+                    glDisable(GL_MULTISAMPLE);
+                } else {
+                    glEnable(GL_MULTISAMPLE);
+                }
+                draw_scene(uniforms);
+                continue;
+            }
+            const bool single{(page_index == 1U || page_index == 4U) && side == 0};
+            const bool custom{page_index == 2U && side == 1};
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
+            glBindFramebuffer(GL_FRAMEBUFFER, single   ? target.framebuffer
+                                              : custom ? texture_target.framebuffer
+                                                       : multisample.framebuffer);
+            glViewport(0, 0, size, size);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            draw_scene(uniforms);
+            if (!single && !custom) {
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, multisample.framebuffer);
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target.framebuffer);
-                // OpenGL: 从读 FBO 解析颜色到单采样写 FBO；解析时不缩放。
-                glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
+                // OpenGL: 同尺寸、同颜色格式，从多采样 RBO 解析到单采样纹理。
+                glBlitFramebuffer(0, 0, size, size, 0, 0, size, size, GL_COLOR_BUFFER_BIT,
                                   GL_NEAREST);
             }
-            effect = mode == 4 ? 2 : 0;
-
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glViewport(0, 0, width, height);
+            glViewport(x, bottom, size, size);
             glDisable(GL_DEPTH_TEST);
-            glClear(GL_COLOR_BUFFER_BIT);
-            glUseProgram(screen_program);
-            glUniform1i(screen_texture_uniform, 0);
-            glUniform1i(effect_uniform, effect);
+            // OpenGL: 两个屏幕程序分别使用单元 0 上匹配的纹理目标。
             glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, target.color);
+            if (custom) {
+                glUseProgram(resolve_program);
+                glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, texture_target.color);
+                // OpenGL: sampler 指向单元 0，循环上限取实际样本数。
+                glUniform1i(multisample_texture_uniform, 0);
+                glUniform1i(sample_count_uniform, texture_samples);
+            } else {
+                const int effect{page_index == 4U ? 1 : page_index == 3U && side == 1 ? 2 : 0};
+                glUseProgram(screen_program);
+                glUniform1i(screen_texture_uniform, 0);
+                glUniform1i(effect_uniform, effect);
+                glBindTexture(GL_TEXTURE_2D, target.color);
+            }
             glBindVertexArray(screen_vao);
             glDrawArrays(GL_TRIANGLES, 0, 6);
         }
@@ -704,8 +752,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height,
-                                        "OpenGL Lab - 11_anti_aliasing", nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -728,6 +776,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 通过事件捕获两帧之间短暂的按下，回调过滤自动重复。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

@@ -310,14 +310,14 @@ build/msvc-vs2026/OpenGLLab.sln
 | `05_framebuffers` | `04_advanced_opengl__05_framebuffers` | 直接绘制与回贴 / 线框 / 反相 / 两种灰度 / 锐化 / 模糊 / 边缘检测 |
 | `06_cubemaps` | `04_advanced_opengl__06_cubemaps` | 观察平移 / 天空盒先画与后画 / 箱子反射与折射 / 模型反射与折射 |
 | `07_advanced_data` | `04_advanced_opengl__07_advanced_data` | 交错与分块布局，右边依次为范围映射 / 整体映射，按 C 换色 |
-| `08_advanced_glsl` | `04_advanced_opengl__08_advanced_glsl` | UBO / 点尺寸与 ID / 窗口坐标 / 正反面 / 深度输出 |
-| `09_geometry_shader` | `04_advanced_opengl__09_geometry_shader` | 雪顶房子 / 点传递 / 线段 / 彩色房子 / 模型爆破 / 法线叠加 / 绿色房子 |
-| `10_instancing` | `04_advanced_opengl__10_instancing` | 实例数组 / uniform 数组 / 普通小行星 / 矩阵实例小行星 / ID 尺寸渐变 |
-| `11_anti_aliasing` | `04_advanced_opengl__11_anti_aliasing` | RBO 解析 / 单采样 / 多采样纹理自定义解析 / 默认窗口 MSAA / 解析后灰度 |
+| `08_advanced_glsl` | `04_advanced_opengl__08_advanced_glsl` | 点大小与顶点编号 / 窗口坐标 / 正反面纹理 / 深度输出 / 四程序共享 UBO |
+| `09_geometry_shader` | `04_advanced_opengl__09_geometry_shader` | 直绘与点传递 / 水平线 / 绿房子 / 彩色房子 / 雪顶 / 模型爆破 / 法线叠加 |
+| `10_instancing` | `04_advanced_opengl__10_instancing` | 普通绘制与 uniform 数组 / 实例属性 / 按编号缩放 / 1000 块岩石两种提交 / 1000 与 100000 个实例 |
+| `11_anti_aliasing` | `04_advanced_opengl__11_anti_aliasing` | 窗口 MSAA 开关 / 离屏单采样与多采样 / 两种解析 / 灰度 / 局部放大 |
 
-前七例在同一窗口左右对照，按空格逐页循环。01–06 按 `R` 复位相机和视野，07 按 `C` 更新两侧顶点颜色。详见[窗口对照](04_advanced_opengl/README.md#窗口对照)。
+本章 11 个示例都在同一窗口左右对照，按空格逐页循环。三维场景按 `R` 复位相机和视野，07 按 `C` 更新两侧顶点颜色。详见[窗口对照](04_advanced_opengl/README.md#窗口对照)。
 
-三维示例使用 `W/A/S/D` 移动、鼠标转向、滚轮改变 FOV；`07_advanced_data` 为固定二维视图，不捕获鼠标。09/10 同时包含固定二维与可移动三维模式。全部支持 `Esc` 退出。格纹由程序生成；03 读取草/玻璃 PNG，06 读取六张天空盒 JPG 及场景模型，09 读取木箱 OBJ/贴图，10 读取自制行星/岩石 OBJ。路径由 `OPENGL_LAB_ASSET_ROOT` 定位，来源见[资源记录](../assets/chapter04_resources.md)。
+三维示例使用 `W/A/S/D` 移动、鼠标转向、滚轮改变 FOV；`07_advanced_data` 为固定二维视图，不捕获鼠标。09 的第 6、7 页和 10 的第 4、5 页可移动相机，其余页为固定二维画面。全部支持 `Esc` 退出。格纹由程序生成；03 读取草/玻璃 PNG，06 读取六张天空盒 JPG 及场景模型，09 读取木箱 OBJ/贴图，10 读取自制行星/岩石 OBJ。路径由 `OPENGL_LAB_ASSET_ROOT` 定位，来源见[资源记录](../assets/chapter04_resources.md)。
 
 例如，在已安装依赖后构建并运行帧缓冲示例：
 
@@ -333,7 +333,7 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__05_framebuff
 .\build\msvc-ninja-multi\apps\04_advanced_opengl\05_framebuffers\Debug\04_advanced_opengl__05_framebuffers.exe
 ```
 
-前七例从第 1 页开始，08–11 从模式 0 开始。按空格依表中的顺序循环切换。
+全部从第 1 页开始。按空格依表中的顺序循环切换。
 
 GLFW/GLAD 初始化、着色器编译链接、必需 uniform、缓冲映射、FBO 完整性或帧内 OpenGL 错误会报告失败并返回非零退出码。离屏 MSAA 会打印请求的采样数，并检查帧缓冲附件是否完整。
 

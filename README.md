@@ -17,7 +17,7 @@
 | 01 入门 | [10 篇教程](docs/01_getting_started/README.md) | 7 个主示例 + 1 个文件着色器教学目标 + 3 个练习 |
 | 02 光照 | [7 篇教程](docs/02_lighting/README.md) | 6 个主示例 |
 | 03 模型加载 | [3 篇教程](docs/03_model_loading/README.md) | 3 个主示例 |
-| 04 高级 OpenGL | [11 篇教程与覆盖清单](docs/04_advanced_opengl/README.md) | 11 个主示例，前七例 26 页左右对照，后四例 22 个模式 |
+| 04 高级 OpenGL | [11 篇教程与覆盖清单](docs/04_advanced_opengl/README.md) | 11 个主示例，48 页左右对照 |
 | 05 高级光照 | [10 篇教程与覆盖清单](docs/05_advanced_lighting/README.md) | 10 个主示例，63 个模式 |
 | 06 PBR | [4 篇教程与覆盖清单](docs/06_pbr/README.md) | 3 个主示例，23 个模式；理论篇无独立目标 |
 
@@ -114,7 +114,7 @@ Conan 当前管理这些库：
 2. Mesh 索引复用、五张贴图与 GPU 资源生命周期：`apps/03_model_loading/02_mesh/`
 3. Model 多网格、贴图复用与回退、背包和舞台光照：`apps/03_model_loading/03_model/`
 
-第四阶段进入[高级 OpenGL](docs/04_advanced_opengl/README.md)：深度测试 → 模板测试 → 混合 → 面剔除 → 帧缓冲 → 立方体贴图 → 高级数据 → 高级 GLSL → 几何着色器 → 实例化 → 抗锯齿。每节均有独立示例。[前七例的窗口对照](docs/04_advanced_opengl/README.md#窗口对照)可按空格翻页，01–06 按 `R` 复位相机，07 按 `C` 换色。启动命令、键鼠操作和空格切换方式见[构建指南](docs/build.md#高级-opengl-示例)。
+第四阶段进入[高级 OpenGL](docs/04_advanced_opengl/README.md)：深度测试 → 模板测试 → 混合 → 面剔除 → 帧缓冲 → 立方体贴图 → 高级数据 → 高级 GLSL → 几何着色器 → 实例化 → 抗锯齿。每节均有独立示例。[11 个示例的窗口对照](docs/04_advanced_opengl/README.md#窗口对照)可按空格翻页，三维场景按 `R` 复位相机，07 按 `C` 换色。启动命令、键鼠操作和空格切换方式见[构建指南](docs/build.md#高级-opengl-示例)。
 
 继续扩展时沿用独立示例结构；需要引入可复用封装时，再单独设计公共模块及其测试。
 

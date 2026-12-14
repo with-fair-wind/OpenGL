@@ -87,7 +87,12 @@
 - 立方体贴图　[观察平移](06/06_cubemaps.png) · [天空盒顺序](06/sky_order.png) · [箱子](06/cube_glass.png) · [模型](06/model_glass.png)
 - 高级数据　[默认颜色](07/07_advanced_data.png) · [换色后](07/data_colors.png)
 
-08–11 目录中的 `<NN>_<slug>.png` 仍为早期版本模式 0 的实测图，在同一工具链与显卡上交换缓冲前读回默认后缓冲，再无损转为 PNG。
+第 10 批在同一工具链和显卡上截取 08–11 的 1000 × 500 窗口客户区，按页码列出。爆破图记录动画中的一帧。
+
+- 高级 GLSL　[点大小与编号](08/08_advanced_glsl.png) · [窗口坐标](08/frag_coord.png) · [正反面](08/facing.png) · [深度输出](08/frag_depth.png) · [共享矩阵](08/shared_ubo.png)
+- 几何着色器　[点传递](09/points.png) · [线段](09/lines.png) · [绿色](09/green.png) · [彩色](09/colors.png) · [雪顶](09/09_geometry_shader.png) · [爆破](09/explode.png) · [法线](09/normals.png)
+- 实例化　[普通与实例绘制](10/10_instancing.png) · [偏移来源](10/offsets.png) · [编号缩放](10/scale.png) · [岩石提交](10/rocks.png) · [数量对照](10/dense.png)
+- 抗锯齿　[窗口](11/11_anti_aliasing.png) · [离屏](11/offscreen.png) · [解析](11/resolve.png) · [灰度](11/grayscale.png) · [放大](11/zoom.png)
 
 ## 程序资源
 

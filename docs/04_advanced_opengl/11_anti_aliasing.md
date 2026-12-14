@@ -46,23 +46,41 @@ flowchart LR
 
 ![上游教学图：anti_aliasing_rasterization.png](../img/04/11/anti_aliasing_rasterization.png)
 
+这里我们可以看到一个屏幕像素的网格，每个像素的中心包含有一个**采样点**(Sample Point)，它会被用来决定这个三角形是否遮盖了某个像素。图中红色的采样点被三角形所遮盖，在每一个遮住的像素处都会生成一个片段。虽然三角形边缘的一些部分也遮住了某些屏幕像素，但是这些像素的采样点并没有被三角形**内部**所遮盖，所以它们不会受到片段着色器的影响。
+
+你现在可能已经清楚走样的原因了。完整渲染后的三角形在屏幕上会是这样的。
+
 ![上游教学图：anti_aliasing_rasterization_filled.png](../img/04/11/anti_aliasing_rasterization_filled.png)
 
-一个像素只取一次覆盖判定时，边缘要么有、要么没有，形成明显阶梯。改成每像素四个样本，图元只盖住其中两个时，颜色存储仍能区分覆盖与未覆盖部分。
+由于屏幕像素总量的限制，有些边缘的像素能够被渲染出来，而有些则不会。结果就是我们使用了不光滑的边缘来渲染图元，导致之前讨论到的锯齿边缘。
+
+多重采样所做的正是将单一的采样点变为多个采样点（这也是它名称的由来）。我们不再使用像素中心的单一采样点，取而代之的是以特定图案排列的多个子采样点(Subsample)。这里以 4 个为例，我们将用这些子采样点来决定像素的遮盖度。
 
 ![上游教学图：anti_aliasing_sample_points.png](../img/04/11/anti_aliasing_sample_points.png)
 
-通常的 MSAA 路径不要求每个样本都完整运行一次片段着色器：一次片段着色结果可广播到该图元覆盖且通过测试的样本，深度/模板测试则按样本进行。实现可能因辅助调用、着色策略等执行不同数量的 shader，不能把“每像素永远严格一次”写成规范保证，也不能把 MSAA 等同每样本完整着色的 SSAA。
+上图的左侧展示了正常情况下判定三角形是否遮盖的方式。在例子中的这个像素上，三角形并未覆盖中心采样点，所以它会保持空白。上图的右侧展示的是实施多重采样之后的版本，每个像素包含有4个采样点。这里，只有两个采样点被三角形覆盖。
 
-样本位置由实现提供，并非固定是图里的规则四角。采样数也不是任意整数都支持，要查询限制并检查实际分配；更多样本通常提高几何覆盖分辨能力，同时增加存储、带宽和测试成本。
+> **提示**　样本位置由实现提供，并非固定是图里的规则四角。采样数也不是任意整数都支持，要查询限制并检查实际分配；更多样本通常提高几何覆盖分辨能力，同时增加存储、带宽和测试成本。
+
+从这里开始多重采样就变得有趣起来了。我们知道三角形只遮盖了2个子采样点，所以下一步是决定这个像素的颜色。你的猜想可能是，我们对每个被遮盖住的子采样点运行一次片段着色器，最后将每个像素所有子采样点的颜色平均一下。在这个例子中，我们需要在两个子采样点上对被插值的顶点数据运行两次片段着色器，并将结果的颜色储存在这些采样点中。
+
+通常的 MSAA 路径不要求每个样本都完整运行一次片段着色器：一次片段着色结果可广播到该图元覆盖且通过测试的样本，深度/模板测试则按样本进行。实现可能因辅助调用、着色策略等执行不同数量的 shader，不能把“每像素永远严格一次”写成规范保证，也不能把 MSAA 等同每样本完整着色的 SSAA。
 
 ![上游教学图：anti_aliasing_rasterization_samples.png](../img/04/11/anti_aliasing_rasterization_samples.png)
 
-蓝点表示图元覆盖，灰点保留之前的颜色。若背景为黑、图元为蓝，四样本中两个蓝、两个黑，常规颜色解析得到半亮蓝，视觉上近似半覆盖；它不是自动启用了 alpha 混合，也没有把所有未覆盖样本变成透明。
+蓝点表示图元覆盖，灰点保留之前的颜色。若背景为黑、图元为蓝，四样本中两个蓝、两个黑，按等权平均解析时蓝色通道的数值减半，视觉上近似半覆盖；它不是自动启用了 alpha 混合，也没有把所有未覆盖样本变成透明。
+
+简单来说，一个像素中如果有更多的采样点被三角形遮盖，那么这个像素的颜色就会更接近于三角形的颜色。如果我们给上面的三角形填充颜色，就能得到以下的效果。
 
 ![上游教学图：anti_aliasing_rasterization_samples_filled.png](../img/04/11/anti_aliasing_rasterization_samples_filled.png)
 
+三角形的不平滑边缘被稍浅的颜色所包围后，从远处观察时就会显得更加平滑了。
+
 深度和模板也按样本保存，两个图元在同一像素不同位置相交时，仍可保留各自覆盖信息。普通插值可能在像素中心求值；使用 centroid 等限定可以对边缘采样作出更合适的约束，不能假设插值位置总在图元内部。
+
+例如三角形只盖住像素的一角，像素中心落在三角形外。对纹理坐标使用 `centroid` 插值时，求值位置需要同时落在像素和所覆盖的图元内，可以避免在三角形外推算纹理坐标。
+
+我们到目前为止讨论的都是多重采样抗锯齿的背后原理，光栅器背后的实际逻辑比目前讨论的要复杂，但你现在应该已经可以理解多重采样抗锯齿的大体概念和逻辑了。
 
 > **译者附加阅读：** 原教程推荐的[抗锯齿图解](https://www.zhihu.com/question/20236638/answer/14438218)作为直观补充保留；具体 OpenGL 行为仍按规范解释。
 
@@ -72,15 +90,44 @@ flowchart LR
 
 ```cpp
     glfwWindowHint(GLFW_SAMPLES, 4);
-    glfwWindowHint(GLFW_DEPTH_BITS, 24);
-    glfwWindowHint(GLFW_STENCIL_BITS, 8);
 ```
 
-请求是窗口格式选择的提示，创建后用 `GL_SAMPLES` 查询实际值，不能只因写了 4 就报告获得四样本。本例控制台输出默认帧缓冲实际样本数，模式 3 直接渲染到默认窗口。交换缓冲由窗口系统处理最终显示解析。
+现在再调用 `glfwCreateWindow`，GLFW 会尽量选择符合提示的默认帧缓冲格式。创建上下文并加载函数后，在默认帧缓冲仍绑定时查询 `GL_SAMPLES`。
+
+```cpp
+    glGetIntegerv(GL_SAMPLES, &default_samples);
+    std::cout << "Default framebuffer samples: " << default_samples << '\n';
+    update_title(window);
+    if (default_samples < 2) {
+        // GLFW: 样本数只是窗口格式偏好，不能把单采样窗口标为 MSAA。
+        std::cerr << "Window MSAA unavailable. Use offscreen pages.\n";
+    }
+    glEnable(GL_MULTISAMPLE);
+```
+
+第 1 页两侧使用相同的默认帧缓冲。左侧关闭多重采样光栅化，右侧开启。切换这个开关不会重新分配窗口附件。如果实际样本数小于 2，标题栏会给出提示。
+
+```cpp
+            if (page_index == 0U) {
+                glViewport(x, bottom, size, size);
+                // OpenGL: 两侧共用窗口样本存储，左侧关闭多重采样光栅化。
+                if (side == 0) {
+                    glDisable(GL_MULTISAMPLE);
+                } else {
+                    glEnable(GL_MULTISAMPLE);
+                }
+                draw_scene(uniforms);
+                continue;
+            }
+```
+
+如果现在再来渲染本节一开始的那个绿色的立方体，我们应该能看到更平滑的边缘。
 
 ![上游教学图：anti_aliasing_multisampled.png](../img/04/11/anti_aliasing_multisampled.png)
 
-默认窗口附件和自建 FBO 是两套存储。即使默认窗口有四样本，应用后面建立的普通 `GL_TEXTURE_2D` 仍是单采样。模式 1 先画到单采样纹理再显示，用作与离屏 MSAA 的对照；这样比较不受默认窗口请求影响。
+![本仓库第 1 页实测，窗口多重采样关闭与开启](../img/04/11/11_anti_aliasing.png)
+
+默认窗口附件和自建 FBO 是两套存储。窗口有四个样本，也不会改变普通 `GL_TEXTURE_2D` 附件的样本数。第 2 页左侧就把场景画到单采样纹理上。
 
 ## 离屏 MSAA
 
@@ -94,7 +141,7 @@ flowchart LR
 
 本例固定位置设为 `GL_TRUE`，同一图像内使用固定样本布局，便于与 RBO 深度/模板配套。多采样纹理没有普通 mipmap/过滤用法，不要照搬 `GL_TEXTURE_2D` 的 min/mag 配置；后续以像素整数坐标和样本编号读取。
 
-完整创建函数（模式 2）同时创建多采样颜色纹理和匹配的深度/模板 RBO：
+第 3 页右侧的创建函数同时创建多重采样颜色纹理和匹配的深度/模板渲染缓冲。用 `glFramebufferTexture2D` 将纹理的第 0 级附到 `GL_COLOR_ATTACHMENT0`，纹理目标也要改成 `GL_TEXTURE_2D_MULTISAMPLE`。
 
 ```cpp
 bool resize_multisample_texture(gpu_resources& resources, multisample_texture_target& target,
@@ -133,7 +180,7 @@ bool resize_multisample_texture(gpu_resources& resources, multisample_texture_ta
 
 ### 多重采样渲染缓冲对象
 
-RBO 路径使用 `glRenderbufferStorageMultisample`。模式 0/4 的颜色 `RGB8` 和深度/模板 `DEPTH24_STENCIL8` 都分配相同样本数，再分别附到颜色与深度模板附件。RBO 不能直接绑定给 `sampler2DMS`，需要后续解析或其他允许的帧缓冲操作。
+RBO 路径使用 `glRenderbufferStorageMultisample`。第 2 页右侧、第 3 页左侧、第 4 页两侧和第 5 页右侧的颜色 `RGB8` 和深度/模板 `DEPTH24_STENCIL8` 都分配相同样本数，再分别附到颜色与深度模板附件。RBO 不能直接绑定给 `sampler2DMS`，需要后续解析或其他允许的帧缓冲操作。
 
 ```cpp
 bool resize_multisample(gpu_resources& resources, multisample_target& target, int width, int height,
@@ -169,7 +216,7 @@ bool resize_multisample(gpu_resources& resources, multisample_target& target, in
 }
 ```
 
-本例查询 `GL_MAX_SAMPLES` 并以最多四样本为目标。这个上限不是所有内部格式任意样本数都支持的保证，最终仍检查 `GL_FRAMEBUFFER_COMPLETE`，不满足就报错退出。窗口调整时更新所有相关附件和视口。
+本例查询 `GL_MAX_SAMPLES` 和 `GL_MAX_COLOR_TEXTURE_SAMPLES`，以最多四样本为目标。这个上限不是所有内部格式任意样本数都支持的保证，最终仍检查 `GL_FRAMEBUFFER_COMPLETE`，不满足就报错退出。窗口调整时更新所有相关附件和视口。
 
 ### 渲染到多重采样帧缓冲
 
@@ -177,48 +224,130 @@ bool resize_multisample(gpu_resources& resources, multisample_target& target, in
 
 最常见的解析（resolve）用 `glBlitFramebuffer`：分别绑定读源和绘制目标，再给源矩形、目标矩形、缓冲位和过滤参数。本例从多采样 FBO 解析到同尺寸的**单采样颜色纹理 FBO**，只复制颜色，使用 `GL_NEAREST`。这与任意缩放或深度/模板 blit 的规则不同，不能把尺寸和格式限制一概省掉。
 
+和普通的帧缓冲复制一样，前四个坐标指定读取矩形的两个对角，后四个指定写入矩形。这里源和目标都是 `RGB8`，大小相同。`GL_NEAREST` 是复制操作的过滤参数，并不表示从多个样本中只挑一个最近的颜色。
+
 ```cpp
+            const bool single{(page_index == 1U || page_index == 4U) && side == 0};
+            const bool custom{page_index == 2U && side == 1};
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
+            glBindFramebuffer(GL_FRAMEBUFFER, single   ? target.framebuffer
+                                              : custom ? texture_target.framebuffer
+                                                       : multisample.framebuffer);
+            glViewport(0, 0, size, size);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            draw_scene(uniforms);
+            if (!single && !custom) {
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, multisample.framebuffer);
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target.framebuffer);
-                // OpenGL: 从读 FBO 解析颜色到单采样写 FBO；解析时不缩放。
-                glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
+                // OpenGL: 同尺寸、同颜色格式，从多采样 RBO 解析到单采样纹理。
+                glBlitFramebuffer(0, 0, size, size, 0, 0, size, size, GL_COLOR_BUFFER_BIT,
                                   GL_NEAREST);
+            }
 ```
 
-但如果我们想要使用多重采样帧缓冲的纹理输出来做像是后期处理这样的事情呢？之前的后期处理着色器需要一张普通的 2D 纹理。我们可以再生成一个帧缓冲对象，给它附加一张单采样的颜色纹理，把多重采样的颜色缓冲解析到这张纹理中，然后就可以像之前那样使用它了。
-
-解析后再绑定默认帧缓冲，画屏幕四边形、以 `sampler2D` 读取单采样颜色。模式 0 的轮廓效果应与使用匹配样本的默认 MSAA 路径对应，图中的原案例用于观察这种等价关系：
+第 2 页右侧解析后的轮廓与前面直接使用窗口 MSAA 时类似。
 
 ![上游教学图：anti_aliasing_multisampled.png](../img/04/11/anti_aliasing_multisampled.png)
 
-模式 4 应用第五篇的加权灰度；离屏深度/模板不参与最后屏幕四边形绘制。
-
-![上游教学图：anti_aliasing_post_processing_grayscale.png](../img/04/11/anti_aliasing_post_processing_grayscale.png)
+![本仓库第 2 页实测，单采样纹理与渲染缓冲解析](../img/04/11/offscreen.png)
 
 也可以在兼容条件下 blit 到默认窗口，但不能无视源/目标样本数与格式。用明确的单采样中间 FBO 使后处理输入更清楚，也避免把默认窗口的样本配置误作应用可控的离屏格式。
 
-> **原提示与修订：** 解析后的图像只有单个颜色值，后续锐化、边缘检测等滤镜可能重新增强锯齿。模糊或专用后处理抗锯齿可继续处理，但会引入其他取舍；MSAA 不能保证后面的任意滤镜输出仍无走样。较高样本数也会增加成本，四样本是本例选用的教学设置，不是所有平台的最佳配置。
+但如果我们想要使用多重采样帧缓冲的纹理输出来做像是后期处理这样的事情呢？之前的后期处理着色器需要一张普通的 2D 纹理。我们可以再生成一个帧缓冲对象，给它附加一张单采样的颜色纹理，把多重采样的颜色缓冲解析到这张纹理中，然后就可以像之前那样使用它了。
 
-## 自定义抗锯齿算法
-
-多采样纹理可以用 `uniform sampler2DMS` 直接读取。`texelFetch` 的第二参数是 **ivec2 像素坐标**，第三参数是零起始样本索引，不是 mip level，也不是归一化 UV。取第 4 个样本使用编号 3，前提是纹理至少四样本。
-
-模式 2 实现一个明确的自定义解析基线：遍历样本，对 RGB 求平均。它演示逐样本访问，不冒称先进的自适应抗锯齿。完整片段程序：
+解析后再绑定默认帧缓冲，画屏幕四边形，以 `sampler2D` 读取这张单采样纹理。第 4 页右侧把[帧缓冲](05_framebuffers.md)一节的加权灰度应用到解析后的颜色，离屏深度和模板不参与这一步。
 
 ```glsl
 #version 330 core
+in vec2 tex_coord;
+out vec4 frag_color;
+uniform sampler2D screen_texture;
+uniform int effect;
+void main()
+{
+    vec2 uv = effect == 1 ? (tex_coord - 0.5) / 5.0 + vec2(0.40, 0.49) : tex_coord;
+    vec3 color = texture(screen_texture, uv).rgb;
+    if (effect == 2) color = vec3(dot(color, vec3(0.2126, 0.7152, 0.0722)));
+    frag_color = vec4(color, 1.0);
+}
+```
+
+![上游教学图：anti_aliasing_post_processing_grayscale.png](../img/04/11/anti_aliasing_post_processing_grayscale.png)
+
+![本仓库第 4 页实测，解析后的原色与灰度](../img/04/11/grayscale.png)
+
+> **原提示与修订：** 解析后的图像只有单个颜色值，后续锐化、边缘检测等滤镜可能重新增强锯齿。模糊或专用后处理抗锯齿可继续处理，但会引入其他取舍；MSAA 不能保证后面的任意滤镜输出仍无走样。较高样本数也会增加成本，四样本是本例请求的教学设置，不是所有平台的最佳配置。
+
+第 5 页把两张纹理中以 $(0.40,0.49)$ 为中心的局部放大 5 倍。屏幕着色器取 `effect == 1` 分支，纹理使用最近邻过滤，便于逐个比较轮廓上保留下来的过渡色。
+
+![本仓库第 5 页实测，单采样与多重采样的局部放大](../img/04/11/zoom.png)
+
+## 自定义抗锯齿算法
+
+将一个多重采样的纹理图像不进行解析直接传入着色器也是可行的。GLSL提供了这样的选项，让我们能够对纹理图像的每个子样本进行采样，所以我们可以创建我们自己的抗锯齿算法。
+
+多采样纹理可以用 `uniform sampler2DMS` 直接读取。`texelFetch` 的第二参数是 **ivec2 像素坐标**，第三参数是零起始样本索引，不是 mip level，也不是归一化 UV。取第 4 个样本使用编号 3，前提是纹理至少四样本。
+
+第 3 页右侧直接读取多重采样颜色纹理。每次调整附件大小后，从绑定的完整纹理帧缓冲查询实际样本数，再把它作为循环上限传入着色器。
+
+```cpp
+        if (page_index != 0U) {
+            const bool resized{target.width != size || target.height != size};
+            if (!resize_target(resources, target, size, size) ||
+                !resize_multisample(resources, multisample, size, size, samples) ||
+                !resize_multisample_texture(resources, texture_target, size, size, samples)) {
+                return EXIT_FAILURE;
+            }
+            if (resized) {
+                // OpenGL: 多采样纹理目标仍绑定，从完整的 FBO 查询实际样本数。
+                glGetIntegerv(GL_SAMPLES, &texture_samples);
+                if (texture_samples < 2) {
+                    std::cerr << "Invalid multisample texture sample count\n";
+                    return EXIT_FAILURE;
+                }
+                std::cout << "Texture samples: " << texture_samples << '\n';
+            }
+        }
+```
+
+```cpp
+            if (custom) {
+                glUseProgram(resolve_program);
+                glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, texture_target.color);
+                // OpenGL: sampler 指向单元 0，循环上限取实际样本数。
+                glUniform1i(multisample_texture_uniform, 0);
+                glUniform1i(sample_count_uniform, texture_samples);
+            } else {
+                const int effect{page_index == 4U ? 1 : page_index == 3U && side == 1 ? 2 : 0};
+                glUseProgram(screen_program);
+                glUniform1i(screen_texture_uniform, 0);
+                glUniform1i(effect_uniform, effect);
+                glBindTexture(GL_TEXTURE_2D, target.color);
+            }
+```
+
+```glsl
+#version 330 core
+in vec2 tex_coord;
 out vec4 frag_color;
 uniform sampler2DMS multisample_texture;
 uniform int sample_count;
 void main() {
-    vec3 color = vec3(0);
-    for (int sample_index=0; sample_index<sample_count; ++sample_index)
-        color += texelFetch(multisample_texture,ivec2(gl_FragCoord.xy),sample_index).rgb;
-    frag_color = vec4(color/float(sample_count),1);
+    ivec2 size = textureSize(multisample_texture);
+    ivec2 pixel = clamp(ivec2(tex_coord * vec2(size)), ivec2(0), size - 1);
+    vec3 color = vec3(0.0);
+    for (int sample_index = 0; sample_index < sample_count; ++sample_index)
+        color += texelFetch(multisample_texture, pixel, sample_index).rgb;
+    frag_color = vec4(color / float(sample_count), 1.0);
 }
 ```
 
-由于输入和输出尺寸一致、视口起点为零，本例可把 `gl_FragCoord.xy` 转为像素整数坐标。若将图像放到子区域或缩放显示，必须显式转换目标坐标到源纹理范围，不能照抄。样本数 uniform 与实际分配保持一致，避免越界读取。
+为什么先用 `textureSize` 取尺寸，再把它乘以 `tex_coord`？右侧的 `gl_FragCoord.xy` 包含视口在窗口中的偏移，而纹理的左下角仍然是 $(0,0)$。两个屏幕四边形各自的纹理坐标都从 0 到 1，换算成像素并限制在有效范围内，窗口缩放后仍能找到对应的样本。把它们的 RGB 相加再除以实际样本数，就得到等权平均的颜色。
+
+![本仓库第 3 页实测，硬件解析与逐样本等权平均](../img/04/11/resolve.png)
+
+我们不会深入探究自定义抗锯齿技术的细节，这里仅仅是给你一点启发。
 
 在此基础上可以根据颜色/深度差异选择更复杂的重建方案，或与其他抗锯齿技术结合。上游本小节只给读取样本的入口，本仓库增加平均解析作为可运行对照，并不将研究性算法写成已完成案例。
 
@@ -246,17 +375,15 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__11_anti_alia
 .\build\mingw-gcc-debug\apps\04_advanced_opengl\11_anti_aliasing\04_advanced_opengl__11_anti_aliasing.exe
 ```
 
-依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。按 Esc 退出。用 WASD 和鼠标移动视角，滚轮调整视野角。空格从模式 0 起按表中顺序循环切换。
+依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。直接启动，按 **空格** 翻页，按 **Esc** 退出。三维场景用 WASD 移动、鼠标转向、滚轮缩放，按 **R** 复位。第 1 页若标题提示窗口不支持 MSAA，请继续查看离屏页。
 
-| 模式 | 可观察内容 |
-| --- | --- |
-| 0 | RBO MSAA → blit → 屏幕 |
-| 1 | 单采样对照 |
-| 2 | 多采样纹理 → 自定义解析 |
-| 3 | GLFW 默认帧缓冲 MSAA |
-| 4 | MSAA 解析后灰度 |
-
-![本仓库模式 0 实测截图](../img/04/11/11_anti_aliasing.png)
+| 页 | 左侧 | 右侧 |
+| --- | --- | --- |
+| 1 | 窗口关闭多重采样 | 窗口开启多重采样 |
+| 2 | 单采样 FBO | 多采样 RBO 解析 |
+| 3 | RBO 硬件解析 | 多采样纹理逐样本平均 |
+| 4 | 解析后原色 | 解析后灰度 |
+| 5 | 单采样局部放大 | 多重采样局部放大 |
 
 ## 本章整体回顾
 

@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 实例化独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 同一相机左右对照。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -50,8 +50,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -192,15 +192,6 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -227,6 +218,46 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题依次标出左、右视口与窗口操作。 */
+constexpr std::array pages{
+    "Instances 1/5 | 100 draws vs 1 instanced draw | Space: next, R: reset, Esc: exit",
+    "Instances 2/5 | Uniform vs Instance array | Space: next, R: reset, Esc: exit",
+    "Instances 3/5 | Fixed size vs Instance ID | Space: next, R: reset, Esc: exit",
+    "Instances 4/5 | 1000 draws vs Instanced rocks | Space: next, R: reset, Esc: exit",
+    "Instances 5/5 | 1000 vs 100000 instances | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 9.0F, 26.0F};
+    camera_front = glm::normalize(-camera_position);
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        glfwSetWindowTitle(window, pages[page_index]);
+        if (page_index == 3U) {
+            reset_camera();
+        }
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -252,6 +283,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按帧查询按键状态，不依赖系统重复事件。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -272,12 +304,14 @@ layout (location = 1) in vec2 a_offset;
 uniform vec2 offsets[100];
 uniform bool uniform_offsets;
 uniform bool scale_instances;
+uniform int direct_index;
 out vec3 vertex_color;
 void main()
 {
-    vec2 position = a_pos.xy * (scale_instances ? float(gl_InstanceID)/100.0 : 1.0);
-    gl_Position = vec4(position + (uniform_offsets ? offsets[gl_InstanceID] : a_offset), a_pos.z, 1.0);
-    vertex_color = vec3(float(gl_InstanceID % 10) / 9.0, float(gl_InstanceID / 10) / 9.0, 0.7);
+    int id = direct_index >= 0 ? direct_index : gl_InstanceID;
+    vec2 position = a_pos.xy * (scale_instances ? float(id) / 100.0 : 1.0);
+    gl_Position = vec4(position + (uniform_offsets ? offsets[id] : a_offset), a_pos.z, 1.0);
+    vertex_color = vec3(float(id % 10) / 9.0, float(id / 10) / 9.0, 0.7);
 }
 )glsl"};
 constexpr const char* fragment_shader_source{R"glsl(
@@ -465,19 +499,22 @@ int run(GLFWwindow* window) {
     const GLint projection_uniform{uniform_location(asteroid_program, "projection")};
     const GLint model_uniform{uniform_location(asteroid_program, "model")};
     const GLint instanced_uniform{uniform_location(asteroid_program, "use_instances")};
-    if (offsets_uniform < 0 || uniform_offsets < 0 || scale_instances < 0 || view_uniform < 0 ||
-        projection_uniform < 0 || model_uniform < 0 || instanced_uniform < 0) {
+    const GLint direct_index{uniform_location(program, "direct_index")};
+    if (direct_index < 0 || offsets_uniform < 0 || uniform_offsets < 0 || scale_instances < 0 ||
+        view_uniform < 0 || projection_uniform < 0 || model_uniform < 0 || instanced_uniform < 0) {
         return EXIT_FAILURE;
     }
     constexpr std::size_t amount{1000U};
+    constexpr std::size_t dense_amount{100000U};
     // 实例数量可提高到十万；矩阵存储放在堆上，避免耗尽 Windows 线程栈。
-    std::vector<glm::mat4> matrices(amount, glm::mat4{1.0F});
+    std::vector<glm::mat4> matrices(dense_amount, glm::mat4{1.0F});
     std::mt19937 generator{42U};
     std::uniform_real_distribution<float> displacement{-1.6F, 1.6F};
     std::uniform_real_distribution<float> scale_range{0.08F, 0.3F};
     std::uniform_real_distribution<float> rotation_range{0.0F, 360.0F};
-    for (std::size_t index{0U}; index < amount; ++index) {
-        const float angle{static_cast<float>(index) / static_cast<float>(amount) *
+    for (std::size_t index{0U}; index < dense_amount; ++index) {
+        // GLM: 每组 1000 块岩石绕行一周，截取前一组时也能看到整圈。
+        const float angle{static_cast<float>(index % amount) / static_cast<float>(amount) *
                           glm::radians(360.0F)};
         const glm::vec3 position{std::sin(angle) * 10.0F + displacement(generator),
                                  displacement(generator) * 0.25F,
@@ -509,78 +546,91 @@ int run(GLFWwindow* window) {
     glUseProgram(program);
     // OpenGL: 将连续 vec2 数组上传到 uniform 数组。
     glUniform2fv(offsets_uniform, 100, glm::value_ptr(offsets[0]));
-    int mode{0};
-    bool previous_space{false};
-    camera_position = {0.0F, 9.0F, 26.0F};
-    camera_front = glm::normalize(-camera_position);
-    pitch = -19.1F;
+    reset_camera();
 
     // GLFW: 取得单调计时器秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
-        process_input(window, static_cast<float>(now - last_frame_time));
+        if (page_index >= 3U) {
+            process_input(window, static_cast<float>(now - last_frame_time));
+        }
         last_frame_time = now;
         int width{0};
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height <= 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
+            last_frame_time = glfwGetTime();
             continue;
         }
-        glViewport(0, 0, width, height);
+        // OpenGL: 两个等大的正方形视口共享投影，奇数宽度多余的一列留在边缘。
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         // OpenGL: 设置之后清除颜色缓冲使用的值。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
 
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 5;
-        }
         // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        if (mode < 2 || mode == 4) {
-            // OpenGL: 关闭指定状态；多阶段绘制结束后恢复下一阶段的前置条件。
-            glDisable(GL_DEPTH_TEST);
-            glUseProgram(program);
-            glBindVertexArray(vao);
-            // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
-            glUniform1i(uniform_offsets, mode == 1 ? GL_TRUE : GL_FALSE);
-            // OpenGL: 一次提交多个实例；顶点和实例属性按照各自除数读取。
-            glUniform1i(scale_instances, mode == 4 ? GL_TRUE : GL_FALSE);
-            glDrawArraysInstanced(GL_TRIANGLES, 0, 6, static_cast<GLsizei>(offsets.size()));
-        } else {
-            // OpenGL: 启用当前示例所需的固定功能状态。
-            glEnable(GL_DEPTH_TEST);
-            glUseProgram(asteroid_program);
-            const glm::mat4 view{
-                glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
-            const glm::mat4 projection{glm::perspective(
-                glm::radians(field_of_view), static_cast<float>(width) / static_cast<float>(height),
-                0.1F, 100.0F)};
-            // OpenGL: GLM 按列存储矩阵，GL_FALSE 表示不转置。
-            glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
-            glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
-            const glm::mat4 planet_model{glm::scale(glm::mat4{1.0F}, glm::vec3{2.5F})};
-            glUniform1i(instanced_uniform, GL_FALSE);
-            glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(planet_model));
-            draw_model(planet);
-            if (mode == 2) {
-                for (const auto& model : matrices) {
-                    glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-                    draw_model(rocks);
+        for (int side{0}; side < 2; ++side) {
+            const int x{left + side * size};
+            glViewport(x, bottom, size, size);
+            if (page_index < 3U) {
+                // OpenGL: 关闭指定状态；多阶段绘制结束后恢复下一阶段的前置条件。
+                glDisable(GL_DEPTH_TEST);
+                glUseProgram(program);
+                glBindVertexArray(vao);
+                // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
+                const bool direct{page_index == 0U && side == 0};
+                const bool from_uniform{page_index == 0U || (page_index == 1U && side == 0)};
+                glUniform1i(uniform_offsets, from_uniform ? GL_TRUE : GL_FALSE);
+                glUniform1i(scale_instances, page_index == 2U && side == 1 ? GL_TRUE : GL_FALSE);
+                if (direct) {
+                    for (std::size_t index{0U}; index < offsets.size(); ++index) {
+                        glUniform1i(direct_index, static_cast<GLint>(index));
+                        // OpenGL: 每次普通绘制的实例 ID 都是零，单独传入数组下标。
+                        glDrawArrays(GL_TRIANGLES, 0, 6);
+                    }
+                } else {
+                    glUniform1i(direct_index, -1);
+                    // OpenGL: 一次提交 100 个实例，顶点着色器使用 gl_InstanceID。
+                    glDrawArraysInstanced(GL_TRIANGLES, 0, 6, static_cast<GLsizei>(offsets.size()));
                 }
             } else {
-                glUniform1i(instanced_uniform, GL_TRUE);
-                for (const render_mesh& mesh : rocks) {
-                    glBindVertexArray(mesh.vao);
-                    // OpenGL: 对当前索引网格重复绘制实例，实例属性由 divisor 推进。
-                    glDrawElementsInstanced(GL_TRIANGLES, mesh.count, GL_UNSIGNED_INT, nullptr,
-                                            static_cast<GLsizei>(amount));
+                // OpenGL: 启用当前示例所需的固定功能状态。
+                glEnable(GL_DEPTH_TEST);
+                glUseProgram(asteroid_program);
+                const glm::mat4 view{
+                    glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
+                const glm::mat4 projection{
+                    glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+                // OpenGL: GLM 按列存储矩阵，GL_FALSE 表示不转置。
+                glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
+                glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
+                const glm::mat4 planet_model{glm::scale(glm::mat4{1.0F}, glm::vec3{2.5F})};
+                glUniform1i(instanced_uniform, GL_FALSE);
+                glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(planet_model));
+                draw_model(planet);
+                if (page_index == 3U && side == 0) {
+                    for (std::size_t index{0U}; index < amount; ++index) {
+                        glUniformMatrix4fv(model_uniform, 1, GL_FALSE,
+                                           glm::value_ptr(matrices[index]));
+                        draw_model(rocks);
+                    }
+                } else {
+                    const GLsizei count{static_cast<GLsizei>(
+                        page_index == 4U && side == 1 ? dense_amount : amount)};
+                    glUniform1i(instanced_uniform, GL_TRUE);
+                    for (const render_mesh& mesh : rocks) {
+                        glBindVertexArray(mesh.vao);
+                        // OpenGL: 对当前索引网格重复绘制实例，实例属性由 divisor 推进。
+                        glDrawElementsInstanced(GL_TRIANGLES, mesh.count, GL_UNSIGNED_INT, nullptr,
+                                                count);
+                    }
                 }
             }
         }
@@ -610,8 +660,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height, "OpenGL Lab - 10_instancing",
-                                        nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -634,6 +684,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 通过事件捕获两帧之间短暂的按下，回调过滤自动重复。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

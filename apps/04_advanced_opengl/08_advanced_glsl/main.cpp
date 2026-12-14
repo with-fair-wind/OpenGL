@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 高级 GLSL独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 同一相机左右对照。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -41,8 +41,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -183,15 +183,6 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -218,6 +209,43 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题依次标出左、右视口与窗口操作。 */
+constexpr std::array pages{
+    "GLSL 1/5 | Clip Z vs Vertex ID | Space: next, R: reset, Esc: exit",
+    "GLSL 2/5 | Color vs Window X | Space: next, R: reset, Esc: exit",
+    "GLSL 3/5 | Front vs Back texture | Space: next, R: reset, Esc: exit",
+    "GLSL 4/5 | Raster depth vs Fixed 0.5 | Space: next, R: reset, Esc: exit",
+    "GLSL 5/5 | Fixed view vs Camera (shared UBO) | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 1.2F, 5.0F};
+    camera_front = glm::normalize(glm::vec3{0.0F, -0.2F, -1.0F});
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        glfwSetWindowTitle(window, pages[page_index]);
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -243,6 +271,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按帧查询按键状态，不依赖系统重复事件。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -282,8 +311,9 @@ out VertexData {
 void main()
 {
     vertex_out.local_pos = a_pos;
-    gl_PointSize = 5.0 + float(gl_VertexID % 8);
     gl_Position = projection * view * model * vec4(a_pos, 1.0);
+    gl_PointSize = demo_mode == 1 ? clamp(gl_Position.z * 2.0, 1.0, 32.0)
+                                  : 5.0 + float(gl_VertexID % 8);
 }
 )glsl"};
 constexpr const char* fragment_shader_source{R"glsl(
@@ -292,13 +322,22 @@ in VertexData {
     vec3 local_pos;
 } fragment_in;
 uniform int demo_mode;
-uniform float frame_width;
+uniform float split_x;
+uniform sampler2D front_texture;
+uniform sampler2D back_texture;
 out vec4 frag_color;
 void main()
 {
-    vec3 color = vec3(1.0, 0.35, 0.2);
-    if (demo_mode == 2) color = gl_FragCoord.x < frame_width * 0.5 ? vec3(1,0,0) : vec3(0,1,0);
-    if (demo_mode == 3) color = gl_FrontFacing ? vec3(1,0.5,0.1) : vec3(0.1,0.7,1);
+    vec3 color = mix(vec3(1.0, 0.35, 0.2), vec3(1.0, 0.8, 0.1), fragment_in.local_pos.z + 0.5);
+    if (demo_mode == 2) color = gl_FragCoord.x < split_x ? vec3(1,0,0) : vec3(0,1,0);
+    if (demo_mode == 3) {
+        vec3 p = fragment_in.local_pos;
+        vec3 axis = abs(p);
+        vec2 uv = axis.x > axis.y && axis.x > axis.z ? p.zy :
+                  axis.y > axis.z ? p.xz : p.xy;
+        color = gl_FrontFacing ? texture(front_texture, uv + 0.5).rgb
+                               : texture(back_texture, uv + 0.5).rgb;
+    }
     gl_FragDepth = demo_mode == 4 ? 0.5 : gl_FragCoord.z;
     frag_color = vec4(color * (0.7 + 0.3 * abs(fragment_in.local_pos.y) * 2.0), 1.0);
 }
@@ -308,15 +347,10 @@ constexpr const char* second_fragment_source{R"glsl(
 in VertexData {
     vec3 local_pos;
 } fragment_in;
-uniform int demo_mode;
-uniform float frame_width;
 out vec4 frag_color;
 void main()
 {
     vec3 color = vec3(0.15, 0.65, 0.95);
-    if (demo_mode == 2) color = gl_FragCoord.x < frame_width * 0.5 ? vec3(1,0,0) : vec3(0,1,0);
-    if (demo_mode == 3) color = gl_FrontFacing ? vec3(1,0.5,0.1) : vec3(0.1,0.7,1);
-    gl_FragDepth = demo_mode == 4 ? 0.5 : gl_FragCoord.z;
     frag_color = vec4(color * (0.7 + 0.3 * abs(fragment_in.local_pos.y) * 2.0), 1.0);
 }
 )glsl"};
@@ -325,15 +359,10 @@ constexpr const char* third_fragment_source{R"glsl(
 in VertexData {
     vec3 local_pos;
 } fragment_in;
-uniform int demo_mode;
-uniform float frame_width;
 out vec4 frag_color;
 void main()
 {
     vec3 color = vec3(0.2, 0.9, 0.3);
-    if (demo_mode == 2) color = gl_FragCoord.x < frame_width * 0.5 ? vec3(1,0,0) : vec3(0,1,0);
-    if (demo_mode == 3) color = gl_FrontFacing ? vec3(1,0.5,0.1) : vec3(0.1,0.7,1);
-    gl_FragDepth = demo_mode == 4 ? 0.5 : gl_FragCoord.z;
     frag_color = vec4(color * (0.7 + 0.3 * abs(fragment_in.local_pos.y) * 2.0), 1.0);
 }
 )glsl"};
@@ -342,18 +371,31 @@ constexpr const char* fourth_fragment_source{R"glsl(
 in VertexData {
     vec3 local_pos;
 } fragment_in;
-uniform int demo_mode;
-uniform float frame_width;
 out vec4 frag_color;
 void main()
 {
     vec3 color = vec3(0.9, 0.8, 0.2);
-    if (demo_mode == 2) color = gl_FragCoord.x < frame_width * 0.5 ? vec3(1,0,0) : vec3(0,1,0);
-    if (demo_mode == 3) color = gl_FrontFacing ? vec3(1,0.5,0.1) : vec3(0.1,0.7,1);
-    gl_FragDepth = demo_mode == 4 ? 0.5 : gl_FragCoord.z;
     frag_color = vec4(color * (0.7 + 0.3 * abs(fragment_in.local_pos.y) * 2.0), 1.0);
 }
 )glsl"};
+
+/** @brief 两张不同的棋盘纹理，供正反面分别采样。 */
+void create_checker(gpu_resources& resources, GLenum unit,
+                    const std::array<unsigned char, 16>& pixels) {
+    GLuint texture{0U};
+    // OpenGL: 给两个采样器分配不同纹理单元，后续绘制保留绑定。
+    glActiveTexture(unit);
+    // OpenGL: 每张图使用独立的纹理对象。
+    glGenTextures(1, &texture);
+    resources.textures.push_back(texture);
+    // OpenGL: 指定当前单元上即将定义的二维纹理。
+    glBindTexture(GL_TEXTURE_2D, texture);
+    // OpenGL: 四个 RGBA 纹素，每行八字节，满足默认解包对齐。
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    // OpenGL: 最近邻过滤保留棋盘边界，不需要额外 mip 层。
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
 
 /** @brief 在当前有效上下文内创建资源并运行渲染循环。 */
 int run(GLFWwindow* window) {
@@ -394,17 +436,30 @@ int run(GLFWwindow* window) {
     // OpenGL: 启用当前示例所需的固定功能状态。
     glEnable(GL_DEPTH_TEST);
 
-    int mode{0};
-    bool previous_space{false};
+    const GLint mode_uniform{uniform_location(programs[0], "demo_mode")};
+    const GLint split_uniform{uniform_location(programs[0], "split_x")};
+    const GLint front_uniform{uniform_location(programs[0], "front_texture")};
+    const GLint back_uniform{uniform_location(programs[0], "back_texture")};
+    if (mode_uniform < 0 || split_uniform < 0 || front_uniform < 0 || back_uniform < 0) {
+        return EXIT_FAILURE;
+    }
+    create_checker(resources, GL_TEXTURE0,
+                   {255U, 120U, 20U, 255U, 255U, 210U, 70U, 255U, 255U, 210U, 70U, 255U, 255U, 120U,
+                    20U, 255U});
+    create_checker(
+        resources, GL_TEXTURE1,
+        {25U, 90U, 225U, 255U, 32U, 210U, 230U, 255U, 32U, 210U, 230U, 255U, 25U, 90U, 225U, 255U});
+    // OpenGL: 先选择第一个程序，再给它的采样器指定纹理单元。
+    glUseProgram(programs[0]);
+    // OpenGL: sampler 保存从零开始的单元索引。
+    glUniform1i(front_uniform, 0);
+    glUniform1i(back_uniform, 1);
     glEnable(GL_PROGRAM_POINT_SIZE);
 
     // GLFW: 取得单调计时器秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -412,50 +467,69 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height <= 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
+            last_frame_time = glfwGetTime();
             continue;
         }
-        glViewport(0, 0, width, height);
+        // OpenGL: 两个等大的正方形视口共享投影，奇数宽度多余的一列留在边缘。
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         // OpenGL: 设置之后清除颜色缓冲使用的值。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
 
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 5;
-        }
         // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
-        glBindBuffer(GL_UNIFORM_BUFFER, uniform_buffer);
-        // OpenGL: 更新已分配存储中的指定字节范围，不能扩大容量。
-        glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(glm::mat4), glm::value_ptr(projection));
-        glBufferSubData(GL_UNIFORM_BUFFER, sizeof(glm::mat4), sizeof(glm::mat4),
-                        glm::value_ptr(view));
-        glBindVertexArray(vao);
-        for (std::size_t index{0U}; index < programs.size(); ++index) {
-            // OpenGL: 后续 uniform 更新和绘制使用此程序。
-            glUseProgram(programs[index]);
-            const GLint mode_uniform{uniform_location(programs[index], "demo_mode")};
-            const GLint width_uniform{uniform_location(programs[index], "frame_width")};
-            if (mode_uniform < 0 || width_uniform < 0) {
-                return EXIT_FAILURE;
-            }
-            // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
-            // OpenGL: 写入浮点 uniform；与当前活动 program 的类型一致。
+        for (int side{0}; side < 2; ++side) {
+            const int x{left + side * size};
+            glViewport(x, bottom, size, size);
+            const bool fixed_view{page_index == 4U && side == 0};
+            const glm::mat4 active_view{
+                fixed_view ? glm::lookAt(glm::vec3{0.0F, 0.0F, 5.0F}, glm::vec3{0.0F}, camera_up)
+                           : view};
+            glBindBuffer(GL_UNIFORM_BUFFER, uniform_buffer);
+            // OpenGL: 每个视口只更新一次共享矩阵，四个程序从绑定点 0 读取。
+            glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(glm::mat4), glm::value_ptr(projection));
+            glBufferSubData(GL_UNIFORM_BUFFER, sizeof(glm::mat4), sizeof(glm::mat4),
+                            glm::value_ptr(active_view));
+            glBindVertexArray(vao);
+            glUseProgram(programs[0]);
+            const int mode{page_index == 0U && side == 0   ? 1
+                           : page_index == 1U && side == 1 ? 2
+                           : page_index == 2U              ? 3
+                           : page_index == 3U && side == 1 ? 4
+                                                           : 0};
             glUniform1i(mode_uniform, mode);
-            glUniform1f(width_uniform, static_cast<float>(width));
-            const glm::mat4 model{
-                glm::translate(glm::mat4{1.0F},
-                               {index % 2U == 0U ? -0.8F : 0.8F, index < 2U ? 0.7F : -0.7F, 0.0F})};
-            // OpenGL: GLM 按列存储矩阵，GL_FALSE 表示不转置。
-            glUniformMatrix4fv(model_uniforms[index], 1, GL_FALSE, glm::value_ptr(model));
-            // OpenGL: 按照当前 VAO 和程序解释顶点并提交图元。
-            glDrawArrays(mode == 1 ? GL_POINTS : GL_TRIANGLES, 0, 36);
+            // OpenGL: gl_FragCoord 是整个窗口的坐标，分界线要加上视口原点。
+            glUniform1f(split_uniform, static_cast<float>(x) + 0.5F * static_cast<float>(size));
+            if (page_index == 2U) {
+                glEnable(GL_CULL_FACE);
+                // OpenGL: 右侧剔除外表面，显示背向摄像机的内壁。
+                glCullFace(side == 0 ? GL_BACK : GL_FRONT);
+            }
+            for (std::size_t index{0U}; index < programs.size(); ++index) {
+                const std::size_t active{page_index == 4U ? index : 0U};
+                glUseProgram(programs[active]);
+                const float direction{index % 2U == 0U ? -1.0F : 1.0F};
+                const bool overlap{page_index == 3U};
+                const glm::vec3 center{(overlap ? 0.23F : 0.8F) * direction,
+                                       index < 2U ? 0.7F : -0.7F,
+                                       overlap ? direction * 0.45F : 0.0F};
+                const glm::mat4 model{glm::rotate(glm::translate(glm::mat4{1.0F}, center),
+                                                  direction * 0.35F, glm::vec3{0.0F, 1.0F, 0.0F})};
+                // OpenGL: 模型矩阵属于各程序，位置不能跨程序使用。
+                glUniformMatrix4fv(model_uniforms[active], 1, GL_FALSE, glm::value_ptr(model));
+                // OpenGL: 第一页用点图元，其余页用三角形。
+                glDrawArrays(page_index == 0U ? GL_POINTS : GL_TRIANGLES, 0, 36);
+            }
+            // OpenGL: 避免本页剔除状态影响后续视口或翻页。
+            glDisable(GL_CULL_FACE);
         }
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
@@ -483,8 +557,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height,
-                                        "OpenGL Lab - 08_advanced_glsl", nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -507,6 +581,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 通过事件捕获两帧之间短暂的按下，回调过滤自动重复。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

@@ -1,6 +1,24 @@
 # 第 04 章上游覆盖与验证记录
 
-## 第 9 批 · 05–07 窗口对照与正文复核 · 待人工审核
+## 第 10 批 · 08–11 窗口对照与正文复核 · 待人工审核
+
+沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与 30 项标题见[逐小节对应](#逐小节对应)。操作见[窗口对照](README.md#窗口对照)，页码从 1 开始，取代本批四篇的历史模式编号。
+
+| 英文核校 | 讲解与案例 | 保留差异的原因 |
+| --- | --- | --- |
+| [高级 GLSL](https://learnopengl.com/Advanced-OpenGL/Advanced-GLSL) | 内建变量、接口块、Uniform 块、布局与绑定、四程序共享矩阵。保留 800 像素分屏和 Lights 绑定点 2 的例子。 | 点大小限制在正值范围内，按右视口原点求中线。正背面分别保留并采样两张纹理。ExampleBlock 尾部补齐到 160 字节，实际 Matrices 块为 128 字节，每个视口分别更新。保守深度只讲语义与版本。 |
+| [几何着色器](https://learnopengl.com/Advanced-OpenGL/Geometry-Shader) | 从点生成线，插入传递阶段，再到三种房子、模型爆破与法线。保留两次绿点图、接口块与独立数组两种写法的说明。 | 用放大的彩色点便于逐点核对。每次发射均重写输出。用带纹理木箱替代背包，投影前计算面法线。法线可视化改用模型顶点法线，两端分别投影。 |
+| [实例化](https://learnopengl.com/Advanced-OpenGL/Instancing) | 普通循环、uniform 数组、实例属性、编号缩放、小行星变换、逐网格实例化与十万实例。 | 用编号区分颜色，批量上传偏移。旋转使用弧度，四列属性各设除数。自制模型每千个实例绕一周，固定种子便于比较。保留原图参数，按实际网格数计算调用数。 |
+| [抗锯齿](https://learnopengl.com/Advanced-OpenGL/Anti-Aliasing) | SSAA、覆盖图组、译者阅读、窗口 MSAA、两种离屏附件、解析与灰度、逐样本读取。 | 区分覆盖、着色和测试频率。窗口提示与实际样本数分开。单采样对照使用独立附件。用局部纹理坐标定位样本，补充等权平均与五倍局部放大。 |
+
+依据见 [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) 的顶点数组、Uniform 块、多重采样与帧缓冲操作，[GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 的接口、内建变量、几何发射与纹理读取，[保守深度扩展](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_conservative_depth.txt) 和 [GLFW 3.4 窗口提示](https://www.glfw.org/docs/3.4/window_guide.html#window_hints_fb)。
+
+- **内容与资源**　58 段摘录（15、17、16、10）逐字匹配各自的 `main.cpp`。底本图示按顺序检查 31 次引用（5、11、5、10，计入重复图），文件与图片清单的 Git blob 哈希一致。保留各级标题、译注、链接和附加资源。另列 [22 张窗口截图](../img/04/README.md#本仓库实测图)。
+- **实现**　Windows、MinGW GCC Debug、GTX 1660。四个目标构建通过。逐页检查 5 + 7 + 5 + 5 页，空格按下及重复事件、循环回首页、首页缩放到 761 × 517 和 971 × 351、Esc 退出。各例末页逐键验证 WASD、滚轮及 R 复位，复位后与原画面一致。四例退出码均为 0，标准错误为空。09 第 6 页间隔约 0.52 秒复采，左侧不变，右侧变化。11 两种缩放尺寸下都翻遍离屏页，回到首页画面一致。
+- **像素复核**　初始客户区 1000 × 500，逐像素比较左右各 500 × 500 的 RGB。09 第 1 页、10 第 1、2 页完全一致。10 第 4 页有 28 个像素不同，单通道最大差 4 个 8 位色阶。11 窗口实测、离屏请求及纹理目标实测均为 4 样本，第 3 页两种解析有 61 个像素不同，单通道最大差 1 个色阶。两组结果保留实测差异，未断言逐位相同或具体成因。
+- **边界**　未测真实鼠标转向、窗口无 MSAA 的提示分支、附件分配失败、其他平台或显卡。十万实例仅验证绘制，未测帧率。章节内容待人工审核。
+
+## 第 9 批 · 05–07 窗口对照与正文复核 · 已提交
 
 沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与 26 项标题见[逐小节对应](#逐小节对应)。操作见[窗口对照](README.md#窗口对照)，页码从 1 开始，取代本批三篇的历史模式编号。
 
@@ -117,7 +135,7 @@
 
 ## 逐小节对应
 
-前七例从第 1 页起编号，后四例从模式 0 起编号。可观察行为见各篇示例表；同一目标的二维与三维模式明确分开。模式只验证它实际实现的路径，不替代内容检查。
+11 个示例都从第 1 页开始。下表使用当前页码，历史记录保留当时的模式编号。可观察行为见各篇示例表。内容和运行结果分别核查。
 
 
 ### 01 深度测试
@@ -252,22 +270,22 @@
 
 底本文件：`docs/04 Advanced OpenGL/08 Advanced GLSL.md`。全部内建变量、保守深度版本边界、接口块、std140 规则和原偏移例、绑定点/Base/Range、四程序共享；总块尾对齐修正为160字节。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 高级GLSL | [高级 GLSL](08_advanced_glsl.md#高级-glsl)（H1） | `08_advanced_glsl`：0–4 | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png`、`advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png`、`08_advanced_glsl.png`；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| # GLSL的内建变量 | [GLSL 的内建变量](08_advanced_glsl.md#glsl-的内建变量)（H2） | `08_advanced_glsl`：1–4 | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已覆盖；相关模式通过 |
-| ## 顶点着色器变量 | [顶点着色器变量](08_advanced_glsl.md#顶点着色器变量)（H3） | `08_advanced_glsl`：1；顶点位置/大小/ID | `advanced_glsl_pointsize.png` | 已覆盖；相关模式通过 |
-| ### gl_PointSize | [gl_PointSize](08_advanced_glsl.md#gl_pointsize)（H4） | `08_advanced_glsl`：1 | `advanced_glsl_pointsize.png` | 已覆盖；相关模式通过 |
-| ### gl_VertexID | [gl_VertexID](08_advanced_glsl.md#gl_vertexid)（H4） | `08_advanced_glsl`：1 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ## 片段着色器变量 | [片段着色器变量](08_advanced_glsl.md#片段着色器变量)（H3） | `08_advanced_glsl`：2–4 | `advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已覆盖；相关模式通过 |
-| ### gl_FragCoord | [gl_FragCoord](08_advanced_glsl.md#gl_fragcoord)（H4） | `08_advanced_glsl`：2 | `advanced_glsl_fragcoord.png` | 已覆盖；相关模式通过 |
-| ### gl_FrontFacing | [gl_FrontFacing](08_advanced_glsl.md#gl_frontfacing)（H4） | `08_advanced_glsl`：3；可移动相机观察背面 | `advanced_glsl_frontfacing.png` | 已覆盖；相关模式通过 |
-| ### gl_FragDepth | [gl_FragDepth](08_advanced_glsl.md#gl_fragdepth)（H4） | `08_advanced_glsl`：4；4.2保守深度另作概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖（概念） |
-| # 接口块 | [接口块](08_advanced_glsl.md#接口块)（H2） | `08_advanced_glsl`：全部模式 VertexData | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| # Uniform缓冲对象 | [Uniform 缓冲对象](08_advanced_glsl.md#uniform-缓冲对象)（H2） | `08_advanced_glsl`：0；Matrices | `advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png`；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| ## Uniform块布局 | [Uniform 块布局](08_advanced_glsl.md#uniform-块布局)（H3） | `08_advanced_glsl`：std140 表/原偏移推导练习 | ；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| ## 使用Uniform缓冲 | [使用 Uniform 缓冲](08_advanced_glsl.md#使用-uniform-缓冲)（H3） | `08_advanced_glsl`：四 program 块索引→绑定点→UBO；Range 说明 | `advanced_glsl_binding_points.png` | 已覆盖；相关模式通过 |
-| ## 一个简单的例子 | [一个简单的例子](08_advanced_glsl.md#一个简单的例子)（H3） | `08_advanced_glsl`：0；四立方体共享投影/观察 | `advanced_glsl_uniform_buffer_objects.png` | 已覆盖；相关模式通过 |
+| # 高级GLSL | [高级 GLSL](08_advanced_glsl.md#高级-glsl)（H1） | `08_advanced_glsl` 第 1–5 页 · 内建变量到 UBO | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png`、`advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png` | 已复核，待审核 |
+| # GLSL的内建变量 | [GLSL 的内建变量](08_advanced_glsl.md#glsl-的内建变量)（H2） | `08_advanced_glsl` 第 1–4 页 · 顶点与片段输入输出 | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已复核，待审核 |
+| ## 顶点着色器变量 | [顶点着色器变量](08_advanced_glsl.md#顶点着色器变量)（H3） | `08_advanced_glsl` 第 1 页 · 位置、大小和编号 | `advanced_glsl_pointsize.png` | 已复核，待审核 |
+| ### gl_PointSize | [gl_PointSize](08_advanced_glsl.md#gl_pointsize)（H4） | `08_advanced_glsl` 第 1 页左侧 · 裁剪空间 z | `advanced_glsl_pointsize.png` | 已复核，待审核 |
+| ### gl_VertexID | [gl_VertexID](08_advanced_glsl.md#gl_vertexid)（H4） | `08_advanced_glsl` 第 1 页右侧 · 顶点编号 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
+| ## 片段着色器变量 | [片段着色器变量](08_advanced_glsl.md#片段着色器变量)（H3） | `08_advanced_glsl` 第 2–4 页 · 坐标、朝向与深度 | `advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已复核，待审核 |
+| ### gl_FragCoord | [gl_FragCoord](08_advanced_glsl.md#gl_fragcoord)（H4） | `08_advanced_glsl` 第 2 页 · 右视口中线 | `advanced_glsl_fragcoord.png` | 已复核，待审核 |
+| ### gl_FrontFacing | [gl_FrontFacing](08_advanced_glsl.md#gl_frontfacing)（H4） | `08_advanced_glsl` 第 3 页 · 正背面两张纹理 | `advanced_glsl_frontfacing.png` | 已复核，待审核 |
+| ### gl_FragDepth | [gl_FragDepth](08_advanced_glsl.md#gl_fragdepth)（H4） | `08_advanced_glsl` 第 4 页 · 原深度与 0.5，保守深度为概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
+| # 接口块 | [接口块](08_advanced_glsl.md#接口块)（H2） | `08_advanced_glsl` 第 1–5 页 · VertexData | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
+| # Uniform缓冲对象 | [Uniform 缓冲对象](08_advanced_glsl.md#uniform-缓冲对象)（H2） | `08_advanced_glsl` 第 5 页 · 四程序共享 Matrices | `advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png` | 已复核，待审核 |
+| ## Uniform块布局 | [Uniform 块布局](08_advanced_glsl.md#uniform-块布局)（H3） | `08_advanced_glsl` 第 5 页 · std140，另算 ExampleBlock | std140 偏移表 | 已复核，待审核 |
+| ## 使用Uniform缓冲 | [使用 Uniform 缓冲](08_advanced_glsl.md#使用-uniform-缓冲)（H3） | `08_advanced_glsl` 第 5 页 · 绑定点 0，Range 为说明 | `advanced_glsl_binding_points.png` | 已复核，待审核 |
+| ## 一个简单的例子 | [一个简单的例子](08_advanced_glsl.md#一个简单的例子)（H3） | `08_advanced_glsl` 第 5 页 · 每侧四个立方体 | `advanced_glsl_uniform_buffer_objects.png` | 已复核，待审核 |
 
 图片/公式：`advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png`、`advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png`
 
@@ -278,13 +296,13 @@
 
 底本文件：`docs/04 Advanced OpenGL/09 Geometry Shader.md`。点/线、绿色→彩色→雪顶房子、真实模型爆破、普通模型+法线叠加；逐次重写输出、投影前求法线，无性能保证。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 几何着色器 | [几何着色器](09_geometry_shader.md#几何着色器)（H1） | `09_geometry_shader`：2；输入/输出拓扑表 | `geometry_shader_line_strip.png`、`geometry_shader_lines.png`、`geometry_shader_points.png`、`geometry_shader_points.png`、`geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png`、`geometry_shader_explosion_backpack.png`、`geometry_shader_normals_backpack.png`、`09_geometry_shader.png`；公式：展示0组/行内11处 | 已覆盖；相关模式通过 |
-| ## 使用几何着色器 | [使用几何着色器](09_geometry_shader.md#使用几何着色器)（H2） | `09_geometry_shader`：1；点传递与编译链接 | `geometry_shader_points.png`、`geometry_shader_points.png` | 已覆盖；相关模式通过 |
-| ## 造几个房子 | [造几个房子](09_geometry_shader.md#造几个房子)（H2） | `09_geometry_shader`：6→3→0；基础/颜色/雪顶 | `geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png` | 已覆盖；相关模式通过 |
-| # 爆破物体 | [爆破物体](09_geometry_shader.md#爆破物体)（H2） | `09_geometry_shader`：4；实际导入模型与 UV | `geometry_shader_explosion_backpack.png`；公式：展示0组/行内8处 | 已覆盖；相关模式通过 |
-| # 法向量可视化 | [法向量可视化](09_geometry_shader.md#法向量可视化)（H2） | `09_geometry_shader`：5；无GS基础绘制+法线叠加 | `geometry_shader_normals_backpack.png`；公式：展示0组/行内3处 | 已覆盖；相关模式通过 |
+| # 几何着色器 | [几何着色器](09_geometry_shader.md#几何着色器)（H1） | `09_geometry_shader` 第 1–7 页 · 输入与输出拓扑 | `geometry_shader_line_strip.png`、`geometry_shader_lines.png`、`geometry_shader_points.png`、`geometry_shader_points.png`、`geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png`、`geometry_shader_explosion_backpack.png`、`geometry_shader_normals_backpack.png` | 已复核，待审核 |
+| ## 使用几何着色器 | [使用几何着色器](09_geometry_shader.md#使用几何着色器)（H2） | `09_geometry_shader` 第 1–2 页 · 直绘、传递、线段 | `geometry_shader_points.png`、`geometry_shader_points.png` | 已复核，待审核 |
+| ## 造几个房子 | [造几个房子](09_geometry_shader.md#造几个房子)（H2） | `09_geometry_shader` 第 3–5 页 · 绿色、彩色、雪顶 | `geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png` | 已复核，待审核 |
+| # 爆破物体 | [爆破物体](09_geometry_shader.md#爆破物体)（H2） | `09_geometry_shader` 第 6 页 · 观察空间面法线位移 | `geometry_shader_explosion_backpack.png`，叉乘与正弦位移 | 已复核，待审核 |
+| # 法向量可视化 | [法向量可视化](09_geometry_shader.md#法向量可视化)（H2） | `09_geometry_shader` 第 7 页 · 两遍绘制与三条线 | `geometry_shader_normals_backpack.png`，法线端点 | 已复核，待审核 |
 
 图片/公式：`geometry_shader_line_strip.png`、`geometry_shader_lines.png`、`geometry_shader_points.png`、`geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png`、`geometry_shader_explosion_backpack.png`、`geometry_shader_normals_backpack.png`
 
@@ -295,11 +313,11 @@
 
 底本文件：`docs/04 Advanced OpenGL/10 Instancing.md`。uniform 数组→实例数组→ID 尺寸渐变、普通与矩阵实例化小行星、四列位置3–6、每mesh配置与索引绘制；弧度和绘制次数修正。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 实例化 | [实例化](10_instancing.md#实例化)（H1） | `10_instancing`：1；uniform 数组与 ID | `instancing_quads.png`、`instancing_quads.png`、`instancing_quads_arrays.png`、`instancing_asteroids.png`、`instancing_asteroids_quantity.png`、`10_instancing.png`；公式：展示1组/行内6处 | 已覆盖；相关模式通过 |
-| ## 实例化数组 | [实例化数组](10_instancing.md#实例化数组)（H2） | `10_instancing`：0 / 4；实例数组与尺寸渐变 | `instancing_quads.png`、`instancing_quads_arrays.png` | 已覆盖；相关模式通过 |
-| # 小行星带 | [小行星带](10_instancing.md#小行星带)（H2） | `10_instancing`：2 / 3；普通/矩阵实例化索引模型 | `instancing_asteroids.png`、`instancing_asteroids_quantity.png`；公式：展示1组/行内6处 | 已覆盖；相关模式通过 |
+| # 实例化 | [实例化](10_instancing.md#实例化)（H1） | `10_instancing` 第 1 页 · 逐次提交与偏移数组 | `instancing_quads.png`、`instancing_quads.png`、`instancing_quads_arrays.png`、`instancing_asteroids.png`、`instancing_asteroids_quantity.png` | 已复核，待审核 |
+| ## 实例化数组 | [实例化数组](10_instancing.md#实例化数组)（H2） | `10_instancing` 第 2–3 页 · 属性除数与编号缩放 | `instancing_quads.png`、`instancing_quads_arrays.png` | 已复核，待审核 |
+| # 小行星带 | [小行星带](10_instancing.md#小行星带)（H2） | `10_instancing` 第 4–5 页 · 千块岩石两种提交与十万实例 | `instancing_asteroids.png`、`instancing_asteroids_quantity.png`，环形分布与调用数 | 已复核，待审核 |
 
 图片/公式：`instancing_quads.png`、`instancing_quads_arrays.png`、`instancing_asteroids.png`、`instancing_asteroids_quantity.png`
 
@@ -310,16 +328,16 @@
 
 底本文件：`docs/04 Advanced OpenGL/11 Anti Aliasing.md`。SSAA/MSAA 原理、覆盖图组、默认窗口/两种离屏附件/blit后处理/逐样本读取；修正采样数、着色次数和 sampler2DMS 坐标语义。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 抗锯齿 | [抗锯齿](11_anti_aliasing.md#抗锯齿)（H1） | `11_anti_aliasing`：走样/SSAA/MSAA 原理 | `anti_aliasing_aliasing.png`、`anti_aliasing_zoomed.png`、`anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png`、`11_anti_aliasing.png` | 已覆盖；相关模式通过 |
-| ## 多重采样 | [多重采样](11_anti_aliasing.md#多重采样)（H2） | `11_anti_aliasing`：覆盖率、深度/模板样本图组 | `anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png` | 已覆盖；相关模式通过 |
-| ## OpenGL中的MSAA | [OpenGL 中的 MSAA](11_anti_aliasing.md#opengl-中的-msaa)（H2） | `11_anti_aliasing`：3；默认 GLFW 样本查询 | `anti_aliasing_multisampled.png` | 已覆盖；相关模式通过 |
-| ## 离屏MSAA | [离屏 MSAA](11_anti_aliasing.md#离屏-msaa)（H2） | `11_anti_aliasing`：0 / 2 / 4 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已覆盖；相关模式通过 |
-| ### 多重采样纹理附件 | [多重采样纹理附件](11_anti_aliasing.md#多重采样纹理附件)（H3） | `11_anti_aliasing`：2；多采样颜色纹理 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ### 多重采样渲染缓冲对象 | [多重采样渲染缓冲对象](11_anti_aliasing.md#多重采样渲染缓冲对象)（H3） | `11_anti_aliasing`：0 / 4；多采样 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ### 渲染到多重采样帧缓冲 | [渲染到多重采样帧缓冲](11_anti_aliasing.md#渲染到多重采样帧缓冲)（H3） | `11_anti_aliasing`：0 / 4；blit 与后处理 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已覆盖；相关模式通过 |
-| ## 自定义抗锯齿算法 | [自定义抗锯齿算法](11_anti_aliasing.md#自定义抗锯齿算法)（H2） | `11_anti_aliasing`：2；texelFetch 样本平均 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
+| # 抗锯齿 | [抗锯齿](11_anti_aliasing.md#抗锯齿)（H1） | `11_anti_aliasing` 第 1–5 页 · 走样与抗锯齿 | `anti_aliasing_aliasing.png`、`anti_aliasing_zoomed.png`、`anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已复核，待审核 |
+| ## 多重采样 | [多重采样](11_anti_aliasing.md#多重采样)（H2） | `11_anti_aliasing` 第 1、5 页 · 覆盖示意与局部放大 | `anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png` | 已复核，待审核 |
+| ## OpenGL中的MSAA | [OpenGL 中的 MSAA](11_anti_aliasing.md#opengl-中的-msaa)（H2） | `11_anti_aliasing` 第 1 页 · 窗口提示与实际样本数 | `anti_aliasing_multisampled.png` | 已复核，待审核 |
+| ## 离屏MSAA | [离屏 MSAA](11_anti_aliasing.md#离屏-msaa)（H2） | `11_anti_aliasing` 第 2–5 页 · 两类多重采样附件 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已复核，待审核 |
+| ### 多重采样纹理附件 | [多重采样纹理附件](11_anti_aliasing.md#多重采样纹理附件)（H3） | `11_anti_aliasing` 第 3 页右侧 · RGB8 纹理与深度模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
+| ### 多重采样渲染缓冲对象 | [多重采样渲染缓冲对象](11_anti_aliasing.md#多重采样渲染缓冲对象)（H3） | `11_anti_aliasing` 第 2 页右侧、第 3 页左侧、第 4 页两侧、第 5 页右侧 · RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
+| ### 渲染到多重采样帧缓冲 | [渲染到多重采样帧缓冲](11_anti_aliasing.md#渲染到多重采样帧缓冲)（H3） | `11_anti_aliasing` 第 2–5 页 · 解析、灰度、局部放大 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已复核，待审核 |
+| ## 自定义抗锯齿算法 | [自定义抗锯齿算法](11_anti_aliasing.md#自定义抗锯齿算法)（H2） | `11_anti_aliasing` 第 3 页右侧 · sampler2DMS 逐样本平均 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
 
 图片/公式：`anti_aliasing_aliasing.png`、`anti_aliasing_zoomed.png`、`anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png`
 
@@ -330,5 +348,5 @@
 
 - 上游标题映射共 74 项，11 篇全部对应；图片及行内链接教学资源共 67 个，均已本地复制，文件与 blob 来源见[图片记录](../img/04/README.md)。
 - 原有作者/译者/校对署名保留在每篇元数据；源码与附加资源链接集中列出并在相关正文保留用途。
-- 本仓库补充：每篇核心句、职责边界、全景图、常见误解、1 个进阶块、模式表、实测图和整体回顾。补充项没有替代上游条目。
+- 本仓库补充：每篇核心句、职责边界、全景图、常见误解、1 个进阶块、翻页表、实测图和整体回顾。补充项没有替代上游条目。
 - 本清单只记录第 04 章。其他章节的验收范围见各章覆盖清单。

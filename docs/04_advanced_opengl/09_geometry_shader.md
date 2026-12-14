@@ -25,7 +25,7 @@ flowchart LR
     F --> G[裁剪 光栅化 插值 片段着色]
 ```
 
-先看点生成水平线的完整实际程序（模式 2）：输入一个点，写第一个位置与颜色，发射；再写第二个位置与颜色，发射并结束线条。绘制命令仍然是 `GL_POINTS`，输出的线由几何阶段生成。
+废话不多说，我们直接先看一个几何着色器的例子下面的代码来自本仓库第 2 页右侧。
 
 ```glsl
 #version 330 core
@@ -33,37 +33,71 @@ layout (points) in;
 layout (line_strip, max_vertices=2) out;
 in vec3 point_color[];
 out vec3 vertex_color;
-void main() { gl_Position=gl_in[0].gl_Position; gl_PointSize=12.0;
-vertex_color=point_color[0]; EmitVertex(); gl_Position=gl_in[0].gl_Position+vec4(0.2,0,0,0); vertex_color=point_color[0]; EmitVertex(); EndPrimitive(); }
+void main()
+{
+    gl_Position = gl_in[0].gl_Position;
+    vertex_color = point_color[0];
+    EmitVertex();
+    gl_Position = gl_in[0].gl_Position + vec4(0.2, 0.0, 0.0, 0.0);
+    vertex_color = point_color[0];
+    EmitVertex();
+    EndPrimitive();
+}
 ```
+
+在几何着色器的顶部，我们需要声明从顶点着色器输入的图元类型。这需要在`in`关键字前声明一个布局修饰符(Layout Qualifier)。这个输入布局修饰符可以从顶点着色器接收下列任何一个图元值。
 
 | 输入布局 | 对应绘制拓扑 | 每次调用输入顶点数 |
 | --- | --- | --- |
 | `points` | `GL_POINTS` | 1 |
 | `lines` | `GL_LINES` / `GL_LINE_STRIP` / `GL_LINE_LOOP` | 2 |
-| `lines_adjacency` | 带邻接信息的线拓扑 | 4 |
+| `lines_adjacency` | `GL_LINES_ADJACENCY` / `GL_LINE_STRIP_ADJACENCY` | 4 |
 | `triangles` | `GL_TRIANGLES` / `GL_TRIANGLE_STRIP` / `GL_TRIANGLE_FAN` | 3 |
-| `triangles_adjacency` | 带邻接信息的三角形拓扑 | 6 |
+| `triangles_adjacency` | `GL_TRIANGLES_ADJACENCY` / `GL_TRIANGLE_STRIP_ADJACENCY` | 6 |
+
+接下来，我们还需要指定几何着色器输出的图元类型，这需要在`out`关键字前面加一个布局修饰符。和输入布局修饰符一样，输出布局修饰符也可以接受几个图元值。
 
 输出只能声明 `points`、`line_strip`、`triangle_strip` 之一，并指定 `max_vertices`，表示一次调用最多发射多少顶点。它不是“超过上限的顶点会被可靠地忽略”的容错机制；应用必须遵守声明及实现限制。
+
+有了这3个输出修饰符，我们就可以使用输入图元创建几乎任意的形状了。要生成一个三角形的话，我们将输出定义为`triangle_strip`，并输出3个顶点。
+
+在这个例子中，我们将输出一个`line_strip`，并将最大顶点数设置为2个。
+
+> **提示**　如果你不知道什么是线条带(Line Strip)：线条带连接了一组点，形成一条连续的线，它最少要由两个点来组成。在渲染函数中每多加一个点，就会在这个点与前一个点之间形成一条新的线。在下面这张图中，我们有5个顶点。
 
 ![上游教学图：geometry_shader_line_strip.png](../img/04/09/geometry_shader_line_strip.png)
 
 线条带的首两个点组成第一段，后续每点与前一点再组成一段。`EndPrimitive` 结束当前条带，后续发射另起一条；点输出则每次发射各成一个点。`gl_in[]` 是前一阶段内建顶点数据的数组，大小由输入拓扑确定，即使点输入只有一个顶点，仍用 `gl_in[0]` 访问。
 
+为了生成更有意义的结果，我们需要某种方式来获取前一着色器阶段的输出。GLSL提供给我们一个名为`gl_in`的**内建**(Built-in)变量。它是内建接口块 `gl_PerVertex` 的实例数组。每个元素包含前一阶段写入的 `gl_Position`、`gl_PointSize` 和 `gl_ClipDistance` 等数据。参见[上一节](08_advanced_glsl.md)。
+
+有了之前顶点着色器阶段的顶点数据，我们就可以使用2个几何着色器函数，`EmitVertex`和`EndPrimitive`，来生成新的数据了。如果一次调用不发射任何顶点，这个输入图元就不会产生输出。
+
 `EmitVertex` 提交当前输出值后，输出变量变为未定义，下一次发射前要重新赋值所需的 `gl_Position`、颜色、UV 等。`EndPrimitive` 用于分隔输出，不是把此前完全没有定义的顶点“补齐成合法图元”。
+
+现在你（大概）了解了几何着色器的工作方式，你可能已经猜出这个几何着色器是做什么的了。它接受一个点图元作为输入，从这个点向右偏移 0.2，创建一条水平的线图元。如果我们渲染它，看起来会是这样的。
 
 ![上游教学图：geometry_shader_lines.png](../img/04/09/geometry_shader_lines.png)
 
+目前还并没有什么令人惊叹的效果，但考虑到这个输出是通过调用下面的渲染函数来生成的，它还是很有意思的。
+
+```cpp
+                glDrawArrays(GL_POINTS, 0, 4);
+```
+
+虽然这是一个比较简单的例子，它的确向你展示了如何能够使用几何着色器来（动态地）生成新的形状。在之后我们会利用几何着色器创建出更有意思的效果，但现在我们仍将从创建一个简单的几何着色器开始。
+
 ## 使用几何着色器
 
-从四个二维位置开始，创建一个 VAO 和位置缓冲。顶点程序直接输出裁剪空间点，片段程序输出输入颜色。位置源码如下：
+为了展示几何着色器的用法，我们将会渲染一个非常简单的场景，我们只会在标准化设备坐标的 z = 0 平面上绘制四个点。下面的数组给出了这四个点的坐标。
 
 ```cpp
     constexpr std::array<float, 12> points{-0.5F, -0.5F, 0.0F, 0.5F, -0.5F, 0.0F,
                                            -0.5F, 0.4F,  0.0F, 0.5F, 0.4F,  0.0F};
     const GLuint vao{create_vertex_array(resources, points.data(), sizeof(points))};
 ```
+
+顶点着色器只需要将位置的 w 分量设置为 1.0，传递颜色，再指定点的大小。第 1 页左侧直接将颜色交给片段着色器。
 
 ```glsl
 #version 330 core
@@ -73,13 +107,25 @@ out vec3 point_color;
 void main()
 {
     gl_Position = vec4(a_pos, 1.0);
+    gl_PointSize = 12.0;
     point_color = a_color;
 }
 ```
 
-没有几何阶段时，这条路径已经能画点。为了验证插入阶段不会改变几何，模式 1 加一个传递几何程序：接收点，原位置发射同一个点。此处设置像素点尺寸只是方便观察，上游的微小绿点图用于对照原始形状。
+```glsl
+#version 330 core
+in vec3 point_color;
+out vec4 frag_color;
+void main() { frag_color = vec4(point_color, 1.0); }
+```
+
+为点的顶点数据生成一个 VAO，绑定位置和颜色缓冲，然后使用上面的 `glDrawArrays` 绘制四个点。如果直接在片段着色器中把颜色写成绿色，使用默认的点大小，你会在黑暗的场景中看到四个很小的绿点。
 
 ![上游教学图：geometry_shader_points.png](../img/04/09/geometry_shader_points.png)
+
+但我们之前不是学过这些吗？是的，但是现在我们将会添加一个几何着色器，为场景添加活力。
+
+出于学习目的，我们将会创建一个**传递**(Pass-through)几何着色器，它会接收一个点图元，并直接将它**传递**(Pass)给后续的光栅化阶段。
 
 ```glsl
 #version 330 core
@@ -87,8 +133,47 @@ layout (points) in;
 layout (points, max_vertices=1) out;
 in vec3 point_color[];
 out vec3 vertex_color;
-void main() { gl_Position=gl_in[0].gl_Position; gl_PointSize=12.0;
-vertex_color=point_color[0]; EmitVertex(); EndPrimitive(); }
+void main()
+{
+    gl_Position = gl_in[0].gl_Position;
+    gl_PointSize = 12.0;
+    vertex_color = point_color[0];
+    EmitVertex();
+    EndPrimitive();
+}
+```
+
+现在这个几何着色器应该很容易理解了，它只是将它接收到的顶点位置不作修改直接发射出去，并生成一个点图元。本仓库还启用了 `GL_PROGRAM_POINT_SIZE`，所以最后一个顶点处理阶段也要写入点大小。
+
+和顶点与片段着色器一样，几何着色器也需要编译和链接，但这次在创建着色器时我们将会使用`GL_GEOMETRY_SHADER`作为着色器类型。
+
+```cpp
+    std::array<GLuint, 3> shaders{};
+    shaders[0] = compile_shader(GL_VERTEX_SHADER, vertex);
+    shaders[1] = compile_shader(GL_FRAGMENT_SHADER, fragment);
+    if (geometry != nullptr) {
+        shaders[2] = compile_shader(GL_GEOMETRY_SHADER, geometry);
+    }
+    const bool compiled{shaders[0] != 0U && shaders[1] != 0U &&
+                        (geometry == nullptr || shaders[2] != 0U)};
+    GLuint program{0U};
+    if (compiled) {
+        // OpenGL: 创建跨阶段链接的程序对象。
+        program = glCreateProgram();
+        for (const GLuint shader : shaders) {
+            if (shader != 0U) {
+                // OpenGL: 将编译后的阶段附加到程序。
+                glAttachShader(program, shader);
+            }
+        }
+        // OpenGL: 链接并校验跨阶段输入/输出接口。
+        glLinkProgram(program);
+    }
+    for (const GLuint shader : shaders) {
+        if (shader != 0U) {
+            glDeleteShader(shader);
+        }
+    }
 ```
 
 编译时阶段类型使用 `GL_GEOMETRY_SHADER`，与顶点/片段阶段一样检查编译日志；链接时把三个阶段都附到同一个 program，再检查链接结果。`create_program` 已支持可选 geometry 参数，成功链接后删除各阶段对象引用。不要因为画面仍是四个点就断言几何阶段没有执行，传递程序本来就保持拓扑和位置。
@@ -104,6 +189,12 @@ vertex_color=point_color[0]; EmitVertex(); EndPrimitive(); }
 
 ![上游教学图：geometry_shader_points.png](../img/04/09/geometry_shader_points.png)
 
+这和没使用几何着色器时是完全一样的！我承认这是有点无聊。按空格翻到第 2 页，仍绘制这四个点，只把右侧换成开头的线条带程序。
+
+![本仓库第 1 页实测，直绘与点传递](../img/04/09/points.png)
+
+![本仓库第 2 页实测，点与水平线](../img/04/09/lines.png)
+
 ## 造几个房子
 
 绘制点和线并没有那么有趣，所以我们会使用一点创造力，利用几何着色器在每个点的位置上绘制一个房子。要实现这个，我们可以将几何着色器的输出设置为 **triangle_strip**，并绘制三个三角形：其中两个组成一个正方形，另一个用作房顶。
@@ -116,32 +207,7 @@ vertex_color=point_color[0]; EmitVertex(); EndPrimitive(); }
 
 ![上游教学图：geometry_shader_house.png](../img/04/09/geometry_shader_house.png)
 
-模式 6 先用统一绿色绘制基本房子，对应底本“一个点生成一个绿房子”的步骤。输入蓝点只是锚点，本例在裁剪空间中加固定偏移，得到屏幕上固定尺度的房子；这不是世界空间有厚度的建筑模型。
-
-![上游教学图：geometry_shader_houses.png](../img/04/09/geometry_shader_houses.png)
-
-接着为每个输入点提供颜色属性。每个点颜色由 VBO 的属性 1 读取，经顶点输出传给几何阶段的 `in vec3 point_color[]`。因为一次几何调用接收一组顶点，用户输入必须按顶点组织为数组；可以像本例用松散数组，也可以用上一篇的输入接口块数组，二者都合法。
-
-颜色属性配置源码：
-
-```cpp
-    constexpr std::array<float, 12> point_colors{1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F,
-                                                 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 0.0F};
-    GLuint color_buffer{0U};
-    glGenBuffers(1, &color_buffer);
-    resources.buffers.push_back(color_buffer);
-    glBindVertexArray(vao);
-    glBindBuffer(GL_ARRAY_BUFFER, color_buffer);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(point_colors), point_colors.data(), GL_STATIC_DRAW);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
-    glEnableVertexAttribArray(1);
-```
-
-模式 3 在每次发射前把当前点颜色写给 `vertex_color`，片段程序接收插值颜色，四个房子各有自己的颜色。片段输入不是数组，数组仅描述几何阶段的多顶点输入。
-
-![上游教学图：geometry_shader_houses_colored.png](../img/04/09/geometry_shader_houses_colored.png)
-
-最后把屋顶顶点设为白色，其他顶点保留点颜色，插值得到渐白的雪顶（模式 0）。完整房子几何程序逐次写位置和颜色：
+第 3 页右侧把 `house_mode` 设为 6，先用统一的绿色。在本例中，底部四个顶点围成稍宽的矩形，最后一个顶点是屋脊。
 
 ```glsl
 #version 330 core
@@ -168,7 +234,52 @@ void main()
 }
 ```
 
+![上游教学图：geometry_shader_houses.png](../img/04/09/geometry_shader_houses.png)
+
+![本仓库第 3 页实测，从四个点生成四座绿房子](../img/04/09/green.png)
+
+你可以看到，每个房子实际上是由3个三角形组成的——全部都是使用空间中一点来绘制的。这些绿房子看起来是有点无聊，所以我们会再给每个房子分配一个不同的颜色。为了实现这个，我们需要在顶点着色器中添加一个额外的顶点属性，表示颜色信息，将它传递至几何着色器，并再次发送到片段着色器中。
+
+颜色属性配置源码：
+
+```cpp
+    constexpr std::array<float, 12> point_colors{1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F,
+                                                 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 0.0F};
+    GLuint color_buffer{0U};
+    glGenBuffers(1, &color_buffer);
+    resources.buffers.push_back(color_buffer);
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, color_buffer);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(point_colors), point_colors.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
+    glEnableVertexAttribArray(1);
+```
+
+然后我们更新顶点着色器，可以使用一个接口块将颜色属性发送到几何着色器中。接下来我们还需要在几何着色器中声明相同的接口块，块名和成员匹配，实例名可以不同。因为几何着色器是作用于输入的一组顶点的，从顶点着色器传来的逐顶点数据会以数组的形式表示出来，即便我们现在只有一个顶点。
+
+> **提示**　我们并不是必须要用接口块来向几何着色器传递数据。本例的顶点着色器发送 `out vec3 point_color`，几何着色器用 `in vec3 point_color[]` 接收。如果同时传入位置、法线、纹理坐标等许多属性，把它们组织为接口块数组会更容易处理。后面的模型案例就采用这种写法。
+
+接下来我们还需要为片段着色器声明一个输出。因为片段着色器只需要一个插值后的颜色，`vertex_color` 是普通的 `vec3`。第 4 页右侧用 `point_color[0]` 设置每个顶点的颜色。
+
+```glsl
+#version 330 core
+in vec3 vertex_color;
+out vec4 frag_color;
+void main()
+{
+    frag_color = vec4(vertex_color, 1.0);
+}
+```
+
+![上游教学图：geometry_shader_houses_colored.png](../img/04/09/geometry_shader_houses_colored.png)
+
+![本仓库第 4 页实测，统一绿色与逐点着色](../img/04/09/colors.png)
+
+仅仅是为了有趣，我们也可以假装这是冬天，将最后一个顶点的颜色设置为白色，给屋顶落上一些雪。第 5 页右侧将 `house_mode` 设为 0，只有最后一次调用 `emit_corner` 时传入白色，屋顶的颜色就会逐渐变白。
+
 ![上游教学图：geometry_shader_houses_snow.png](../img/04/09/geometry_shader_houses_snow.png)
+
+![本仓库第 5 页实测，彩色房子与雪顶](../img/04/09/09_geometry_shader.png)
 
 > **修订（输出生命周期）：** 底本声称“只在第一次发射前设置颜色，后续自动沿用”，不符合 GLSL 的发射语义。本例每次 `emit_corner` 都重写颜色；纹理坐标等其他输出也应同样处理。不要因为某驱动碰巧保留了旧寄存器值就依赖它。
 
@@ -178,11 +289,17 @@ void main()
 
 尽管绘制房子非常有趣，但我们不会经常这么做。这也是为什么我们接下来要继续深入，来爆破（Explode）物体！虽然这也是一个不怎么常用的东西，但是它能向你展示几何着色器的强大之处。
 
+当我们说**爆破**一个物体时，我们并不是指要将宝贵的顶点集给炸掉，我们是要将每个三角形沿着法向量的方向移动一小段时间。效果就是，整个物体看起来像是沿着每个三角形的法线向量**爆炸**一样。爆炸三角形的效果在背包模型上看起来像是这样的。
+
 **沿每个三角形自己的面法线平移三个顶点，可以让完整模型像碎片一样向外展开。** 它不修改磁盘模型，也不是物理破碎系统；同一个输入顶点被多个三角形引用时，可以在不同几何调用中得到不同位移。
 
 ![上游教学图：geometry_shader_explosion_backpack.png](../img/04/09/geometry_shader_explosion_backpack.png)
 
-底本用复杂背包，本仓库模式 4 实际由 Assimp 加载 `crate.obj`，遍历节点、累积变换、建立带法线/UV 的顶点及索引缓冲，再由几何阶段处理每个三角形。这里采用简化木箱，让每片三角形分离和 UV 保留更容易观察。
+这样的几何着色器效果的一个好处就是，无论物体有多复杂，它都能够应用上去。
+
+底本用复杂背包，本仓库第 6 页右侧 实际由 Assimp 加载 `crate.obj`，遍历节点、累积变换、建立带法线/UV 的顶点及索引缓冲，再由几何阶段处理每个三角形。这里采用简化木箱，让每片三角形分离和 UV 保留更容易观察。
+
+因为我们想要沿着三角形的法向量位移每个顶点，我们首先需要计算这个法向量。我们所要做的是计算垂直于三角形表面的向量，仅使用我们能够访问的3个顶点。你可能还记得在[变换](../01_getting_started/07_transformations.md)小节中，我们使用**叉乘**来获取垂直于其它两个向量的一个向量。如果我们能够获取两个平行于三角形表面的向量`a`和`b`，我们就能够对这两个向量进行叉乘来获取法向量了。
 
 对同一空间的三点 $p_0,p_1,p_2$，建立两条边 $a=p_1-p_0$、$b=p_2-p_0$，法线为 $N=normalize(a\times b)$。交换叉乘顺序会反向；零面积三角形需要在资源处理时排除。这里用**观察空间**位置做叉乘，不能在透视除法后的坐标上求世界几何法线。
 
@@ -203,9 +320,11 @@ void main() {
 }
 ```
 
+既然知道了如何计算法向量了，我们就能够计算爆破后的顶点位置了。用法向量和顶点位置向量计算出一个新的向量，它是位置向量沿着法线向量进行位移之后的结果。
+
 时间位移写成 $p'_i=p_i+N\,A\,(\sin t+1)/2$，把正弦从 $[-1,1]$ 映射到 $[0,1]$，确保只向外移动再返回。本例取 $A=0.7$，等价于源码中的 `(sin(time_seconds)+1.0)*0.35`。位置偏移使用 w=0 的方向，随后才乘 projection。
 
-完整爆破几何程序：
+当使用我们的[模型加载器](../03_model_loading/01_assimp.md)绘制一个模型时，**爆破**(Explode)效果的完整几何着色器是这样的。
 
 ```glsl
 #version 330 core
@@ -230,7 +349,7 @@ void main() {
 }
 ```
 
-每次发射还重写对应顶点 UV，片段程序继续采样木箱纹理；几何破碎没有理由让材质坐标消失。CPU 每帧设置 `time_seconds`，有限帧截图使用固定 0.7 秒，以便检查可复现。交互运行使用 GLFW 单调计时器，模型随时间展开、收拢。
+注意我们在发射顶点之前输出了对应的纹理坐标。片段着色器仍然采样木箱纹理。
 
 ```glsl
 #version 330 core
@@ -240,13 +359,39 @@ uniform sampler2D surface_texture;
 void main() { frag_color = texture(surface_texture,tex_coord); }
 ```
 
+而且别忘了在 OpenGL 代码中设置时间。进入第 6 页时记下起始时刻，每帧把经过的秒数传给 `time_seconds`。左侧始终绘制完整模型，右侧随时间展开、收拢。
+
+![本仓库第 6 页实测，木箱和沿面法线平移的三角形](../img/04/09/explode.png)
+
 ## 法向量可视化
 
 在这一部分中，我们将使用几何着色器来实现一个非常有用的例子，显示物体的法向量。当编写光照着色器时，你可能会得到一些奇怪的视觉输出，却很难确定导致问题的原因。法向量可能在加载顶点数据时就出了错，也可能是顶点属性的设置不正确，或者是着色器中的变换出了问题。有什么办法能检查提供的法向量是否正确呢？一个很好的办法就是把它们画出来。
 
-> **本仓库示例**　模式 5 先使用**没有几何阶段**的普通程序绘制模型颜色，再用法线程序对同一模型追加绘制，每个三角形输出三条黄色线，每个顶点一条。两遍都使用一致的 model/view/projection，保留深度比较来帮助观察可见表面。
+思路是这样的：我们首先不使用几何着色器正常绘制场景。然后再次绘制场景，但这次只显示通过几何着色器生成的法向量。几何着色器接收一个三角形图元，并沿着法向量生成三条线——每个顶点一个法向量。下面是第 6、7 页共用的绘制分支。第 7 页右侧先画模型，再叠加法线，保留相同的变换和深度测试。
+
+```cpp
+                const bool exploding{page_index == 5U && side == 1};
+                set_matrices(exploding ? model_program : base_program,
+                             exploding ? explode_matrices : base_matrices);
+                if (exploding) {
+                    glUniform1i(explode_uniform, GL_TRUE);
+                    // OpenGL: 进入爆破页时从相同相位开始，三角形整体沿面法线移动。
+                    glUniform1f(time_uniform, static_cast<float>(now - phase_start));
+                }
+                // OpenGL: 激活与 surface_texture 的整数单元索引对应的纹理单元。
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, surface);
+                glUniform1i(exploding ? model_texture_uniform : base_texture_uniform, 0);
+                draw_model(meshes);
+                if (page_index == 6U && side == 1) {
+                    set_matrices(normal_program, normal_matrices);
+                    draw_model(meshes);
+                }
+```
 
 这里用的是模型提供的**顶点法线**，与爆破用的三角形面法线不同。平滑曲面上顶点法线不必等于某个相邻面的几何法线。非均匀缩放下，位置乘 model/view，法线乘相应 3×3 逆转置并归一化；不能直接乘原矩阵后认为结果仍垂直。
+
+变换后的观察空间法向量会以接口块的形式传递到下个着色器阶段。接下来，几何着色器会接收每一个顶点（包括一个位置向量和一个法向量），并在每个位置向量处绘制一个法线向量。
 
 几何输入中的位置和法线均在观察空间。线起点是 $p$，终点是 $p+0.3N$，两个端点再分别投影。每条线调用一次 `EndPrimitive`，否则三组法线会连成一条折线。最大输出顶点数是 $3\times2=6$：
 
@@ -267,9 +412,21 @@ void main() {
 }
 ```
 
+像这样的几何着色器应该很容易理解了。注意我们将法向量乘以了一个标量（本例为 0.3），来限制显示出的法向量大小（否则它们就有点大了）。
+
+因为法线的可视化通常都是用于调试目的，我们可以使用片段着色器，将它们显示为单色的线（如果你愿意也可以是非常好看的线）。
+
+```glsl
+#version 330 core
+out vec4 frag_color;
+void main() { frag_color = vec4(1.0,0.9,0.0,1.0); }
+```
+
 片段程序固定黄色，不需要为法线另外计算光照。运行时先正常绘制再叠加法线，得到类似原图的“毛茸茸”效果：
 
 ![上游教学图：geometry_shader_normals_backpack.png](../img/04/09/geometry_shader_normals_backpack.png)
+
+![本仓库第 7 页实测，普通模型与顶点法线叠加](../img/04/09/normals.png)
 
 细线的朝向帮助检查法线是否朝外、是否随模型转动，长度帮助识别归一化和缩放处理错误。这种调试显示也能启发毛发等技术，但真正毛发还需要更完整的几何、透明度和光照模型，不应把几条调试线称为完整毛发渲染。
 
@@ -295,19 +452,17 @@ cmake --build --preset mingw-gcc-debug --target 04_advanced_opengl__09_geometry_
 .\build\mingw-gcc-debug\apps\04_advanced_opengl\09_geometry_shader\04_advanced_opengl__09_geometry_shader.exe
 ```
 
-依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。按 Esc 退出。用 WASD 和鼠标移动视角，滚轮调整视野角。空格从模式 0 起按表中顺序循环切换。
+依赖准备、多配置生成器与其他工具链见[构建指南](../build.md)。直接启动，按 **空格** 翻页，按 **Esc** 退出。三维场景用 WASD 移动、鼠标转向、滚轮缩放，按 **R** 复位。前五页为固定二维图形，第 6、7 页可移动相机。
 
-| 模式 | 可观察内容 |
-| --- | --- |
-| 0 | 彩色雪顶房子 |
-| 1 | 点传递 |
-| 2 | 点生成线段 |
-| 3 | 无雪顶彩色房子 |
-| 4 | 模型三角形爆破 |
-| 5 | 模型法线叠加 |
-| 6 | 统一绿色房子 |
-
-![本仓库模式 0 实测截图](../img/04/09/09_geometry_shader.png)
+| 页 | 左侧 | 右侧 |
+| --- | --- | --- |
+| 1 | 直接绘点 | 传递几何着色器 |
+| 2 | 传递点 | 水平线 |
+| 3 | 传递点 | 绿色房子 |
+| 4 | 绿色房子 | 彩色房子 |
+| 5 | 彩色房子 | 雪顶 |
+| 6 | 普通模型 | 爆破动画 |
+| 7 | 普通模型 | 叠加法线 |
 
 ## 本章整体回顾
 
