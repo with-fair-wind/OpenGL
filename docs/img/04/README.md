@@ -81,7 +81,13 @@
 - 混合　[草叶](03/grass_discard.png) · [深度写入](03/glass_depth.png) · [排序](03/03_blending.png)
 - 面剔除　[正面定义](04/04_face_culling.png) · [正反面分类](04/face_classification.png) · [箱内视角](04/face_inside.png)
 
-05–11 目录中的 `<NN>_<slug>.png` 仍为早期版本模式 0 的实测图，在同一工具链与显卡上交换缓冲前读回默认后缓冲，再无损转为 PNG。
+第 9 批在相同平台截取 05–07 的双视口画面（1000 × 500）。高级数据两种映射在默认颜色下输出一致，第 2 页另展示按 C 后的画面。
+
+- 帧缓冲　[直接绘制与回贴](05/05_framebuffers.png) · [线框](05/frame_wire.png) · [反相](05/frame_invert.png) · [灰度](05/frame_gray.png) · [锐化](05/frame_sharpen.png) · [模糊](05/frame_blur.png) · [边缘检测](05/frame_edges.png)
+- 立方体贴图　[观察平移](06/06_cubemaps.png) · [天空盒顺序](06/sky_order.png) · [箱子](06/cube_glass.png) · [模型](06/model_glass.png)
+- 高级数据　[默认颜色](07/07_advanced_data.png) · [换色后](07/data_colors.png)
+
+08–11 目录中的 `<NN>_<slug>.png` 仍为早期版本模式 0 的实测图，在同一工具链与显卡上交换缓冲前读回默认后缓冲，再无损转为 PNG。
 
 ## 程序资源
 

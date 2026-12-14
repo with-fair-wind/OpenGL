@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 帧缓冲独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 同一相机左右对照。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -41,8 +41,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -183,15 +183,6 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -218,6 +209,45 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题依次标出左、右视口与窗口操作。 */
+constexpr std::array pages{
+    "FBO 1/7 | Direct vs Texture | Space: next, R: reset, Esc: exit",
+    "FBO 2/7 | Scene wire vs Quad wire | Space: next, R: reset, Esc: exit",
+    "FBO 3/7 | Original vs Invert | Space: next, R: reset, Esc: exit",
+    "FBO 4/7 | Mean vs Weighted gray | Space: next, R: reset, Esc: exit",
+    "FBO 5/7 | Original vs Sharpen | Space: next, R: reset, Esc: exit",
+    "FBO 6/7 | Original vs Blur | Space: next, R: reset, Esc: exit",
+    "FBO 7/7 | Original vs Edges | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 1.2F, 5.0F};
+    camera_front = glm::normalize(glm::vec3{0.0F, -0.2F, -1.0F});
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        glfwSetWindowTitle(window, pages[page_index]);
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -243,6 +273,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按帧查询按键状态，翻页和复位由按键回调单独处理。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -363,7 +394,7 @@ void main()
             }
         }
     }
-    frag_color = vec4(color, 1.0);
+    frag_color = effect == 7 ? vec4(1.0, 0.8, 0.25, 1.0) : vec4(color, 1.0);
 }
 )glsl"};
 
@@ -372,17 +403,22 @@ struct render_target {
     GLuint framebuffer{0U};
     GLuint color{0U};
     GLuint depth_stencil{0U};
+    GLuint packed_texture{0U};
+    bool use_texture{false};
     int width{0};
     int height{0};
 };
 
-/** @brief 创建单采样颜色纹理与深度/模板渲染缓冲，并检查完整性。 */
-bool resize_target(gpu_resources& resources, render_target& target, int width, int height) {
+/** @brief 切换深度模板附件或调整尺寸后，核验当前离屏目标。 */
+bool resize_target(gpu_resources& resources, render_target& target, int width, int height,
+                   bool use_texture) {
     if (target.framebuffer == 0U) {
         // OpenGL: 创建用于组织离屏附件的帧缓冲对象。
         glGenFramebuffers(1, &target.framebuffer);
         // OpenGL: 创建纹理对象名称。
         glGenTextures(1, &target.color);
+        glGenTextures(1, &target.packed_texture);
+        resources.textures.push_back(target.packed_texture);
         // OpenGL: 创建不需要普通纹理采样的附件存储对象。
         glGenRenderbuffers(1, &target.depth_stencil);
         resources.framebuffers.push_back(target.framebuffer);
@@ -391,7 +427,8 @@ bool resize_target(gpu_resources& resources, render_target& target, int width, i
     }
     // OpenGL: GL_FRAMEBUFFER 同时设置读目标与写目标。
     glBindFramebuffer(GL_FRAMEBUFFER, target.framebuffer);
-    if (target.width != width || target.height != height) {
+    const bool resized{target.width != width || target.height != height};
+    if (resized) {
         // OpenGL: 绑定纹理到当前活动纹理单元的指定目标。
         glBindTexture(GL_TEXTURE_2D, target.color);
         // OpenGL: 定义纹理图像存储；空指针仅分配空间。
@@ -405,13 +442,27 @@ bool resize_target(gpu_resources& resources, render_target& target, int width, i
         // OpenGL: 将纹理的一个图像层接到当前 FBO。
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.color,
                                0);
-        // OpenGL: 选择后续存储分配使用的 RBO。
-        glBindRenderbuffer(GL_RENDERBUFFER, target.depth_stencil);
-        // OpenGL: 分配单采样深度/模板附件。
-        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
-        // OpenGL: 将渲染缓冲接到 FBO 的指定附件点。
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER,
-                                  target.depth_stencil);
+    }
+    if (resized || target.use_texture != use_texture) {
+        if (use_texture) {
+            // OpenGL: 同一幅 24+8 图像同时提供深度和模板，空数据仅分配存储。
+            glBindTexture(GL_TEXTURE_2D, target.packed_texture);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8, width, height, 0, GL_DEPTH_STENCIL,
+                         GL_UNSIGNED_INT_24_8, nullptr);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D,
+                                   target.packed_texture, 0);
+        } else {
+            // OpenGL: 选择后续存储分配使用的 RBO。
+            glBindRenderbuffer(GL_RENDERBUFFER, target.depth_stencil);
+            // OpenGL: 分配单采样深度/模板附件。
+            glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+            // OpenGL: 将渲染缓冲接到 FBO 的指定附件点。
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER,
+                                      target.depth_stencil);
+        }
+        target.use_texture = use_texture;
         target.width = width;
         target.height = height;
     }
@@ -424,7 +475,7 @@ bool resize_target(gpu_resources& resources, render_target& target, int width, i
     return true;
 }
 
-/** @brief 覆盖整个默认帧缓冲的两个三角形。 */
+/** @brief 覆盖单个视口的两个三角形。 */
 constexpr std::array<float, 18> screen_vertices{-1.0F, -1.0F, 0.0F, 1.0F,  -1.0F, 0.0F,
                                                 1.0F,  1.0F,  0.0F, -1.0F, -1.0F, 0.0F,
                                                 1.0F,  1.0F,  0.0F, -1.0F, 1.0F,  0.0F};
@@ -460,16 +511,13 @@ int run(GLFWwindow* window) {
     const GLuint screen_vao{
         create_vertex_array(resources, screen_vertices.data(), sizeof(screen_vertices))};
     render_target target{};
-    int effect{0};
-    bool previous_space{false};
+    // OpenGL: 后处理编号对应屏幕片段着色器，前两页左边直接画场景。
+    constexpr std::array right_effects{0, 7, 1, 2, 3, 4, 5};
 
     // GLFW: 取得单调计时器秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -477,12 +525,17 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height <= 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
+            last_frame_time = glfwGetTime();
             continue;
         }
-        glViewport(0, 0, width, height);
+        // OpenGL: 两个等大的正方形视口共享投影，奇数宽度多余的一列留在边缘。
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
+        glViewport(0, 0, size, size);
         // OpenGL: 设置之后清除颜色缓冲使用的值。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
 
@@ -491,18 +544,15 @@ int run(GLFWwindow* window) {
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
         glUniformMatrix4fv(uniforms.view, 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
 
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            effect = (effect + 1) % 7;
-        }
-        if (!resize_target(resources, target, width, height)) {
+        const bool direct_left{page_index < 2U};
+        if (!resize_target(resources, target, size, size, direct_left)) {
             return EXIT_FAILURE;
         }
-        // OpenGL: 采样解绑离屏颜色纹理，明确结束上一帧的屏幕读取阶段。
+        // OpenGL: 场景阶段不读取正在写入的附件。
         glBindTexture(GL_TEXTURE_2D, 0);
         glEnable(GL_DEPTH_TEST);
         // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
@@ -510,19 +560,36 @@ int run(GLFWwindow* window) {
         draw_scene(uniforms);
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, width, height);
-        // OpenGL: 关闭指定状态；多阶段绘制结束后恢复下一阶段的前置条件。
+        // OpenGL: 清除整个窗口，避免缩放后留边区域残留上一帧。
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        const bool wireframe{page_index == 1U};
+        if (wireframe) {
+            // OpenGL: 线框只影响默认帧缓冲中的几何，离屏场景始终填充。
+            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        }
+        if (direct_left) {
+            glViewport(left, bottom, size, size);
+            draw_scene(uniforms);
+        }
+        // OpenGL: 屏幕四边形不需要场景深度。
         glDisable(GL_DEPTH_TEST);
-        glClear(GL_COLOR_BUFFER_BIT);
         glUseProgram(screen_program);
         // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
         glUniform1i(screen_texture_uniform, 0);
-        glUniform1i(effect_uniform, effect);
+
         // OpenGL: 选择纹理单元；sampler uniform 中填写相应的零起始索引。
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, target.color);
         glBindVertexArray(screen_vao);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
+        for (int side{direct_left ? 1 : 0}; side < 2; ++side) {
+            glViewport(left + side * size, bottom, size, size);
+            const int left_effect{page_index == 3U ? 6 : 0};
+            glUniform1i(effect_uniform, side == 0 ? left_effect : right_effects[page_index]);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+        }
+        if (wireframe) {
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        }
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -549,8 +616,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height, "OpenGL Lab - 05_framebuffers",
-                                        nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -573,6 +640,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 通过事件捕获两帧之间短暂的按下，回调过滤自动重复。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

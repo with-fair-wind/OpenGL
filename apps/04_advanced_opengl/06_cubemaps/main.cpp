@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 立方体贴图独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 同一相机左右对照。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -50,8 +50,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -192,15 +192,6 @@ GLuint create_vertex_array(gpu_resources& resources, const float* data, GLsizeip
     return vao;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -227,6 +218,42 @@ double last_x{0.0};
 double last_y{0.0};
 bool first_mouse{true};
 
+/** @brief 标题依次标出左、右视口与窗口操作。 */
+constexpr std::array pages{
+    "Cubemap 1/4 | View vs Rotation only | Space: next, R: reset, Esc: exit",
+    "Cubemap 2/4 | Sky first vs Sky last | Space: next, R: reset, Esc: exit",
+    "Cubemap 3/4 | Cube reflection vs Refraction | Space: next, R: reset, Esc: exit",
+    "Cubemap 4/4 | Model reflection vs Refraction | Space: next, R: reset, Esc: exit",
+};
+std::size_t page_index{0U};
+
+/** @brief 让位置、朝向角和滚轮视野回到当前页的起点。 */
+void reset_camera() {
+    camera_position = {0.0F, 1.2F, 5.0F};
+    camera_front = glm::normalize(glm::vec3{0.0F, -0.2F, -1.0F});
+    yaw = glm::degrees(std::atan2(camera_front.z, camera_front.x));
+    pitch = glm::degrees(std::asin(camera_front.y));
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 翻页只处理按下事件，跳过长按时系统发出的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 通知主循环退出，先释放上下文中的资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 让标题与下一帧的对照条件一致。
+        glfwSetWindowTitle(window, pages[page_index]);
+    }
+}
+
 /** @brief 鼠标位移转换为角度，限制俯仰以避免视线与上向量平行。 */
 void mouse_callback(GLFWwindow*, double x, double y) {
     if (first_mouse) {
@@ -252,6 +279,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按帧查询按键状态，翻页和复位由按键回调单独处理。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -280,7 +308,7 @@ constexpr const char* vertex_shader_source{R"glsl(
 #version 330 core
 layout (location = 0) in vec3 a_pos;
 layout (location = 1) in vec3 a_normal;
-uniform bool imported_model;
+
 uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
@@ -306,8 +334,13 @@ uniform samplerCube environment_map;
 uniform vec3 camera_pos;
 uniform mat4 model;
 uniform bool refract_mode;
+uniform bool plain_box;
 void main()
 {
+    if (plain_box) {
+        frag_color = vec4(0.85, 0.45, 0.16, 1.0) * vec4(0.65 + local_pos.y * 0.4, 0.8, 1.0, 1.0);
+        return;
+    }
     vec3 axis = abs(local_pos);
     vec3 normal = axis.x > axis.y && axis.x > axis.z ? vec3(sign(local_pos.x), 0.0, 0.0) :
                   axis.y > axis.z ? vec3(0.0, sign(local_pos.y), 0.0) : vec3(0.0, 0.0, sign(local_pos.z));
@@ -324,11 +357,14 @@ layout (location = 0) in vec3 a_pos;
 out vec3 direction;
 uniform mat4 view;
 uniform mat4 projection;
+uniform bool keep_translation;
+uniform bool sky_last;
 void main()
 {
     direction = a_pos;
-    vec4 position = projection * mat4(mat3(view)) * vec4(a_pos, 1.0);
-    gl_Position = position.xyww;
+    mat4 sky_view = keep_translation ? view : mat4(mat3(view));
+    vec4 position = projection * sky_view * vec4(a_pos * 32.0, 1.0);
+    gl_Position = sky_last ? position.xyww : position;
 }
 )glsl"};
 constexpr const char* sky_fragment_source{R"glsl(
@@ -511,9 +547,12 @@ int run(GLFWwindow* window) {
     const GLint sky_view{uniform_location(sky_program, "view")};
     const GLint sky_projection{uniform_location(sky_program, "projection")};
     const GLint sky_environment{uniform_location(sky_program, "environment_map")};
-    if (model_uniform < 0 || view_uniform < 0 || projection_uniform < 0 || camera_uniform < 0 ||
-        refract_uniform < 0 || environment_uniform < 0 || sky_view < 0 || sky_projection < 0 ||
-        sky_environment < 0) {
+    const GLint translation_uniform{uniform_location(sky_program, "keep_translation")};
+    const GLint last_uniform{uniform_location(sky_program, "sky_last")};
+    const GLint plain_uniform{uniform_location(program, "plain_box")};
+    if (translation_uniform < 0 || last_uniform < 0 || plain_uniform < 0 || model_uniform < 0 ||
+        view_uniform < 0 || projection_uniform < 0 || camera_uniform < 0 || refract_uniform < 0 ||
+        environment_uniform < 0 || sky_view < 0 || sky_projection < 0 || sky_environment < 0) {
         return EXIT_FAILURE;
     }
     const GLuint vao{create_vertex_array(resources, cube_vertices.data(), sizeof(cube_vertices))};
@@ -525,16 +564,11 @@ int run(GLFWwindow* window) {
     }
     // OpenGL: 启用当前示例所需的固定功能状态。
     glEnable(GL_DEPTH_TEST);
-    int mode{0};
-    bool previous_space{false};
 
     // GLFW: 取得单调计时器秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -542,62 +576,80 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height <= 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
+            last_frame_time = glfwGetTime();
             continue;
         }
-        glViewport(0, 0, width, height);
+        // OpenGL: 两个等大的正方形视口共享投影，奇数宽度多余的一列留在边缘。
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         // OpenGL: 设置之后清除颜色缓冲使用的值。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
 
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 4;
-        }
         // OpenGL: 清除已绑定绘制帧缓冲；清除受相关写掩码限制。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
         const glm::mat4 model{glm::rotate(glm::mat4{1.0F}, 0.45F, glm::vec3{0.0F, 1.0F, 0.0F})};
-        glBindVertexArray(vao);
+
         // OpenGL: 选择纹理单元；sampler uniform 中填写相应的零起始索引。
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_CUBE_MAP, cubemap);
-        // OpenGL: 后续 uniform 更新和绘制使用此程序。
-        glUseProgram(program);
-        // OpenGL: GLM 按列存储矩阵，GL_FALSE 表示不转置。
-        glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-        glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
-        // OpenGL: 上传三分量世界空间向量。
-        glUniform3fv(camera_uniform, 1, glm::value_ptr(camera_position));
-        // OpenGL: 写入标量整型或布尔 uniform；sampler 接收纹理单元索引。
-        glUniform1i(environment_uniform, 0);
-        glUniform1i(refract_uniform, (mode % 2) != 0 ? GL_TRUE : GL_FALSE);
-        glUniform1i(imported_uniform, mode >= 2 ? GL_TRUE : GL_FALSE);
-        if (mode >= 2) {
-            draw_model(imported);
+        for (int side{0}; side < 2; ++side) {
+            glViewport(left + side * size, bottom, size, size);
+            const bool sky_last{page_index >= 2U || (page_index == 1U && side == 1)};
+            const auto draw_sky = [&]() {
+                glBindVertexArray(vao);
+                // OpenGL: 最后画的天空盒深度为 1，需要允许与清除值相等。
+                glDepthFunc(sky_last ? GL_LEQUAL : GL_LESS);
+                // OpenGL: 保留场景深度，先画天空盒时也不遮挡后续几何。
+                glDepthMask(GL_FALSE);
+                // OpenGL: 选择天空盒程序后再更新它的 uniform。
+                glUseProgram(sky_program);
+                // OpenGL: GLM 按列存储矩阵，GL_FALSE 表示不转置。
+                glUniformMatrix4fv(sky_view, 1, GL_FALSE, glm::value_ptr(view));
+                glUniformMatrix4fv(sky_projection, 1, GL_FALSE, glm::value_ptr(projection));
+                // OpenGL: sampler 接收纹理单元编号，布尔 uniform 也用整数设置。
+                glUniform1i(sky_environment, 0);
+                glUniform1i(translation_uniform,
+                            page_index == 0U && side == 0 ? GL_TRUE : GL_FALSE);
+                glUniform1i(last_uniform, sky_last ? GL_TRUE : GL_FALSE);
+                // OpenGL: 立方体的 12 个三角形共用位置数据。
+                glDrawArrays(GL_TRIANGLES, 0, 36);
+                glDepthMask(GL_TRUE);
+                glDepthFunc(GL_LESS);
+            };
+            if (!sky_last) {
+                draw_sky();
+            }
+            glBindVertexArray(vao);
+            glUseProgram(program);
+
+            glUniformMatrix4fv(model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+            glUniformMatrix4fv(view_uniform, 1, GL_FALSE, glm::value_ptr(view));
+            glUniformMatrix4fv(projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
+            // OpenGL: 上传三分量世界空间向量。
+            glUniform3fv(camera_uniform, 1, glm::value_ptr(camera_position));
+
+            glUniform1i(environment_uniform, 0);
+            glUniform1i(plain_uniform, page_index < 2U ? GL_TRUE : GL_FALSE);
+            glUniform1i(refract_uniform, side == 1 ? GL_TRUE : GL_FALSE);
+            const bool use_model{page_index == 3U};
+            glUniform1i(imported_uniform, use_model ? GL_TRUE : GL_FALSE);
+            if (use_model) {
+                draw_model(imported);
+            } else {
+                glDrawArrays(GL_TRIANGLES, 0, 36);
+            }
+            if (sky_last) {
+                draw_sky();
+            }
         }
-        // OpenGL: 按照当前 VAO 和程序解释顶点并提交图元。
-        else {
-            glDrawArrays(GL_TRIANGLES, 0, 36);
-        }
-        // OpenGL: 天空盒投影后 z/w=1；允许等于清除深度，且不写回深度缓冲。
-        glBindVertexArray(vao);
-        // OpenGL: 指定新片段深度与存储深度之间的比较函数。
-        glDepthFunc(GL_LEQUAL);
-        // OpenGL: 只控制深度写入，不关闭深度比较。
-        glDepthMask(GL_FALSE);
-        glUseProgram(sky_program);
-        glUniformMatrix4fv(sky_view, 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(sky_projection, 1, GL_FALSE, glm::value_ptr(projection));
-        glUniform1i(sky_environment, 0);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-        glDepthMask(GL_TRUE);
-        glDepthFunc(GL_LESS);
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -624,8 +676,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height, "OpenGL Lab - 06_cubemaps",
-                                        nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -648,6 +700,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 通过事件捕获两帧之间短暂的按下，回调过滤自动重复。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

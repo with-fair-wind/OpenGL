@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 高级数据独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 交错与分块布局左右对照。空格切换映射和复制路径，C 换色，Esc 退出。
  */
 
 #include <algorithm>
@@ -15,7 +15,6 @@
 #include <memory>
 #include <random>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include <glad/glad.h>
@@ -42,8 +41,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -209,6 +208,34 @@ void main()
 }
 )glsl"};
 
+/** @brief 标题依次标出左、右视口与窗口操作。 */
+constexpr std::array pages{
+    "Buffers 1/2 | Interleaved vs Batched (range, COPY_READ) | Space: next, C: colors, Esc: exit",
+    "Buffers 2/2 | Interleaved vs Batched (whole, ARRAY) | Space: next, C: colors, Esc: exit",
+};
+std::size_t page_index{0U};
+bool alternate_colors{false};
+bool upload_pending{true};
+
+/** @brief 仅在数据或演示路径改变时重写缓冲，避免每帧映射。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 由主循环在上下文销毁前释放资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    } else if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        // GLFW: 标题区分输出相同的两条缓冲复制路径。
+        glfwSetWindowTitle(window, pages[page_index]);
+        upload_pending = true;
+    } else if (key == GLFW_KEY_C) {
+        alternate_colors = !alternate_colors;
+        upload_pending = true;
+    }
+}
+
 /** @brief 在当前有效上下文内创建资源并运行渲染循环。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
@@ -219,8 +246,19 @@ int run(GLFWwindow* window) {
     }
     constexpr std::array<float, 9> positions{-0.75F, -0.6F, 0.0F, 0.75F, -0.6F,
                                              0.0F,   0.0F,  0.7F, 0.0F};
-    constexpr std::array<float, 9> colors{1.0F, 0.2F, 0.15F, 0.15F, 0.9F, 0.25F, 0.2F, 0.4F, 1.0F};
-    const GLuint vao{create_vertex_array(resources, nullptr, sizeof(positions) + sizeof(colors))};
+    constexpr std::array<float, 9> original{1.0F,  0.2F, 0.15F, 0.15F, 0.9F,
+                                            0.25F, 0.2F, 0.4F,  1.0F};
+    constexpr std::array<float, 9> alternate{0.1F,  0.8F, 1.0F,  0.95F, 0.2F,
+                                             0.75F, 1.0F, 0.85F, 0.1F};
+    std::array<float, 18> interleaved{};
+    const GLuint reference_vao{create_vertex_array(resources, nullptr, sizeof(interleaved))};
+    const GLuint reference_vbo{resources.buffers.back()};
+    // OpenGL: 每个顶点连续存放三个位置分量和三个颜色分量。
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float),
+                          reinterpret_cast<const void*>(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    const GLuint vao{create_vertex_array(resources, nullptr, sizeof(positions) + sizeof(original))};
     const GLuint vbo{resources.buffers.back()};
     // OpenGL: 更新已分配存储中的指定字节范围，不能扩大容量。
     glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(positions), positions.data());
@@ -230,13 +268,23 @@ int run(GLFWwindow* window) {
     constexpr GLintptr color_offset{sizeof(positions)};
     glBindBuffer(GL_COPY_READ_BUFFER, staging);
     // OpenGL: 在颜色前保留一段未使用的空间，以演示从非零偏移开始的范围映射。
-    glBufferData(GL_COPY_READ_BUFFER, color_offset + sizeof(colors), nullptr, GL_STATIC_DRAW);
+    glBufferData(GL_COPY_READ_BUFFER, color_offset + sizeof(original), nullptr, GL_STATIC_DRAW);
     const auto upload_colors = [&](bool map_range) {
-        glBindBuffer(GL_COPY_READ_BUFFER, staging);
+        const auto& colors{alternate_colors ? alternate : original};
+        for (std::size_t i{0U}; i < 3U; ++i) {
+            std::copy_n(positions.data() + 3U * i, 3U, interleaved.data() + 6U * i);
+            std::copy_n(colors.data() + 3U * i, 3U, interleaved.data() + 6U * i + 3U);
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, reference_vbo);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(interleaved), interleaved.data());
+
+        // OpenGL: 同一份暂存数据既可绑定到专用复制源，也可沿用数组缓冲目标。
+        const GLenum source{static_cast<GLenum>(map_range ? GL_COPY_READ_BUFFER : GL_ARRAY_BUFFER)};
+        glBindBuffer(source, staging);
         // OpenGL: 可映射指定字节范围或整个存储，使用前均须检查指针。
-        void* mapped{map_range ? glMapBufferRange(GL_COPY_READ_BUFFER, color_offset, sizeof(colors),
-                                                  GL_MAP_WRITE_BIT)
-                               : glMapBuffer(GL_COPY_READ_BUFFER, GL_WRITE_ONLY)};
+        void* mapped{map_range
+                         ? glMapBufferRange(source, color_offset, sizeof(colors), GL_MAP_WRITE_BIT)
+                         : glMapBuffer(source, GL_WRITE_ONLY)};
         if (mapped == nullptr) {
             std::cerr << "Buffer mapping failed\n";
             return false;
@@ -246,22 +294,16 @@ int run(GLFWwindow* window) {
         auto* color_destination{map_range ? mapped_bytes : mapped_bytes + color_offset};
         std::memcpy(color_destination, colors.data(), sizeof(colors));
         // OpenGL: 解除映射后指针失效，GL_FALSE 表示内容已损坏。
-        if (glUnmapBuffer(GL_COPY_READ_BUFFER) != GL_TRUE) {
+        if (glUnmapBuffer(source) != GL_TRUE) {
             std::cerr << "Mapped buffer contents became invalid\n";
             return false;
         }
         glBindBuffer(GL_COPY_WRITE_BUFFER, vbo);
         // OpenGL: 在两个已分配缓冲的字节区间之间复制数据。
-        glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, color_offset, color_offset,
+        glCopyBufferSubData(source, GL_COPY_WRITE_BUFFER, color_offset, color_offset,
                             sizeof(colors));
         return true;
     };
-
-    bool map_range{true};
-    if (!upload_colors(map_range)) {
-        return EXIT_FAILURE;
-    }
-    bool previous_space{false};
 
     // OpenGL: 分块布局 [全部位置][全部颜色]；颜色起点是位置块的字节数。
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
@@ -271,30 +313,25 @@ int run(GLFWwindow* window) {
 
     // GLFW: 检查窗口关闭请求，不在这里销毁上下文。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        // GLFW: 查询 GLFW 缓存的按键状态。
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
-        const bool space_down{glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS};
-        if (!std::exchange(previous_space, space_down) && space_down) {
-            map_range = !map_range;
-            if (!upload_colors(map_range)) {
+        if (upload_pending) {
+            if (!upload_colors(page_index == 0U)) {
                 return EXIT_FAILURE;
             }
-            // GLFW: 两种方法写入相同颜色数据，标题用于区分当前路径。
-            glfwSetWindowTitle(window, map_range ? "OpenGL Lab - Map buffer range [Space]"
-                                                 : "OpenGL Lab - Map entire buffer [Space]");
+            upload_pending = false;
         }
         int width{0};
         int height{0};
         // GLFW: 取得实际附件像素尺寸，包括高 DPI 比例。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height <= 0) {
             // GLFW: 最小化时等待事件，避免零尺寸分配和忙循环。
             glfwWaitEvents();
             continue;
         }
-        glViewport(0, 0, width, height);
+        // OpenGL: 两个等大的正方形视口共享投影，奇数宽度多余的一列留在边缘。
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         // OpenGL: 设置之后清除颜色缓冲使用的值。
         glClearColor(0.045F, 0.06F, 0.09F, 1.0F);
 
@@ -302,9 +339,12 @@ int run(GLFWwindow* window) {
         glClear(GL_COLOR_BUFFER_BIT);
         // OpenGL: 后续 uniform 更新和绘制使用此程序。
         glUseProgram(program);
-        glBindVertexArray(vao);
-        // OpenGL: 按照当前 VAO 和程序解释顶点并提交图元。
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        for (int side{0}; side < 2; ++side) {
+            glViewport(left + side * size, bottom, size, size);
+            glBindVertexArray(side == 0 ? reference_vao : vao);
+            // OpenGL: 两个 VAO 的属性来自不同布局，顶点着色器看到的值应相同。
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+        }
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -331,8 +371,8 @@ int main() {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
     // GLFW: 创建窗口及其 OpenGL 上下文。
-    GLFWwindow* window{glfwCreateWindow(window_width, window_height,
-                                        "OpenGL Lab - Map buffer range [Space]", nullptr, nullptr)};
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, pages[page_index], nullptr, nullptr)};
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window\n";
         // GLFW: 窗口与 GPU 资源释放后终止 GLFW。
@@ -355,6 +395,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 通过事件捕获两帧之间短暂的按下，回调过滤自动重复。
+    glfwSetKeyCallback(window, key_callback);
 
     // GLFW: 请求与显示刷新同步，避免无界空转。
     glfwSwapInterval(1);

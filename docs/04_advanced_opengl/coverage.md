@@ -1,6 +1,23 @@
 # 第 04 章上游覆盖与验证记录
 
-## 第 8 批 · 01–04 窗口对照与正文复核 · 待人工审核
+## 第 9 批 · 05–07 窗口对照与正文复核 · 待人工审核
+
+沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与 26 项标题见[逐小节对应](#逐小节对应)。操作见[窗口对照](README.md#窗口对照)，页码从 1 开始，取代本批三篇的历史模式编号。
+
+| 英文核校 | 讲解与案例 | 保留差异的原因 |
+| --- | --- | --- |
+| [帧缓冲](https://learnopengl.com/Advanced-OpenGL/Framebuffers) | 按读写目标、完整性、两种附件、两遍绘制、反相、两种灰度和三个核的顺序展开。保留屏幕边缘译注、后视镜及自选核练习。 | 允许仅深度目标，区分绑定与附加。3.3 核心用组合深度模板纹理或 RBO，补充读回和窗口交换边界。沿用程序格纹，颜色纹理按单视口大小分配。核按实际纹素间距取样，说明权重和与负响应。 |
+| [立方体贴图](https://learnopengl.com/Advanced-OpenGL/Cubemaps) | 六面顺序、纹理参数、加载、去平移、先画与后画、反射、折射、动态环境原理和反射贴图练习。 | 按轴向和实际文件说明正负 Z。区分裁剪、NDC 与窗口深度，后画用 `GL_LEQUAL`，不推断固定性能收益。保留背包教学图，实际导入 stage.obj。恢复折射率表，明确入射方向、相对折射率与单界面近似。练习资源按纳米装与环境光贴图字段说明。 |
+| [高级数据](https://learnopengl.com/Advanced-OpenGL/Advanced-Data) | 预留、分段上传、映射和解除映射、交错与分块、两种绑定方式复制。 | 字节范围用半开区间。原文位置、法线、UV 三块的步骤保留，程序用位置与颜色说明相同步长规则。暂存缓冲留出 36 字节，范围映射与整体映射采用不同指针起点。两种复制源均可在窗口切换。 |
+
+核校依据包括 [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) §2.9、§3.8.10、§4.1.5、§4.4，[GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 的几何及纹理函数、[独立模板纹理扩展](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_texture_stencil8.txt)和 [GLFW 3.4 输入说明](https://www.glfw.org/docs/3.4/input_guide.html)。
+
+- **内容与资源**　34 段源码（13、14、7）逐字匹配对应 `main.cpp`。17 个本地底本图像文件（7、10、0）按引用顺序和图片清单的 Git blob 哈希复核。后视镜练习的外部效果图与解答链接保留。三篇标题、提示、练习、进阶、回顾、下一节及本地链接和锚点已核对。
+- **窗口与画面**　Windows、MinGW GCC Debug、GTX 1660。三个目标共 13 页，验证空格翻页、忽略重复事件、回到首页、窗口标题、缩放至 761 × 517 和 971 × 351、Esc 退出。05、06 末页逐键检查 W/A/S/D、滚轮与 R 复位。05 在两种缩放尺寸下重走全部页并确认返回首页画面一致。07 在两种映射下切换颜色。三个程序退出码为 0，标准错误为空。见[双视口截图](../img/04/README.md#本仓库实测图)。
+- **像素复核**　初始视角下，直接渲染与回贴、天空盒先画与后画、交错与分块均得到相同的左右像素。07 换色后左右仍一致。用截图原色逐像素验证反相和两种灰度。锐化、模糊与边缘检测各取含边界的 101 × 101 个位置，按边缘延拓独立计算，三个通道的最大绝对误差分别为 0、0.5、0 个 8 位色阶。
+- **边界**　未测鼠标转向、其他工具链和显卡、异常注入、性能及本批之外示例。动态捕获为原文概念，后视镜、自选滤镜和反射贴图保留为练习。
+
+## 第 8 批 · 01–04 窗口对照与正文复核 · 已提交
 
 沿用 [LearnOpenGL CN 固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)（`new-theme`，`331560886468e28f28326429334fc48470f9c27b`）。[逐小节对应](#逐小节对应)列出文件路径和 18 项标题，前四例按[窗口页码](README.md#窗口对照)查找。以下记录优先于历史模式编号与旧稿行号。
 
@@ -100,7 +117,7 @@
 
 ## 逐小节对应
 
-前四例从第 1 页起编号，后七例从模式 0 起编号。可观察行为见各篇示例表；同一目标的二维与三维模式明确分开。模式只验证它实际实现的路径，不替代内容检查。
+前七例从第 1 页起编号，后四例从模式 0 起编号。可观察行为见各篇示例表；同一目标的二维与三维模式明确分开。模式只验证它实际实现的路径，不替代内容检查。
 
 
 ### 01 深度测试
@@ -175,17 +192,17 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 帧缓冲 | [帧缓冲](05_framebuffers.md#帧缓冲)（H1） | `05_framebuffers`：0–6 | `framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`、`05_framebuffers.png`；公式：展示3组/行内6处 | 已覆盖；相关模式通过 |
-| ## 创建一个帧缓冲 | [创建一个帧缓冲](05_framebuffers.md#创建一个帧缓冲)（H2） | `05_framebuffers`：所有模式的 resize_target | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ### 纹理附件 | [纹理附件](05_framebuffers.md#纹理附件)（H3） | `05_framebuffers`：颜色纹理与深度纹理概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖（概念） |
-| ### 渲染缓冲对象附件 | [渲染缓冲对象附件](05_framebuffers.md#渲染缓冲对象附件)（H3） | `05_framebuffers`：组合深度/模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ## 渲染到纹理 | [渲染到纹理](05_framebuffers.md#渲染到纹理)（H2） | `05_framebuffers`：0；两遍渲染 | `framebuffers_screen_texture.png`；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| # 后期处理 | [后期处理](05_framebuffers.md#后期处理)（H2） | `05_framebuffers`：1–6 | `framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`；公式：展示3组/行内5处 | 已覆盖；相关模式通过 |
-| ### 反相 | [反相](05_framebuffers.md#反相)（H3） | `05_framebuffers`：1 | `framebuffers_inverse.png`；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| ### 灰度 | [灰度](05_framebuffers.md#灰度)（H3） | `05_framebuffers`：2 / 6 | `framebuffers_grayscale.png`；公式：展示0组/行内2处 | 已覆盖；相关模式通过 |
-| ## 核效果 | [核效果](05_framebuffers.md#核效果)（H3） | `05_framebuffers`：3；核的公式与循环 | `framebuffers_sharpen.png`；公式：展示1组/行内2处 | 已覆盖；相关模式通过 |
-| ### 模糊 | [模糊](05_framebuffers.md#模糊)（H3） | `05_framebuffers`：4 | `framebuffers_blur.png`；公式：展示1组/行内0处 | 已覆盖；相关模式通过 |
-| ### 边缘检测 | [边缘检测](05_framebuffers.md#边缘检测)（H3） | `05_framebuffers`：5 | `framebuffers_edge_detection.png`；公式：展示1组/行内0处 | 已覆盖；相关模式通过 |
+| # 帧缓冲 | [帧缓冲](05_framebuffers.md#帧缓冲)（H1） | `05_framebuffers` 第 1–7 页，离屏渲染和后处理 | `framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`、`05_framebuffers.png` | 已核对，窗口已复验，待审核 |
+| ## 创建一个帧缓冲 | [创建一个帧缓冲](05_framebuffers.md#创建一个帧缓冲)（H2） | `05_framebuffers` 第 1–7 页，绑定、分配与完整性检查 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
+| ### 纹理附件 | [纹理附件](05_framebuffers.md#纹理附件)（H3） | `05_framebuffers` 第 1–7 页，颜色纹理。第 1、2 页另用组合深度模板纹理 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
+| ### 渲染缓冲对象附件 | [渲染缓冲对象附件](05_framebuffers.md#渲染缓冲对象附件)（H3） | `05_framebuffers` 第 3–7 页，组合深度模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
+| ## 渲染到纹理 | [渲染到纹理](05_framebuffers.md#渲染到纹理)（H2） | `05_framebuffers` 第 1、2 页，直接绘制与离屏回贴、线框 | `framebuffers_screen_texture.png`、`container.jpg`、`05_framebuffers.png`、`frame_wire.png` | 已核对，窗口已复验，待审核 |
+| # 后期处理 | [后期处理](05_framebuffers.md#后期处理)（H2） | `05_framebuffers` 第 3–7 页，屏幕着色器 | `framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png` | 已核对，窗口已复验，待审核 |
+| ### 反相 | [反相](05_framebuffers.md#反相)（H3） | `05_framebuffers` 第 3 页，原色与反相 | `framebuffers_inverse.png`、1−RGB、`frame_invert.png` | 已核对，窗口已复验，待审核 |
+| ### 灰度 | [灰度](05_framebuffers.md#灰度)（H3） | `05_framebuffers` 第 4 页，平均与加权灰度 | `framebuffers_grayscale.png`、等权平均与亮度权重、`frame_gray.png` | 已核对，窗口已复验，待审核 |
+| ## 核效果 | [核效果](05_framebuffers.md#核效果)（H3） | `05_framebuffers` 第 5 页，邻域与锐化 | `framebuffers_sharpen.png`、两组 3×3 矩阵、`frame_sharpen.png` | 已核对，窗口已复验，待审核 |
+| ### 模糊 | [模糊](05_framebuffers.md#模糊)（H4） | `05_framebuffers` 第 6 页，归一化模糊核 | `framebuffers_blur.png`、权重和 16、`frame_blur.png` | 已核对，窗口已复验，待审核 |
+| ### 边缘检测 | [边缘检测](05_framebuffers.md#边缘检测)（H4） | `05_framebuffers` 第 7 页，拉普拉斯核与边缘译注 | `framebuffers_edge_detection.png`、中心 −8、`frame_edges.png` | 已核对，窗口已复验，待审核 |
 | ## 练习 | [练习](05_framebuffers.md#练习)（H2） | `05_framebuffers`：原后视镜/自选核练习 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
 
 图片/公式：`container.jpg`、`framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`
@@ -199,17 +216,17 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 立方体贴图 | [立方体贴图](06_cubemaps.md#立方体贴图)（H1） | `06_cubemaps`：0–3 | `cubemaps_sampling.png`、`cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`、`cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、`06_cubemaps.png`；公式：展示0组/行内7处 | 已覆盖；相关模式通过 |
-| ## 创建立方体贴图 | [创建立方体贴图](06_cubemaps.md#创建立方体贴图)（H2） | `06_cubemaps`：load_cubemap；六面约定 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| # 天空盒 | [天空盒](06_cubemaps.md#天空盒)（H2） | `06_cubemaps`：0–3 的背景 | `cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| ## 加载天空盒 | [加载天空盒](06_cubemaps.md#加载天空盒)（H3） | `06_cubemaps`：六张 JPG 解码/上传 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ## 显示天空盒 | [显示天空盒](06_cubemaps.md#显示天空盒)（H3） | `06_cubemaps`：sky program；去除平移 | `cubemaps_skybox_result.png` | 已覆盖；相关模式通过 |
-| ## 优化 | [优化](06_cubemaps.md#优化)（H3） | `06_cubemaps`：所有模式；后画与 LEQUAL | ；公式：展示0组/行内1处 | 已覆盖；相关模式通过 |
-| # 环境映射 | [环境映射](06_cubemaps.md#环境映射)（H2） | `06_cubemaps`：0–3 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`；公式：展示0组/行内6处 | 已覆盖；相关模式通过 |
-| ## 反射 | [反射](06_cubemaps.md#反射)（H3） | `06_cubemaps`：0 / 2 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`；公式：展示0组/行内4处 | 已覆盖；相关模式通过 |
-| ## 折射 | [折射](06_cubemaps.md#折射)（H3） | `06_cubemaps`：1 / 3 | `cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`；公式：展示0组/行内2处 | 已覆盖；相关模式通过 |
+| # 立方体贴图 | [立方体贴图](06_cubemaps.md#立方体贴图)（H1） | `06_cubemaps` 第 1–4 页，方向采样 | `cubemaps_sampling.png`、`cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`、`cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、`06_cubemaps.png` | 已核对，窗口已复验，待审核 |
+| ## 创建立方体贴图 | [创建立方体贴图](06_cubemaps.md#创建立方体贴图)（H2） | `06_cubemaps` 第 1–4 页，六个目标及面顺序 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
+| # 天空盒 | [天空盒](06_cubemaps.md#天空盒)（H2） | `06_cubemaps` 第 1–4 页，场景背景 | `cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png` | 已核对，窗口已复验，待审核 |
+| ## 加载天空盒 | [加载天空盒](06_cubemaps.md#加载天空盒)（H3） | `06_cubemaps` 第 1–4 页，六张照片解码与上传 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
+| ## 显示天空盒 | [显示天空盒](06_cubemaps.md#显示天空盒)（H3） | `06_cubemaps` 第 1 页，完整观察矩阵与仅旋转 | `cubemaps_skybox_result.png`、`06_cubemaps.png` | 已核对，窗口已复验，待审核 |
+| ## 优化 | [优化](06_cubemaps.md#优化)（H3） | `06_cubemaps` 第 2 页，先画与后画 | z/w = 1、`sky_order.png` | 已核对，窗口已复验，待审核 |
+| # 环境映射 | [环境映射](06_cubemaps.md#环境映射)（H2） | `06_cubemaps` 第 3、4 页，箱子与导入模型 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png` | 已核对，窗口已复验，待审核 |
+| ## 反射 | [反射](06_cubemaps.md#反射)（H3） | `06_cubemaps` 第 3、4 页左侧，入射方向与法线 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、反射向量公式、`cube_glass.png` | 已核对，窗口已复验，待审核 |
+| ## 折射 | [折射](06_cubemaps.md#折射)（H3） | `06_cubemaps` 第 3、4 页右侧，单界面折射 | `cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、斯涅尔定律与折射率表、`model_glass.png` | 已核对，窗口已复验，待审核 |
 | ## 动态环境贴图 | [动态环境贴图](06_cubemaps.md#动态环境贴图)（H3） | `06_cubemaps`：六遍捕获流程，原文概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖（概念） |
-| ## 练习 | [练习](06_cubemaps.md#练习)（H2） | `06_cubemaps`：原反射图练习；三项提示 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
+| ## 练习 | [练习](06_cubemaps.md#练习)（H2） | `06_cubemaps`：原反射图练习；三项提示 | `cubemaps_reflection_map.png`、纳米装压缩包 | 已保留原练习 |
 
 图片/公式：`cubemaps_sampling.png`、`cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`、`cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、`cubemaps_reflection_map.png`
 
@@ -222,13 +239,13 @@
 
 | 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 高级数据 | [高级数据](07_advanced_data.md#高级数据)（H1） | `07_advanced_data`：按空格切换 0 / 1；分配、子区更新、从非零偏移映射颜色块、整体映射 | `07_advanced_data.png`；公式：展示0组/行内3处 | 已覆盖；相关模式通过 |
-| ## 分批顶点属性 | [分批顶点属性](07_advanced_data.md#分批顶点属性)（H2） | `07_advanced_data`：位置和颜色分块；法线/UV 推广 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
-| ## 复制缓冲 | [复制缓冲](07_advanced_data.md#复制缓冲)（H2） | `07_advanced_data`：两绑定目标复制；原替代绑定说明 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖；相关模式通过 |
+| # 高级数据 | [高级数据](07_advanced_data.md#高级数据)（H1） | `07_advanced_data` 第 1、2 页，预留、子区更新与映射 | `07_advanced_data.png`、偏移半开区间 | 已核对，窗口已复验，待审核 |
+| ## 分批顶点属性 | [分批顶点属性](07_advanced_data.md#分批顶点属性)（H2） | `07_advanced_data` 第 1、2 页，交错与分块，法线和 UV 推广 | `07_advanced_data.png` | 已核对，窗口已复验，待审核 |
+| ## 复制缓冲 | [复制缓冲](07_advanced_data.md#复制缓冲)（H2） | `07_advanced_data` 第 1、2 页，两种复制源绑定，C 换色 | `data_colors.png` | 已核对，窗口已复验，待审核 |
 
 图片/公式：上游无图片；本仓库新增数据流全景图。
 
-非标题内容项：分配与子区更新、完整与范围映射、分块位置和颜色并推广到法线及 UV、双绑定复制。偏移范围用半开区间。按 OpenGL 3.3 Core §2.9 明确 `glUnmapBuffer` 返回 `GL_FALSE` 时数据内容未定义，本例先报告错误再退出。实际摘录、截图与练习见正文。
+非标题内容项：分配与子区更新、完整与范围映射、分块位置和颜色并推广到法线及 UV、双绑定复制。偏移范围用半开区间。按 OpenGL 3.3 Core §2.9 明确 `glUnmapBuffer` 返回 `GL_FALSE` 时数据内容未定义，本例先报告错误再退出。实际摘录与截图见正文。原篇没有单独的练习。
 
 
 ### 08 高级 GLSL
