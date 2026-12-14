@@ -339,7 +339,7 @@ GLFW/GLAD 初始化、着色器编译链接、必需 uniform、缓冲映射、FB
 
 ## 高级光照示例
 
-第 05 章沿用相同 preset 与依赖，共 10 个独立目标，01–06 共 38 页左右对照，07–10 共 25 个模式。完整教程与上游对应见[章节索引](05_advanced_lighting/README.md)和[覆盖清单](05_advanced_lighting/coverage.md)。GLSL 仍内嵌，资源从编译时 `OPENGL_LAB_ASSET_ROOT` 解析，不依赖启动目录。
+第 05 章沿用相同 preset 与依赖，共 10 个独立目标，01–08 共 48 页左右对照，09–10 共 15 个模式。完整教程与上游对应见[章节索引](05_advanced_lighting/README.md)和[覆盖清单](05_advanced_lighting/coverage.md)。GLSL 仍内嵌，资源从编译时 `OPENGL_LAB_ASSET_ROOT` 解析，不依赖启动目录。
 
 | 示例目录 | 目标名称 | 页数或模式数与主要观察项 |
 | --- | --- | --- |
@@ -349,8 +349,8 @@ GLFW/GLAD 初始化、着色器编译链接、必需 uniform、缓冲映射、FB
 | `04_point_shadows` | `05_advanced_lighting__04_point_shadows` | 6 页，径向距离、采样方向、半径与逐面六遍/分层绘制 |
 | `05_normal_mapping` | `05_advanced_lighting__05_normal_mapping` | 5 页，正面与旋转平面、两种光照空间、Assimp 模型 |
 | `06_parallax_mapping` | `05_advanced_lighting__06_parallax_mapping` | 6 页，基本偏移、偏移限制、边界、分层与两种材质的 POM |
-| `07_hdr` | `05_advanced_lighting__07_hdr` | 5：HDR；完整编号见各篇模式表 |
-| `08_bloom` | `05_advanced_lighting__08_bloom` | 5：泛光；完整编号见各篇模式表 |
+| `07_hdr` | `05_advanced_lighting__07_hdr` | 5 页，定点与浮点存储、直通、色调映射和曝光 |
+| `08_bloom` | `05_advanced_lighting__08_bloom` | 5 页，亮区提取、水平和垂直模糊、合成与曝光 |
 | `09_deferred_shading` | `05_advanced_lighting__09_deferred_shading` | 8：延迟着色法；完整编号见各篇模式表 |
 | `10_ssao` | `05_advanced_lighting__10_ssao` | 7：SSAO；完整编号见各篇模式表 |
 
@@ -360,7 +360,7 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
 .\build\mingw-gcc-debug\apps\05_advanced_lighting\10_ssao\05_advanced_lighting__10_ssao.exe
 ```
 
-所有示例 Esc 退出，WASD/鼠标控制相机，滚轮缩放 FOV。01–06 按空格从第 1 页循环翻页，按 `R` 复位相机和视野，见[窗口对照](05_advanced_lighting/README.md#窗口对照)。07–10 按空格从模式 0 循环切换。05_normal_mapping 按 L 启停光源移动，第 2–4 页按 G 切换地面、T 启停墙面旋转。06_parallax_mapping 的 Q/E 减少/增加深度尺度，范围为 0–0.25。两例按 R 也会恢复演示参数。07_hdr 和 08_bloom 的 Q/E 调曝光。多配置生成器运行路径在目标目录下增加 `Debug/Release` 层。
+所有示例 Esc 退出，WASD/鼠标控制相机，滚轮缩放 FOV。01–08 按空格从第 1 页循环翻页，按 `R` 复位相机和视野，见[窗口对照](05_advanced_lighting/README.md#窗口对照)。09–10 按空格从模式 0 循环切换。05_normal_mapping 按 L 启停光源移动，第 2–4 页按 G 切换地面、T 启停墙面旋转。06_parallax_mapping 的 Q/E 减少/增加深度尺度，范围为 0–0.25。两例按 R 也会恢复演示参数。07_hdr 和 08_bloom 按住 Q/E 调基准曝光（0.05–10），R 恢复为 1。07_hdr 第 2 页不用曝光，按 P 切换左侧直通与截断，R 关闭直通。多配置生成器运行路径在目标目录下增加 `Debug/Release` 层。
 
 02_gamma_correction 使用明确的 GL_SRGB8_ALPHA8 离屏附件演示硬件输出编码，随后关闭 sRGB 转换并复制编码值到窗口；不假设默认后缓冲响应 GLFW sRGB 请求。09_deferred_shading 在同尺寸、同 D24S8 格式的两个自建目标之间复制深度，再画正向光源标记，最后统一输出。所有需要可变尺寸附件的目标按帧缓冲物理像素更新，最小化时暂停绘制。
 

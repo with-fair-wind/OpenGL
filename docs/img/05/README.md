@@ -101,7 +101,7 @@
 
 ## 本仓库截图
 
-第 11–13 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
+第 11–14 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
 
 - 高级光照　[低指数](01/01_advanced_lighting.png) · [同指数](01/same_exponent.png) · [8 与 32](01/exponents.png) · [8 与 16](01/switch.png)
 - Gamma 校正　[整体流程](02/02_gamma_correction.png) · [遗漏解码](02/missing_decode.png) · [两种解码](02/input.png) · [两种编码](02/output.png) · [重复编码](02/twice.png) · [衰减](02/attenuation.png)
@@ -109,7 +109,9 @@
 - 点光源阴影　[开关](04/04_point_shadows.png) · [距离](04/point_distance.png) · [网格](04/point_grid.png) · [方向](04/point_directions.png) · [半径](04/point_radius.png) · [六遍与分层](04/point_six_pass.png)
 - 法线贴图　[正面](05/05_normal_mapping.png) · [旋转](05/normal_rotated.png) · [地面（第 2 页按 G）](05/normal_ground.png) · [几何法线](05/05_normal_mapping_mapped.png) · [两种光照空间](05/normal_spaces.png) · [箱子](05/normal_assimp.png)
 - 视差贴图　[基本偏移](06/06_parallax_mapping.png) · [偏移限制](06/parallax_limited.png) · [越界](06/parallax_edges.png) · [层数](06/parallax_layers.png) · [砖墙](06/06_parallax_mapping_mapped.png) · [玩具箱](06/parallax_toy.png)
+- HDR　[存储格式](07/07_hdr.png) · [直通（第 2 页按 P）](07/hdr_raw.png) · [截断与 Reinhard](07/hdr_compare_reinhard.png) · [映射曲线](07/hdr_curves.png) · [低曝光](07/hdr_low.png) · [高曝光](07/hdr_high.png)
+- 泛光　[合成](08/08_bloom.png) · [亮区](08/bloom_bright.png) · [两个方向](08/bloom_axes.png) · [五轮模糊](08/bloom_blurred_passes.png) · [曝光](08/bloom_exposure.png)
 
-07–10 的 `<NN>_<slug>.png` 来自各自的模式 0。在相同平台运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG。截图仅用于展示对应场景。
+09–10 的 `<NN>_<slug>.png` 来自各自的模式 0。在相同平台运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG。截图仅用于展示对应场景。
 
 03 另保留早期单视口截图 [未检查](03/shadow_far_plane_wrong.png)（旧模式 10）与 [已检查](03/shadow_far_plane_fixed.png)（旧模式 4），使用相同光源投影和视角，分别显示遗漏远平面范围检查与修正后的结果。
