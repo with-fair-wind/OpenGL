@@ -101,13 +101,15 @@
 
 ## 本仓库截图
 
-第 11、12 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
+第 11–13 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
 
 - 高级光照　[低指数](01/01_advanced_lighting.png) · [同指数](01/same_exponent.png) · [8 与 32](01/exponents.png) · [8 与 16](01/switch.png)
 - Gamma 校正　[整体流程](02/02_gamma_correction.png) · [遗漏解码](02/missing_decode.png) · [两种解码](02/input.png) · [两种编码](02/output.png) · [重复编码](02/twice.png) · [衰减](02/attenuation.png)
 - 阴影映射　[开关](03/03_shadow_mapping.png) · [光源深度](03/shadow_light_depth.png) · [失真](03/shadow_acne.png) · [悬浮](03/shadow_panning.png) · [剔除](03/shadow_front_cull.png) · [环绕](03/shadow_wrap.png) · [远平面](03/shadow_far_check.png) · [PCF](03/shadow_pcf.png) · [投影深度](03/shadow_projection_depth.png) · [线性化](03/shadow_linear_depth.png) · [投影阴影](03/shadow_projection_pcf.png)
 - 点光源阴影　[开关](04/04_point_shadows.png) · [距离](04/point_distance.png) · [网格](04/point_grid.png) · [方向](04/point_directions.png) · [半径](04/point_radius.png) · [六遍与分层](04/point_six_pass.png)
+- 法线贴图　[正面](05/05_normal_mapping.png) · [旋转](05/normal_rotated.png) · [地面（第 2 页按 G）](05/normal_ground.png) · [几何法线](05/05_normal_mapping_mapped.png) · [两种光照空间](05/normal_spaces.png) · [箱子](05/normal_assimp.png)
+- 视差贴图　[基本偏移](06/06_parallax_mapping.png) · [偏移限制](06/parallax_limited.png) · [越界](06/parallax_edges.png) · [层数](06/parallax_layers.png) · [砖墙](06/06_parallax_mapping_mapped.png) · [玩具箱](06/parallax_toy.png)
 
-05–10 的 `<NN>_<slug>.png` 来自各自的模式 0。法线与视差另保存 `_mapped.png`，分别来自模式 2 和 4。在相同平台运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG。截图仅用于展示对应场景。
+07–10 的 `<NN>_<slug>.png` 来自各自的模式 0。在相同平台运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG。截图仅用于展示对应场景。
 
 03 另保留早期单视口截图 [未检查](03/shadow_far_plane_wrong.png)（旧模式 10）与 [已检查](03/shadow_far_plane_fixed.png)（旧模式 4），使用相同光源投影和视角，分别显示遗漏远平面范围检查与修正后的结果。

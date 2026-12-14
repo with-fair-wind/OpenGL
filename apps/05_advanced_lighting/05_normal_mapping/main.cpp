@@ -1,7 +1,8 @@
 /**
  * @file main.cpp
  * @brief 法线贴图独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。空格翻页对照，R 复位，Esc 退出。L 移动光源，第 2–4 页用 G/T
+ * 切换地面和旋转。
  */
 
 #include <algorithm>
@@ -30,10 +31,12 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+// Assimp: 导入带切线和材质的箱子模型。
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
-#include <stb_image.h>
 
 namespace {
 
@@ -51,8 +54,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -170,15 +173,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -211,6 +205,7 @@ void mouse_callback(GLFWwindow*, double x, double y) {
         last_x = x;
         last_y = y;
         first_mouse = false;
+        return;
     }
     yaw += static_cast<float>(x - last_x) * 0.1F;
     pitch = std::clamp(pitch + static_cast<float>(last_y - y) * 0.1F, -89.0F, 89.0F);
@@ -230,6 +225,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 连续移动按当前按键状态处理，翻页等单次操作由回调处理。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -579,14 +575,16 @@ uniform vec3 camera_pos;
 uniform int mode;
 void main() {
     vec3 mapped = normalize(texture(normal_texture,tex_coord).rgb * 2.0 - 1.0);
-    vec3 normal = mode == 0 ? normalize(world_normal) : mode == 1 ? mapped :
-        normalize(surface_tbn * mapped);
-    vec3 light_dir = normalize(light_pos-world_position);
-    vec3 view_dir = normalize(camera_pos-world_position);
-    if (mode == 4) {
+    vec3 normal, light_dir, view_dir;
+    if (mode == 3) {
         normal = mapped;
         light_dir = normalize(tangent_light-tangent_position);
         view_dir = normalize(tangent_camera-tangent_position);
+    } else {
+        normal = mode == 0 ? normalize(world_normal) : mode == 1 ? mapped :
+            normalize(surface_tbn * mapped);
+        light_dir = normalize(light_pos-world_position);
+        view_dir = normalize(camera_pos-world_position);
     }
     float diffuse = max(dot(normal,light_dir),0.0);
     float specular = diffuse > 0.0 ? pow(max(dot(normal,normalize(light_dir+view_dir)),0.0),32.0) : 0.0;
@@ -596,6 +594,86 @@ void main() {
     frag_color = vec4(pow(max(color,vec3(0.0)),vec3(1.0/2.2)),1.0);
 }
 )glsl"};
+
+/** @brief 枚举值对应片段程序的 mode，几何体选择与法线算法分开。 */
+enum class technique { flat, direct, world, tangent };
+enum class surface { front, rotated, model };
+struct comparison {
+    const char* title;
+    technique left;
+    technique right;
+    surface object;
+};
+
+/** @brief 同一页两侧始终共用几何、变换和材质。 */
+constexpr std::array<comparison, 5> pages{{
+    {"1/5  Front: flat | Direct XYZ", technique::flat, technique::direct, surface::front},
+    {"2/5  Rotated: direct XYZ | TBN", technique::direct, technique::world, surface::rotated},
+    {"3/5  Rotated: flat | TBN", technique::flat, technique::world, surface::rotated},
+    {"4/5  World space | Tangent space", technique::world, technique::tangent, surface::rotated},
+    {"5/5  Assimp: flat | TBN", technique::flat, technique::world, surface::model},
+}};
+bool moving_light{false};
+float light_phase{0.0F};
+bool ground{false};
+bool rotating{false};
+float angle{0.0F};
+std::size_t page_index{0U};
+
+/** @brief 保留页码，恢复左右两侧共享的初始观察条件。 */
+void reset_demo() {
+    point_camera({0.0F, 0.2F, 3.5F}, {0.0F, 0.0F, 0.0F});
+    field_of_view = 45.0F;
+    first_mouse = true;
+    moving_light = false;
+    light_phase = 0.0F;
+    ground = false;
+    rotating = false;
+    angle = 0.0F;
+}
+
+/** @brief 标题按视口顺序列出两侧设置。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"Normal Map  "} + pages[page_index].title +
+                            (pages[page_index].object == surface::rotated
+                                 ? (ground     ? "    G: wall  T: rotate"
+                                    : rotating ? "    G: floor  T: pause"
+                                               : "    G: floor  T: rotate")
+                                 : "") +
+                            (moving_light ? "    L: stop light" : "    L: move light") +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 用当前页和交互状态更新窗口标题。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 仅在首次按下时翻页或复位，忽略系统重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        update_title(window);
+    } else if (key == GLFW_KEY_L) {
+        moving_light = !moving_light;
+        update_title(window);
+    } else if (key == GLFW_KEY_G && pages[page_index].object == surface::rotated) {
+        ground = !ground;
+        rotating = false;
+        angle = 0.0F;
+        update_title(window);
+    } else if (key == GLFW_KEY_T && pages[page_index].object == surface::rotated) {
+        ground = false;
+        rotating = !rotating;
+        update_title(window);
+    } else if (key == GLFW_KEY_R) {
+        reset_demo();
+        update_title(window);
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 在主循环结束后释放资源，保持上下文有效。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
 
 /** @brief 在当前上下文创建资源、按阶段绘制，OpenGL 错误会使程序以失败状态退出。 */
 int run(GLFWwindow* window) {
@@ -617,9 +695,8 @@ int run(GLFWwindow* window) {
     if (imported.empty())
         return EXIT_FAILURE;
 
-    point_camera({0.0F, 0.2F, 3.5F}, {0.0F, 0.0F, 0.0F});
-    int mode{0};
-    bool previous_space{false};
+    reset_demo();
+    update_title(window);
     // GLFW: 读取单调计时器的秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // OpenGL: 本章默认在片段程序末尾编码，禁止对中间附件自动重复编码。
@@ -627,30 +704,33 @@ int run(GLFWwindow* window) {
     // OpenGL: 不透明几何阶段启用深度测试，后处理阶段按需关闭。
     glEnable(GL_DEPTH_TEST);
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
-        process_input(window, static_cast<float>(now - last_frame_time));
+        const float delta_time{std::min(static_cast<float>(now - last_frame_time), 0.1F)};
         last_frame_time = now;
+        process_input(window, delta_time);
         int width{0};
         int height{0};
         // GLFW: 查询真实附件像素尺寸，区别于逻辑客户区大小。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
             // GLFW: 最小化时不分配零尺寸附件。
             glfwWaitEvents();
             continue;
         }
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 5;
+        const comparison& page{pages[page_index]};
+        if (moving_light) {
+            light_phase = std::fmod(light_phase + delta_time, 2.0F * std::numbers::pi_v<float>);
         }
+        if (rotating && page.object == surface::rotated) {
+            angle = std::fmod(angle - 10.0F * delta_time, 360.0F);
+        }
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
         // OpenGL: 设定随后颜色清除使用的各分量数值。
         glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -660,25 +740,40 @@ int run(GLFWwindow* window) {
         set_mat4(program, "view", view);
         set_mat4(program, "projection", projection);
         set_vec3(program, "camera_pos", camera_position);
-        set_vec3(program, "light_pos", {0.5F, 1.0F, 2.5F});
-        set_int(program, "mode", mode);
+        set_vec3(program, "light_pos", {0.5F + 2.0F * std::sin(light_phase), 1.0F, 2.5F});
         set_int(program, "diffuse_texture", 0);
         set_int(program, "normal_texture", 1);
         set_int(program, "specular_texture", 2);
-        bind_texture(2, specular);
-        if (mode == 3) {
-            for (const material_mesh& part : imported) {
-                bind_texture(0, part.diffuse);
-                bind_texture(1, part.normal);
-                bind_texture(2, part.specular);
-                draw_object(program, part.geometry,
-                            model_matrix({0.0F, 0.0F, 0.0F}, {2.0F, 2.0F, 2.0F}, 0.5F));
+        glm::mat4 wall{1.0F};
+        if (page.object == surface::rotated) {
+            if (ground) {
+                // GLM/OpenGL: 将 +Z 转到 +Y 并下移，初始视角可以直接看到地面。
+                wall = glm::rotate(glm::translate(wall, {0.0F, -0.65F, 0.0F}), glm::radians(-90.0F),
+                                   {1.0F, 0.0F, 0.0F});
+            } else {
+                wall = glm::rotate(glm::rotate(wall, glm::radians(angle),
+                                               glm::normalize(glm::vec3{1.0F, 0.0F, 1.0F})),
+                                   glm::radians(-35.0F), {0.0F, 1.0F, 0.0F});
             }
-        } else {
-            bind_texture(0, diffuse);
-            bind_texture(1, normal);
-            draw_object(program, quad,
-                        glm::rotate(glm::mat4{1.0F}, glm::radians(-35.0F), {0.0F, 1.0F, 0.0F}));
+        }
+        for (int side{0}; side < 2; ++side) {
+            glViewport(left + side * size, bottom, size, size);
+            const technique current{side == 0 ? page.left : page.right};
+            set_int(program, "mode", static_cast<int>(current));
+            if (page.object == surface::model) {
+                for (const material_mesh& part : imported) {
+                    bind_texture(0, part.diffuse);
+                    bind_texture(1, part.normal);
+                    bind_texture(2, part.specular);
+                    draw_object(program, part.geometry,
+                                model_matrix({0.0F, 0.0F, 0.0F}, {1.65F, 1.65F, 1.65F}, 0.5F));
+                }
+            } else {
+                bind_texture(0, diffuse);
+                bind_texture(1, normal);
+                bind_texture(2, specular);
+                draw_object(program, quad, wall);
+            }
         }
 
         if (!finish_frame(window)) {
@@ -737,6 +832,8 @@ int main() {
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。
     glfwSetScrollCallback(window, scroll_callback);
+    // GLFW: 按键回调区分初次按下、重复和释放，短按不会因跨帧而丢失。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 捕获鼠标以支持连续第一人称视角。
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     // GLFW: 请求与显示刷新同步，避免无界空转。
