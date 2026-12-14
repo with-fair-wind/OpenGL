@@ -339,12 +339,12 @@ GLFW/GLAD 初始化、着色器编译链接、必需 uniform、缓冲映射、FB
 
 ## 高级光照示例
 
-第 05 章沿用相同 preset 与依赖，新增 10 个独立目标、63 个启动模式。完整教程与上游对应见[章节索引](05_advanced_lighting/README.md)和[覆盖清单](05_advanced_lighting/coverage.md)。GLSL 仍内嵌，资源从编译时 `OPENGL_LAB_ASSET_ROOT` 解析，不依赖启动目录。
+第 05 章沿用相同 preset 与依赖，共 10 个独立目标，01–02 共 10 页左右对照，03–10 共 53 个模式。完整教程与上游对应见[章节索引](05_advanced_lighting/README.md)和[覆盖清单](05_advanced_lighting/coverage.md)。GLSL 仍内嵌，资源从编译时 `OPENGL_LAB_ASSET_ROOT` 解析，不依赖启动目录。
 
-| 示例目录 | 目标名称 | 模式数与主要观察项 |
+| 示例目录 | 目标名称 | 页数或模式数与主要观察项 |
 | --- | --- | --- |
-| `01_advanced_lighting` | `05_advanced_lighting__01_advanced_lighting` | 4：高级光照；完整编号见各篇模式表 |
-| `02_gamma_correction` | `05_advanced_lighting__02_gamma_correction` | 6：Gamma 校正；完整编号见各篇模式表 |
+| `01_advanced_lighting` | `05_advanced_lighting__01_advanced_lighting` | 4 页，Phong 与 Blinn-Phong 的低指数和高指数对照 |
+| `02_gamma_correction` | `05_advanced_lighting__02_gamma_correction` | 6 页，未校正与校正、输入解码、输出编码、重复编码与衰减 |
 | `03_shadow_mapping` | `05_advanced_lighting__03_shadow_mapping` | 11：阴影映射；完整编号见各篇模式表 |
 | `04_point_shadows` | `05_advanced_lighting__04_point_shadows` | 6：点光源阴影；完整编号见各篇模式表 |
 | `05_normal_mapping` | `05_advanced_lighting__05_normal_mapping` | 5：法线贴图；完整编号见各篇模式表 |
@@ -360,7 +360,7 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
 .\build\mingw-gcc-debug\apps\05_advanced_lighting\10_ssao\05_advanced_lighting__10_ssao.exe
 ```
 
-所有示例 Esc 退出，WASD/鼠标控制相机，滚轮缩放 FOV，空格循环模式。06_parallax_mapping 的 Q/E 减少/增加深度尺度，07_hdr 和 08_bloom 的 Q/E 调曝光。多配置生成器运行路径在目标目录下增加 `Debug/Release` 层。
+所有示例 Esc 退出，WASD/鼠标控制相机，滚轮缩放 FOV。01、02 按空格从第 1 页循环翻页，按 `R` 复位相机和视野，见[窗口对照](05_advanced_lighting/README.md#窗口对照)。03–10 按空格从模式 0 循环切换。06_parallax_mapping 的 Q/E 减少/增加深度尺度，07_hdr 和 08_bloom 的 Q/E 调曝光。多配置生成器运行路径在目标目录下增加 `Debug/Release` 层。
 
 02_gamma_correction 使用明确的 GL_SRGB8_ALPHA8 离屏附件演示硬件输出编码，随后关闭 sRGB 转换并复制编码值到窗口；不假设默认后缓冲响应 GLFW sRGB 请求。09_deferred_shading 在同尺寸、同 D24S8 格式的两个自建目标之间复制深度，再画正向光源标记，最后统一输出。所有需要可变尺寸附件的目标按帧缓冲物理像素更新，最小化时暂停绘制。
 

@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief Gamma 校正独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。左右同步观察，空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -48,8 +48,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -167,15 +167,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -208,6 +199,11 @@ void mouse_callback(GLFWwindow*, double x, double y) {
         last_x = x;
         last_y = y;
         first_mouse = false;
+        // Camera: 首次事件只记录基准，避免零位移时用角度重新计算复位后的视线。
+        return;
+    }
+    if (x == last_x && y == last_y) {
+        return;
     }
     yaw += static_cast<float>(x - last_x) * 0.1F;
     pitch = std::clamp(pitch + static_cast<float>(last_y - y) * 0.1F, -89.0F, 89.0F);
@@ -227,6 +223,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动查询按键状态，单次翻页交给按键回调。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -439,6 +436,7 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
     resources.textures.push_back(texture);
     // OpenGL: 将纹理绑定到当前活动单元的指定目标。
     glBindTexture(GL_TEXTURE_2D, texture);
+    // OpenGL: 相同的 RGBA 字节按内部格式决定采样时是否解码 RGB。
     glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0, GL_RGBA,
                  GL_UNSIGNED_BYTE, pixels.get());
     // OpenGL: 设置当前目标纹理的过滤或环绕参数。
@@ -553,30 +551,95 @@ in VertexData { vec3 position; vec3 normal; vec2 tex_coord; } vertex_in;
 out vec4 frag_color;
 uniform sampler2D diffuse_texture;
 uniform vec3 camera_pos;
-uniform int mode;
+uniform bool decode_input;
+uniform bool encode_output;
+uniform bool inverse_distance;
 void main() {
     vec3 albedo = texture(diffuse_texture, vertex_in.tex_coord * 4.0).rgb;
-    if (mode == 1) albedo = pow(albedo, vec3(2.2));
+    if (decode_input) albedo = pow(albedo, vec3(2.2));
     vec3 normal = normalize(vertex_in.normal);
     vec3 view_dir = normalize(camera_pos - vertex_in.position);
     vec3 color = vec3(0.0);
     for (int i = 0; i < 4; ++i) {
-        vec3 light_pos = vec3(-3.0 + 2.0 * float(i), 1.5, 0.0);
+        vec3 light_pos = vec3(-3.0 + 2.0 * float(i), 2.3, 1.6);
         vec3 delta = light_pos - vertex_in.position;
         float distance_to_light = max(length(delta), 0.1);
+        if (dot(delta, delta) < 0.000001) continue;
         vec3 light_dir = normalize(delta);
-        vec3 halfway = normalize(light_dir + view_dir);
+        vec3 halfway = light_dir + view_dir;
         float diffuse = max(dot(normal, light_dir), 0.0);
-        float specular = diffuse > 0.0 ? pow(max(dot(normal, halfway), 0.0), 32.0) : 0.0;
-        float attenuation = mode == 5 ? 1.0 / distance_to_light :
+        float specular = 0.0;
+        if (diffuse > 0.0 && dot(normal, view_dir) > 0.0 && dot(halfway, halfway) > 0.000001)
+            specular = pow(max(dot(normal, normalize(halfway)), 0.0), 32.0);
+        float attenuation = inverse_distance ? 1.0 / distance_to_light :
             1.0 / (distance_to_light * distance_to_light);
         color += (albedo * diffuse + vec3(specular * 0.2)) *
                  (0.5 + float(i) * 0.8) * attenuation;
     }
-    if (mode != 0 && mode != 3) color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+    if (encode_output) color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
     frag_color = vec4(color, 1.0);
 }
 )glsl"};
+
+/** @brief 输入解码和输出编码分别选择执行位置，双重编码只用于错误对照。 */
+enum class input_path { raw, power, srgb };
+enum class output_path { raw, power, srgb, twice };
+
+struct lighting_path {
+    input_path input;
+    output_path output;
+    bool inverse_distance{false};
+};
+
+constexpr lighting_path corrected{input_path::srgb, output_path::power};
+constexpr lighting_path hardware{input_path::srgb, output_path::srgb};
+
+struct comparison {
+    const char* title;
+    lighting_path left;
+    lighting_path right;
+};
+
+constexpr std::array<comparison, 6> pages{{
+    {"1/6  Uncorrected | Corrected", {input_path::raw, output_path::raw}, corrected},
+    {"2/6  Missing decode | sRGB input", {input_path::raw, output_path::power}, corrected},
+    {"3/6  Power input | sRGB input", {input_path::power, output_path::power}, corrected},
+    {"4/6  Power output | sRGB output", corrected, hardware},
+    {"5/6  sRGB output | Double encoding", hardware, {input_path::srgb, output_path::twice}},
+    {"6/6  1/r | 1/r^2", {input_path::srgb, output_path::power, true}, corrected},
+}};
+std::size_t page_index{0U};
+
+/** @brief 不依赖当前页，恢复两个视口共同使用的视线和视野。 */
+void reset_camera() {
+    point_camera({0.0F, 3.0F, 7.0F}, {0.0F, 0.0F, 0.0F});
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 窗口标题从左到右对应两个视口。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"Gamma Correction  "} + pages[page_index].title +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 调用期间标题字符串保持有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 单击空格翻一页，忽略按住时系统产生的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        update_title(window);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 请求退出，资源仍在当前上下文有效时释放。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
 
 /** @brief 在当前上下文创建资源、按阶段绘制，OpenGL 错误会使程序以失败状态退出。 */
 int run(GLFWwindow* window) {
@@ -585,7 +648,8 @@ int run(GLFWwindow* window) {
     const mesh quad{make_quad(resources)};
     const shader_program program{
         make_shader(resources, scene_vertex_source, fragment_shader_source,
-                    {"model", "view", "projection", "diffuse_texture", "camera_pos", "mode"})};
+                    {"model", "view", "projection", "diffuse_texture", "camera_pos", "decode_input",
+                     "encode_output", "inverse_distance"})};
     const GLuint wood{
         load_texture(resources, asset_path("textures/advanced_lighting/wood.png"), true)};
     if (program.id == 0U || wood == 0U)
@@ -596,9 +660,8 @@ int run(GLFWwindow* window) {
         return EXIT_FAILURE;
     color_target output_target{};
 
-    point_camera({0.0F, 3.0F, 7.0F}, {0.0F, 0.0F, 0.0F});
-    int mode{0};
-    bool previous_space{false};
+    reset_camera();
+    update_title(window);
     // GLFW: 读取单调计时器的秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // OpenGL: 本章默认在片段程序末尾编码，禁止对中间附件自动重复编码。
@@ -606,9 +669,6 @@ int run(GLFWwindow* window) {
     // OpenGL: 不透明几何阶段启用深度测试，后处理阶段按需关闭。
     glEnable(GL_DEPTH_TEST);
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -616,56 +676,70 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 查询真实附件像素尺寸，区别于逻辑客户区大小。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
             // GLFW: 最小化时不分配零尺寸附件。
             glfwWaitEvents();
             continue;
         }
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 6;
-        }
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
-        // OpenGL: 设定随后颜色清除使用的各分量数值。
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 清除整个窗口，包括两个方形视口之外的留白。
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
-        constexpr std::array<GLint, 1> output_format{GL_SRGB8_ALPHA8};
-        if (!resize_target(resources, output_target, width, height, output_format, true))
-            return EXIT_FAILURE;
-        GLint encoding{0};
-        // OpenGL: 只有 sRGB 附件才会受 FRAMEBUFFER_SRGB 状态控制。
-        glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-                                              GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, &encoding);
-        if (encoding != GL_SRGB)
-            return EXIT_FAILURE;
-        if (mode == 3 || mode == 4)
-            glEnable(GL_FRAMEBUFFER_SRGB);
-        else
-            glDisable(GL_FRAMEBUFFER_SRGB);
-        // OpenGL: 清除当前绘制目标的所选缓冲，仍受写掩码约束。
-        glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        // OpenGL: uniform 更新总是指向当前绑定的 program。
+        // OpenGL: 两侧使用相同程序和相机参数。
         glUseProgram(program.id);
         set_mat4(program, "view", view);
         set_mat4(program, "projection", projection);
         set_vec3(program, "camera_pos", camera_position);
-        set_int(program, "mode", mode);
         set_int(program, "diffuse_texture", 0);
-        bind_texture(0, mode < 2 ? raw_wood : wood);
-        draw_scene(program, cube, quad);
-        // OpenGL: 已编码数值按原样复制到窗口；关闭 sRGB 转换，避免再次编码/解码。
-        glDisable(GL_FRAMEBUFFER_SRGB);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, output_target.framebuffer);
-        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-        // OpenGL: 在显式读/写 FBO 之间复制指定区域，过滤与格式须兼容。
-        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
-                          GL_NEAREST);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        constexpr std::array<GLint, 1> output_format{GL_SRGB8_ALPHA8};
+        if (!resize_target(resources, output_target, size, size, output_format, true)) {
+            return EXIT_FAILURE;
+        }
+        GLint encoding{0};
+        // OpenGL: 只有 sRGB 附件才会受 FRAMEBUFFER_SRGB 状态控制。
+        glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                                              GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, &encoding);
+        if (encoding != GL_SRGB) {
+            std::cerr << "Expected an sRGB color attachment\n";
+            return EXIT_FAILURE;
+        }
 
+        const comparison& page{pages[page_index]};
+        glViewport(0, 0, size, size);
+        for (int side{0}; side < 2; ++side) {
+            const lighting_path& path{side == 0 ? page.left : page.right};
+            glBindFramebuffer(GL_FRAMEBUFFER, output_target.framebuffer);
+            if (path.output == output_path::srgb || path.output == output_path::twice) {
+                // OpenGL: 在线性片段输出写入 sRGB 附件时编码，twice 额外保留着色器编码。
+                glEnable(GL_FRAMEBUFFER_SRGB);
+            } else {
+                glDisable(GL_FRAMEBUFFER_SRGB);
+            }
+            // OpenGL: 复用同一个离屏目标，每侧都要重置颜色和深度。
+            glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            bind_texture(0, path.input == input_path::srgb ? wood : raw_wood);
+            set_int(program, "decode_input", path.input == input_path::power);
+            set_int(program, "encode_output",
+                    path.output == output_path::power || path.output == output_path::twice);
+            set_int(program, "inverse_distance", path.inverse_distance);
+            draw_scene(program, cube, quad);
+
+            // OpenGL: 关闭转换，按原值复制到窗口对应的半边；blit 使用矩形坐标而非视口。
+            glDisable(GL_FRAMEBUFFER_SRGB);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+            const int x{left + side * size};
+            glBlitFramebuffer(0, 0, size, size, x, bottom, x + size, bottom + size,
+                              GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -718,6 +792,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 用按键事件捕获短按和退出请求。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

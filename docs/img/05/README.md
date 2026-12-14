@@ -101,6 +101,11 @@
 
 ## 本仓库截图
 
-每节的 `<NN>_<slug>.png` 来自其模式 0；法线与视差另保存 `_mapped.png`，分别来自模式 2 和 4。平台：MinGW GCC Debug / NVIDIA GeForce GTX 1660。运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG；不把 build 中间产物加入版本控制。全部 63 个模式的独立截图另在本地 QA 目录留存。截图证明本次绘制结果，不代表完整键鼠/缩放交互、其他平台或性能基准。
+第 11 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
+
+- 高级光照　[低指数](01/01_advanced_lighting.png) · [同指数](01/same_exponent.png) · [8 与 32](01/exponents.png) · [8 与 16](01/switch.png)
+- Gamma 校正　[整体流程](02/02_gamma_correction.png) · [遗漏解码](02/missing_decode.png) · [两种解码](02/input.png) · [两种编码](02/output.png) · [重复编码](02/twice.png) · [衰减](02/attenuation.png)
+
+03–10 的 `<NN>_<slug>.png` 来自各自的模式 0。法线与视差另保存 `_mapped.png`，分别来自模式 2 和 4。在相同平台运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG。截图仅用于展示对应场景。
 
 03 另保存 `shadow_far_plane_wrong.png`（模式 10）与 `shadow_far_plane_fixed.png`（模式 4），使用相同光源投影和视角，分别显示遗漏远平面范围检查与修正后的结果。

@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 高级光照独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。左右同步观察，空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -48,8 +48,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -167,15 +167,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -208,6 +199,11 @@ void mouse_callback(GLFWwindow*, double x, double y) {
         last_x = x;
         last_y = y;
         first_mouse = false;
+        // Camera: 首次事件只记录基准，避免零位移时用角度重新计算复位后的视线。
+        return;
+    }
+    if (x == last_x && y == last_y) {
+        return;
     }
     yaw += static_cast<float>(x - last_x) * 0.1F;
     pitch = std::clamp(pitch + static_cast<float>(last_y - y) * 0.1F, -89.0F, 89.0F);
@@ -227,6 +223,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动查询按键状态，单次翻页交给按键回调。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -398,12 +395,16 @@ void draw_object(const shader_program& program, const mesh& geometry, const glm:
     draw_mesh(geometry);
 }
 
-/** @brief 同一个地面和三个箱子复用于光照与阴影阶段，几何变换必须一致。 */
-void draw_scene(const shader_program& program, const mesh& cube, const mesh& quad) {
+/** @brief 低指数对照只画地板，便于观察连续表面上的高光边界。 */
+void draw_scene(const shader_program& program, const mesh& cube, const mesh& quad,
+                bool floor_only) {
     const glm::mat4 floor_model{
         glm::scale(glm::rotate(glm::mat4{1.0F}, glm::radians(-90.0F), {1.0F, 0.0F, 0.0F}),
                    {6.0F, 6.0F, 1.0F})};
     draw_object(program, quad, floor_model);
+    if (floor_only) {
+        return;
+    }
     draw_object(program, cube, model_matrix({0.0F, 0.75F, 0.0F}, {1.5F, 1.5F, 1.5F}));
     draw_object(program, cube, model_matrix({2.0F, 0.5F, 1.0F}, {1.0F, 1.0F, 1.0F}, 0.3F));
     draw_object(program, cube, model_matrix({-1.5F, 1.8F, -1.5F}, {1.0F, 1.0F, 1.0F}, 0.7F));
@@ -439,6 +440,7 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
     resources.textures.push_back(texture);
     // OpenGL: 将纹理绑定到当前活动单元的指定目标。
     glBindTexture(GL_TEXTURE_2D, texture);
+    // OpenGL: 相同的 RGBA 字节按内部格式决定采样时是否解码 RGB。
     glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0, GL_RGBA,
                  GL_UNSIGNED_BYTE, pixels.get());
     // OpenGL: 设置当前目标纹理的过滤或环绕参数。
@@ -488,7 +490,8 @@ out vec4 frag_color;
 uniform sampler2D diffuse_texture;
 uniform vec3 camera_pos;
 uniform vec3 light_pos;
-uniform int mode;
+uniform bool blinn;
+uniform float shininess;
 void main() {
     vec3 normal = normalize(vertex_in.normal);
     vec3 light_dir = normalize(light_pos - vertex_in.position);
@@ -497,13 +500,13 @@ void main() {
     float specular = 0.0;
     float diffuse = max(dot(normal, light_dir), 0.0);
     if (diffuse > 0.0 && dot(normal, view_dir) > 0.0) {
-        if (mode == 0 || mode == 2) {
+        if (blinn) {
             float nh = dot(halfway, halfway) > 0.000001 ?
                 max(dot(normal, normalize(halfway)), 0.0) : 0.0;
-            specular = pow(nh, mode == 0 ? 4.0 : 32.0);
+            specular = pow(nh, shininess);
         } else {
             vec3 reflected = reflect(-light_dir, normal);
-            specular = pow(max(dot(view_dir, reflected), 0.0), mode == 1 ? 1.0 : 8.0);
+            specular = pow(max(dot(view_dir, reflected), 0.0), shininess);
         }
     }
     vec3 albedo = texture(diffuse_texture, vertex_in.tex_coord * 4.0).rgb;
@@ -512,22 +515,68 @@ void main() {
 }
 )glsl"};
 
+/** @brief 每页左侧为 Phong，右侧为 Blinn-Phong，指数决定各自高光的宽度。 */
+struct comparison {
+    const char* title;
+    float phong;
+    float blinn;
+    bool floor_only;
+};
+
+constexpr std::array<comparison, 4> pages{{
+    {"1/4  Phong 1 | Blinn-Phong 4", 1.0F, 4.0F, true},
+    {"2/4  Phong 0.5 | Blinn-Phong 0.5", 0.5F, 0.5F, true},
+    {"3/4  Phong 8 | Blinn-Phong 32", 8.0F, 32.0F, false},
+    {"4/4  Phong 8 | Blinn-Phong 16", 8.0F, 16.0F, false},
+}};
+std::size_t page_index{0U};
+
+/** @brief 不依赖当前页，恢复两个视口共同使用的视线和视野。 */
+void reset_camera() {
+    point_camera({0.0F, 3.0F, 7.0F}, {0.0F, 0.0F, 0.0F});
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 窗口标题从左到右对应两个视口。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"Advanced Lighting  "} + pages[page_index].title +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 调用期间标题字符串保持有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 单击空格翻一页，忽略按住时系统产生的重复事件。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        update_title(window);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 请求退出，资源仍在当前上下文有效时释放。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
+
 /** @brief 在当前上下文创建资源、按阶段绘制，OpenGL 错误会使程序以失败状态退出。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
     const mesh cube{make_cube(resources)};
     const mesh quad{make_quad(resources)};
-    const shader_program program{make_shader(
-        resources, scene_vertex_source, fragment_shader_source,
-        {"model", "view", "projection", "diffuse_texture", "camera_pos", "mode", "light_pos"})};
+    const shader_program program{make_shader(resources, scene_vertex_source, fragment_shader_source,
+                                             {"model", "view", "projection", "diffuse_texture",
+                                              "camera_pos", "blinn", "shininess", "light_pos"})};
     const GLuint wood{
         load_texture(resources, asset_path("textures/advanced_lighting/wood.png"), true)};
     if (program.id == 0U || wood == 0U)
         return EXIT_FAILURE;
 
-    point_camera({0.0F, 3.0F, 7.0F}, {0.0F, 0.0F, 0.0F});
-    int mode{0};
-    bool previous_space{false};
+    reset_camera();
+    update_title(window);
     // GLFW: 读取单调计时器的秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // OpenGL: 本章默认在片段程序末尾编码，禁止对中间附件自动重复编码。
@@ -535,9 +584,6 @@ int run(GLFWwindow* window) {
     // OpenGL: 不透明几何阶段启用深度测试，后处理阶段按需关闭。
     glEnable(GL_DEPTH_TEST);
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -545,36 +591,38 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 查询真实附件像素尺寸，区别于逻辑客户区大小。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
             // GLFW: 最小化时不分配零尺寸附件。
             glfwWaitEvents();
             continue;
         }
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 4;
-        }
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
-        // OpenGL: 设定随后颜色清除使用的各分量数值。
-        glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 清除整个窗口，包括两个方形视口之外的留白。
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        // OpenGL: 清除当前绘制目标的所选缓冲，仍受写掩码约束。
+        glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        // OpenGL: uniform 更新总是指向当前绑定的 program。
+        // OpenGL: 两侧使用相同程序和相机参数。
         glUseProgram(program.id);
         set_mat4(program, "view", view);
         set_mat4(program, "projection", projection);
         set_vec3(program, "camera_pos", camera_position);
-        set_int(program, "mode", mode);
         set_int(program, "diffuse_texture", 0);
         set_vec3(program, "light_pos", {0.0F, 2.0F, 0.0F});
         bind_texture(0, wood);
-        draw_scene(program, cube, quad);
-
+        const comparison& page{pages[page_index]};
+        for (int side{0}; side < 2; ++side) {
+            glViewport(left + side * size, bottom, size, size);
+            set_int(program, "blinn", side);
+            // OpenGL: 两次绘制共享相机、光源和材质，仅改变镜面项。
+            glUniform1f(program.uniforms.at("shininess"), side == 0 ? page.phong : page.blinn);
+            draw_scene(program, cube, quad, page.floor_only);
+        }
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
         }
@@ -627,6 +675,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 用按键事件捕获短按和退出请求。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。
