@@ -1,6 +1,31 @@
 # 第 06 章覆盖与验证记录
 
-## 第 16 批 · 01–02 理论与直接光照 · 待人工审核
+## 第 17 批 · 03 漫反射辐照度 · 待人工审核
+
+[LearnOpenGL CN](https://learnopengl-cn.github.io/07%20PBR/03%20IBL/01%20Diffuse%20irradiance/) 对应 [`docs/07 PBR/03 IBL/01 Diffuse irradiance.md`](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/01%20Diffuse%20irradiance.md)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本批只复核[第 03 篇的 8 项](#03_diffuse_irradiance)，原文没有独立练习。窗口目标为 [`06_pbr__03_diffuse_irradiance`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
+
+### 第 03 篇正文对照
+
+| 底本行号 | 保留的段落和案例 | 修订理由与本地对应 |
+| --- | --- | --- |
+| L9–79 | 两项要求、方向查询、反射积分拆分、半球图、探针提示、Wave 引擎示意图 | 原环境给出方向辐亮度，卷积图按法线查询。积分可拆是因为线性，镜面项已有 F。把漫反射权重移出积分需先近似。 |
+| L81–130 | 灯泡与太阳、LDR 天空盒、Radiance、sIBL 图、stb_image 加载 | 流明与线性 RGB 分列。RGBE 用共享指数，文件是等距柱状二维图。极区每纹素立体角更小。保留浮点解码、上下翻转、纹理上传与资源释放。 |
+| L132–312 | 经纬映射、立方体示意、FBO、六面存储与捕获、天空盒、转换源码链接 | 补充两极的经度约定、首尾接缝和六个视图方向。用实际附件检查和天空盒深度状态替换代码。第 1 页看原图和立方体，第 4 页左侧看直接光下的背景。 |
+| L314–467 | 半球采样、球坐标、黎曼和、切线基、创建 32² 贴图、调整深度附件与视口、复用捕获流程 | 采用 128×64 个角度中点，区分投影余弦与立体角正弦。明确步长乘积除以 π 等于 π 除以样本数。第 2 页只切换背景。常量与方向渐变检查为补充。 |
+| L469–518 | 法线采样、普通与粗糙度修正的菲涅尔近似、Lagarde 链接、最终环境项 | `kd_ambient` 是漫反射权重。第 3 页固定粗糙度 1、金属度 0，只观察环境项。直接光仍使用半程向量和第 16 批的 GGX 计算。 |
+| L519–532 | 7×7 球阵列、金属缺少镜面环境光、完整示例、下一节与两条进阶阅读 | 第 4、5 页分别加入漫反射 IBL、点光源。03 使用单个环境，实际切换两套环境在 04。 |
+
+技术核校对照 [LearnOpenGL 英文原文](https://learnopengl.com/PBR/IBL/Diffuse-irradiance)、[PBRT 辐射度量](https://www.pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Radiometry)、[Radiance 文件格式](https://radsite.lbl.gov/radiance/refer/Notes/picture_format.html)及 [stb_image](https://github.com/nothings/stb/blob/master/stb_image.h)。六面与采样方向见 [OpenGL 3.3 Core 表 3.17](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)，两参数 `atan` 的定义域和 `textureLod` 见 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。按键事件见 [GLFW 3.4](https://www.glfw.org/docs/3.4/input_guide.html#input_key)。
+
+### 第 03 篇实现与验证
+
+- **原案例去向**　原模式 4 对应第 1 页左侧，0 和 2 对应第 2 页左右，1 和 3 分别在第 4、5 页左侧。两页右侧都是完整组合。预览立方体与单球菲涅尔对照为新增内容。见[窗口操作](03_diffuse_irradiance.md#本仓库示例)和[五张实测图](../img/06/README.md#本仓库实测图)。
+- **内容**　按序核对 8 个标题、10 处原图与 2 条进阶阅读。Radiance 沿用文件格式专名。原图的 Git blob SHA-1 匹配来源清单。24 段 C++/GLSL 包含注释和缩进，逐字匹配目标源码。检查本次修改的 Markdown 本地链接、锚点和图片。
+- **窗口**　Windows、MinGW GCC Debug、GTX 1660。构建和 clang-format 检查通过。1000×500 下查看五页，验证空格按下、重复、回绕，第 5 页 WASD、滚轮和 R 复位。761×517 和 971×351 下重走五页。Esc 退出码 0，正常运行标准错误为空。第 4、5 页右侧逐字节一致。与第 2 页左侧跨视口比较时，750,000 个 RGB 通道值中 13 个相差 1，其余一致。
+- **GPU 浮点读回**　用临时隐藏窗口在同一实现中读取六面第 0 级，逐纹素检查环境图（512²/面）和卷积图（32²/面）。真实 HDR 的两张图均为有限非负值，最大分量分别约 14.5547 和 0.637207。恒定 RGB (0.25, 1, 4) 两次读回均与输入一致。另以 1024×512 RGBE 编码单位方向的线性函数 $L_i(\omega)=1+0.5\omega$，按六面坐标独立计算期望值。环境图与原函数、卷积图与 $1+n/3$ 的最大绝对误差分别约 0.004087、0.000881，包含 RGBE 量化、过滤、求积与半精度存储误差。
+- **边界**　临时探针传入不存在的 HDR 路径，确认打印路径且预计算返回空结果。未独立注入 FBO 错误，未量化鼠标转向，未复测最小化、高 DPI、其他显卡、工具链或第 04 篇。临时验证不增加仓库 QA 入口。
+
+## 第 16 批 · 01–02 理论与直接光照 · 已提交 `e61b36f`
 
 沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与逐项映射见 [01 的 11 项](#01_theory)和 [02 的 6 项](#02_lighting)。保留原小节、图序、译注、提示和六条延伸阅读，两篇均无独立练习。以下行号取自该版中文 Markdown。第 03、04 篇未在本批复验，下方早期记录中的 23 个模式和旧截图仅对应当时版本。
 
@@ -158,14 +183,14 @@
 
 | 上游标题及级别 | 本地标题 | 案例/源码与模式 | 图片/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 漫反射辐照度 | [漫反射辐照度](03_diffuse_irradiance.md#漫反射辐照度)（H1） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ## PBR 和 HDR | [PBR 和 HDR](03_diffuse_irradiance.md#pbr-和-hdr)（H2） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ### 辐射度的 HDR 文件格式 | [Radiance HDR 文件格式](03_diffuse_irradiance.md#radiance-hdr-文件格式)（H3） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ### HDR 和 stb_image.h | [HDR 和 stb_image.h](03_diffuse_irradiance.md#hdr-和-stb_imageh)（H3） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ### 从等距柱状投影到立方体贴图 | [从等距柱状投影到立方体贴图](03_diffuse_irradiance.md#从等距柱状投影到立方体贴图)（H3） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ## 立方体贴图的卷积 | [立方体贴图的卷积](03_diffuse_irradiance.md#立方体贴图的卷积)（H2） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ## PBR 和间接辐照度光照 | [PBR 和间接辐照度光照](03_diffuse_irradiance.md#pbr-和间接辐照度光照)（H2） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
-| ## 进阶阅读 | [进阶阅读](03_diffuse_irradiance.md#进阶阅读)（H2） | 03_diffuse_irradiance：0–4；下方非标题核验与正文摘录 | 按原图文顺序，公式就近修订 | 已落实 |
+| # 漫反射辐照度 | [漫反射辐照度](03_diffuse_irradiance.md#漫反射辐照度)（H1） | 两项要求、积分拆分、探针提示 | 反射积分、半球与 Wave 引擎对照图 | 已复核 |
+| ## PBR 和 HDR | [PBR 和 HDR](03_diffuse_irradiance.md#pbr-和-hdr)（H2） | 第 1 页，光照动态范围 | 灯泡与太阳、LDR 的限制 | 已复核 |
+| ### 辐射度的 HDR 文件格式 | [Radiance HDR 文件格式](03_diffuse_irradiance.md#radiance-hdr-文件格式)（H3） | 第 1 页左侧，全景的存储方式 | RGBE 和 HDR 全景图 | 已复核 |
+| ### HDR 和 stb_image.h | [HDR 和 stb_image.h](03_diffuse_irradiance.md#hdr-和-stb_imageh)（H3） | load_hdr、hdr_deleter | 浮点解码与 RGB16F | 已复核 |
+| ### 从等距柱状投影到立方体贴图 | [从等距柱状投影到立方体贴图](03_diffuse_irradiance.md#从等距柱状投影到立方体贴图)（H3） | 第 1 页和第 4 页左侧，capture_cube、draw_sky | 立方体和天空盒图、经纬换算 | 已复核 |
+| ## 立方体贴图的卷积 | [立方体贴图的卷积](03_diffuse_irradiance.md#立方体贴图的卷积)（H2） | 第 2 页，bake_diffuse 与卷积着色器 | 法线半球、球坐标、卷积背景图、中点求积 | 已复核 |
+| ## PBR 和间接辐照度光照 | [PBR 和间接辐照度光照](03_diffuse_irradiance.md#pbr-和间接辐照度光照)（H2） | 第 3–5 页，draw_scene 与环境权重 | 菲涅尔对照与最终球阵列图 | 已复核 |
+| ## 进阶阅读 | [进阶阅读](03_diffuse_irradiance.md#进阶阅读)（H2） | 两条进阶阅读 | 无新增图或公式 | 已复核 |
 
 非标题核验：
 
@@ -177,7 +202,7 @@
 - 球面 φ/θ、cosθ 与 sinθ 的不同来源；显式中点黎曼和步长、32² 图与 E/π 归一化。
 - 极点切线基保护；间接粗糙度 Fresnel、(1−metallic)、金属还缺镜面 IBL 的阶段结果；全部两条进阶阅读。
 
-本仓库补充：开篇职责边界、全景图、常见误解、进阶块、实际源码/模式表、实测图和整体回顾；补充不替代任何原有内容。
+本仓库补充包括职责边界、全景图、常见误解、经纬坐标示例、恒定和方向渐变环境校验、窗口操作表、五张实测图及整体回顾。
 
 ### 04_specular_ibl
 

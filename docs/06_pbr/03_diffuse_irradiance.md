@@ -21,9 +21,9 @@ flowchart LR
     F --> G[加直接光并输出]
 ```
 
-> **常见误解：** 本例名为 irradiance 的纹理实际存储 E/π。运行时乘反照率即可；若换成存储物理辐照度 E 的工具结果，则运行时还应除以 π。
+> **常见误解：** 本例名为 `irradiance` 的纹理实际存储 $E/\pi$。计算漫反射项时还要乘反照率和漫反射权重。如果换用存储辐照度 $E$ 的贴图，才需要在着色时再除以 $\pi$。
 
-**基于图像的光照**(Image based lighting, IBL)是一类光照技术的集合。其光源不是如[前一节教程](02_lighting.md)中描述的可分解的直接光源，而是将周围环境整体视为一个大光源。IBL 通常使用（取自现实世界或从3D场景生成的）环境立方体贴图 (Cubemap) ，我们可以将立方体贴图的每个像素视为光源，在渲染方程中直接使用它。这种方式可以有效地捕捉环境的全局光照和氛围，使物体**更好地融入**其环境。
+**基于图像的光照**(Image based lighting, IBL)是一类光照技术的集合。其光源不是如[前一节教程](02_lighting.md)中描述的解析光源，而是将周围环境整体视为一个大光源。IBL 通常使用（取自现实世界或从3D场景生成的）环境立方体贴图 (Cubemap) ，我们可以将立方体贴图的每个纹素视为来自一小片方向的光源，在渲染方程中直接使用它。这种方式可以有效地捕捉环境的全局光照和氛围，使物体**更好地融入**其环境。
 
 由于基于图像的光照算法会捕捉部分甚至全部的环境光照，通常认为它是一种更精确的环境光照输入格式，甚至也可以说是一种全局光照的粗略近似。基于此特性，IBL 对 PBR 很有意义，因为当我们将环境光纳入计算之后，物体在物理方面看起来会更加准确。
 
@@ -35,16 +35,16 @@ L_o(p,\omega_o) = \int\limits_{\Omega}
         L_i(p,\omega_i) n \cdot \omega_i  d\omega_i
 $$
 
-如前所述，我们的主要目标是计算半球 $\Omega$ 上所有入射光方向 $w_i$ 的积分。解决上一节教程中的积分非常简单，因为我们事先已经知道了对积分有贡献的、若干精确的光线方向 $w_i$ 。然而这次，来自周围环境的**每个**方向 $w_i$ 的入射光都可能具有一些辐亮度，使得解决积分变得不那么简单。这为解决积分提出了两个要求：
+如前所述，我们的主要目标是计算半球 $\Omega$ 上所有入射光方向 $\omega_i$ 的积分。解决上一节教程中的积分非常简单，因为我们事先已经知道了对积分有贡献的那几个光线方向 $\omega_i$ 。然而这次，来自周围环境的**每个**方向 $\omega_i$ 的入射光都可能有非零的辐亮度，使得解决积分变得不那么简单。这为解决积分提出了两个要求：
 
- * 给定任何方向向量 $w_i$ ，我们需要一些方法来获取这个方向上场景的辐亮度。
- * 解决积分需要快速且实时。
+ * 给定任何方向向量 $\omega_i$ ，我们需要一些方法来获取这个方向上场景的辐亮度。
+ * 积分的计算要足够快，以便实时渲染。
 
-环境贴图提供一个方向辐亮度函数：把纹素理解为某个小方向范围的样本，而不是直接把“一个像素的颜色”当作已积分好的光源功率。方向查询得到 L_i，积分时还需要 BRDF、余弦和采样权重。
+现在看，第一个要求相对容易些。我们已经有了一些思路：表示环境或场景辐亮度的一种方式是环境立方体贴图。给定这样的立方体贴图，我们可以将立方体贴图的每个纹素视为来自一小片方向的光源。使用一个方向向量 $\omega_i$ 对此立方体贴图进行采样，我们就可以获取该方向上的场景辐亮度。要算出这一小片方向对表面光照的贡献，稍后还得考虑它所占的立体角和入射角。
 
-如此，给定方向向量 $w_i$ ，获取此方向上场景辐亮度的方法就简化为：
+如此，给定方向向量 $\omega_i$ ，获取此方向上场景辐亮度的方法就简化为一次纹理查询。
 
-源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
+源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。下文摘录均来自这个目标。先看第 2 页左侧的天空盒片段着色器，`local_pos` 给出采样方向，`lod` 取 0。这一行读取的是线性颜色。
 
 ```glsl
     vec3 color = textureLod(environment_map, normalize(local_pos), lod).rgb;
@@ -58,7 +58,7 @@ L_o(p,\omega_o) = \int\limits_{\Omega}
         L_i(p,\omega_i) n \cdot \omega_i  d\omega_i
 $$
 
-仔细研究反射方程，我们发现 BRDF 的漫反射 $k_d$ 和镜面 $k_s$ 项是相互独立的，我们可以将积分分成两部分：
+仔细研究反射方程，我们发现 BRDF 中的漫反射项和镜面反射项是相加的。利用积分的线性性质，我们可以将积分分成两部分。和上一节一样，镜面项中已经有菲涅尔因子 $F$，不再另外乘一次 $k_s$。
 
 $$
 L_o(p,\omega_o) =
@@ -70,59 +70,67 @@ $$
 
 通过将积分分成两部分，我们可以分开研究漫反射和镜面反射部分，本教程的重点是漫反射积分部分。
 
-Lambert 项 c/π 与入射方向无关，可以提到积分外。k_d 若通过逐入射方向的菲涅尔 F(h·v) 定义则不是常量；本节为实时 IBL 采用随 n·v、粗糙度和金属度变化的近似 k_d，将它放在预计算之外。必须说明这一假设，不能把它当作精确代数恒等式：
+仔细观察漫反射积分，我们发现朗伯项 $c/\pi$ 是一个常数项，不依赖于任何积分变量。那 $k_d$ 呢？在上一节的直接光照中，$k_d$ 会随入射方向改变，因为不同光源对应不同的半程向量。本节用表面法线、观察方向、粗糙度和金属度等来近似估算漫反射权重。这样，在给定的片段和观察方向上，$k_d$ 就不再依赖于入射方向了。基于此，我们可以将它和朗伯项一起移出漫反射积分：
 
 $$
-L_o(p,\omega_o) =
+L_{o,d}(p,\omega_o) \approx
         k_d\frac{c}{\pi} \int\limits_{\Omega} L_i(p,\omega_i) n \cdot \omega_i  d\omega_i
 $$
 
-这给了我们一个只依赖于 $w_i$ 的积分（假设 $p$ 位于环境贴图的中心）。有了这些知识，我们就可以计算或预计算一个新的立方体贴图，它在每个采样方向——也就是纹素——中存储漫反射积分的结果，这些结果是通过**卷积**计算出来的。
+这给了我们一个关于入射方向 $\omega_i$ 的积分。假设 $p$ 位于环境贴图的中心，环境不变，转动表面法线 $n$，参与积分的半球也就跟着转动。有了这些知识，我们就可以预计算一个新的立方体贴图，它在每个纹素中存储对应法线方向的漫反射积分结果。这些结果是通过**卷积**计算出来的。
 
-卷积的特性是，对数据集中的一个条目做一些计算时，要考虑到数据集中的所有其他条目。这里的数据集就是场景的辐亮度或环境贴图。因此，要对立方体贴图中的每个采样方向做计算，我们都会考虑半球 $\Omega$ 上的所有其他采样方向。
+对数据集中的一个条目做卷积时，其他条目也会按各自的权重参与计算。这里的数据集就是场景的辐亮度或环境贴图。对于一个朝向 $n$ 的表面，来自正面的光权重大，来自侧面的光权重小，来自背面的光权重为零。
 
-为了对环境贴图进行卷积，我们通过对半球 $\Omega$ 上的大量方向进行离散采样并对其辐亮度取平均值，来计算每个输出采样方向 $w_o$ 的积分。用来采样方向 $w_i$ 的半球，要面向卷积的输出采样方向 $w_o$ 。
+为了对环境贴图进行卷积，我们通过对半球 $\Omega$ 上的大量方向进行离散采样并对其辐亮度加权求和，来计算每个输出纹素的积分。用来采样方向 $\omega_i$ 的半球，要朝向输出纹素所代表的法线方向 $n$。
 
 ![](../img/06/03/ibl_hemisphere_sample.png)
 
-对每个宏观法线方向 n，计算该法线所对应半球上的余弦加权积分 E(n)。通常称结果为辐照度图；但本教程沿用运行时只乘 albedo 的接口，因此实际存储 E(n)/π，并在后面用显式求积权重保证这一归一化。本节图示解释从方向辐亮度到平面入射积分的差别。
+这个预计算的立方体贴图，在每个法线方向 $n$ 上存储其积分结果。我们可以把它理解为一个朝向 $n$ 的小平面能从周围环境接收到多少光。这样的立方体贴图被称为**辐照度图**（Irradiance Map）。严格地说，积分给出的是辐照度 $E(n)$，我们还会把朗伯项中的 $1/\pi$ 一起算进去，存下 $E(n)/\pi$。
 
 > **重要：**
 >
-> 辐射方程也依赖了位置 $p$ ，不过这里我们假设它位于辐照度图的中心。这就意味着所有漫反射间接光只能来自同一个环境贴图，这样可能会破坏现实感（特别是在室内）。渲染引擎通过在场景中放置多个**反射探针**来解决此问题，每个反射探针单独预计算其周围环境的辐照度图。这样，位置 $p$ 处的辐照度（以及辐亮度）是取离其最近的反射探针之间的辐照度（辐亮度）内插值。目前，我们假设总是从中心采样环境贴图，把反射探针的讨论留给后面的教程。
+> 反射方程也依赖于位置 $p$ ，不过这里我们假设它位于辐照度图的中心。这就意味着所有漫反射间接光只能来自同一个环境贴图，这样可能会破坏现实感（特别是在室内）。渲染引擎通过在场景中放置多个**反射探针**来缓解此问题，每个反射探针单独预计算其周围环境的辐照度图。这样，位置 $p$ 处的辐照度（以及辐亮度）可以由附近几个探针的结果插值得到。目前，我们假设总是从中心采样环境贴图，把反射探针的讨论留给后面的教程。
 >
 
-下面是一个环境立方体贴图及其生成的辐照度图的示例（由 [Wave 引擎](http://www.indiedb.com/features/using-image-based-lighting-ibl)提供），每个方向 $w_o$ 的场景辐亮度取平均值。
+下面是一个环境立方体贴图及其生成的辐照度图的示例（由 [Wave 引擎](http://www.indiedb.com/features/using-image-based-lighting-ibl)提供）。右图中的每个方向都综合了朝向该方向的整个半球的光照。
 
 ![](../img/06/03/ibl_irradiance.png)
 
-由于立方体贴图每个纹素中存储了（ $w_o$ 方向的）卷积结果，辐照度图看起来有点像环境的平均颜色或光照图。使用任何一个向量对立方体贴图进行采样，就可以获取该方向上的场景辐照度。
+由于立方体贴图的每个纹素中都存储了卷积结果，辐照度图看起来有点像环境的平均颜色或光照图。使用表面法线对这张立方体贴图进行采样，就可以获取这个朝向的光照。即使我们绕着物体走，只要表面和环境没有变化，同一点上的法线仍然会查到相同的值。
 
 ## PBR 和 HDR
 
-我们在[光照教程](02_lighting.md)中简单提到过：在 PBR 渲染管线中考虑高动态范围(High Dynamic Range, HDR)的场景光照非常重要。由于 PBR 的大部分输入基于实际物理属性和测量，因此为入射光值找到其[物理等效值](https://zh.wikipedia.org/wiki/%E6%B5%81%E6%98%8E)是很重要的。无论我们是对光线的辐射通量进行研究性猜测，还是使用它们的直接物理等效值，诸如一个简单灯泡和太阳之间的这种差异都是很重要的，如果不在 [HDR](../05_advanced_lighting/07_hdr.md) 渲染环境中工作，就无法正确指定每个光的相对强度。
+我们在[光照教程](02_lighting.md)中简单提到过：在 PBR 渲染管线中考虑高动态范围(High Dynamic Range, HDR)的场景光照非常重要。由于 PBR 的大部分输入基于实际物理属性和测量，因此我们希望尽可能保留各个光源的相对强度。无论是估算还是实测，一个普通灯泡和太阳之间的亮度差异都很重要。如果在进入 [HDR](../05_advanced_lighting/07_hdr.md) 渲染管线之前就把两者都截为白色，我们便无法从这两个白色像素中恢复它们的差异。[流明](https://zh.wikipedia.org/wiki/%E6%B5%81%E6%98%8E)是光通量单位，带有人眼的光谱响应权重。本例只使用环境图中的相对线性 RGB 值。
 
 因此，PBR 和 HDR 需要密切合作，但这些与基于图像的光照有什么关系？我们在之前的教程中已经看到，让 PBR 在 HDR 下工作还比较容易。然而，回想一下基于图像的光照，我们将环境的间接光强度建立在环境立方体贴图的颜色值上，我们需要某种方式将光照的高动态范围存储到环境贴图中。
 
-前面的照片天空盒使用 LDR 颜色，动态范围被限制，并且包含曝光和输出编码。它可用于显示背景，解码后也可近似照明，但不能恢复拍摄时已裁剪的高亮或未知绝对光强。因此本节用线性 HDR 数据保留不同光源的相对亮度。
+我们之前使用的环境贴图以立方体贴图的形式存储，就像[天空盒](../04_advanced_opengl/06_cubemaps.md)那样。那组照片属于低动态范围（Low Dynamic Range，LDR）图像。我们直接使用各个面的颜色值，其范围介于 0.0 和 1.0 之间。这样虽然适合显示背景，解码后也能粗略地照亮场景，却无法找回拍摄和曝光时已经丢掉的高光细节。
 
 ### Radiance HDR 文件格式
 
-Radiance 的 .hdr 常用 RGBE 编码二维图像，文件本身不等于包含六面的 cubemap。每像素三个 8 位尾数与一个共享指数，指数并不是 alpha 透明度；解码后才能得到线性 RGB 浮点值。它以有限精度保留较大动态范围，随后由应用按投影约定转换为六面纹理。
+谈到 Radiance 的 HDR 文件格式（扩展名为 `.hdr`），它允许我们存储 0.0 到 1.0 范围之外的颜色值。这个文件格式使用了一个聪明的技巧来存储这些数值。本例的 RGBE 图像用三个字节分别存储红、绿、蓝的尾数，再用一个字节存储三个通道共用的指数。这个 E 表示指数，不表示透明度。与每通道直接存储 32 位浮点数相比，这样做虽然会损失一些精度，却很节省空间。读取时需要把它们转换为相应的浮点数。
 
-[sIBL 档案](http://www.hdrlabs.com/sibl/archive.html) 中有很多可以免费获取的辐亮度 HDR 环境贴图，下面是一个示例：
+[sIBL 档案](http://www.hdrlabs.com/sibl/archive.html) 中有很多可以免费获取的Radiance HDR 环境贴图，下面是一个示例：
 
 ![](../img/06/03/ibl_hdr_radiance.png)
 
-图像不是六个方形面，而是经纬角映射到二维的等距柱状全景：横向 φ 跨 2π，纵向纬度跨 π。相邻像素具有相同角间距，但所代表的立体角不同；极区被拉伸、相对单位立体角采样过密，不能说极区“分辨率更低”。后续卷积必须使用球面权重，而非平面像素简单平均。
+可能与您期望的完全不同，因为图像非常扭曲，并且没有我们之前看到的环境贴图的六个立方体贴图面。这张环境贴图是从球面投影到平面上，以使我们可以轻松地将环境信息存储到一张**等距柱状投影图**（Equirectangular Map）中。横向覆盖 $360^\circ$ 经度，纵向覆盖 $180^\circ$ 纬度。请看天花板，越接近顶部，物体在水平方向上被拉得越宽。每行都有同样多的像素，但靠近两极的一圈更短，所以每个像素代表的立体角反而更小。
 
 ### HDR 和 stb_image.h
 
-Radiance 的[文件格式说明](https://radsite.lbl.gov/radiance/refer/Notes/picture_format.html)解释 RGBE 与扫描行存储。stb_image 已支持这一格式，本仓库直接使用 stbi_loadf 解码为 float，并以 unique_ptr+自定义删除器管理 CPU 数据。翻转状态在读取 HDR 后恢复，避免影响后来读取的普通材质：
+直接加载 Radiance HDR 图像需要一些[文件格式](https://radsite.lbl.gov/radiance/refer/Notes/picture_format.html)的知识，虽然不是很困难，但仍然很麻烦。幸运的是，一个常用的头文件库 `stb_image.h` 支持将 Radiance HDR 图像直接加载为一个浮点数数组，完全符合我们的需要。将 stb_image 添加到项目中之后，加载 HDR 图像非常简单，如下：
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```cpp
+/** @brief stbi_loadf 的 HDR 像素同样由 stbi_image_free 释放。 */
+struct hdr_deleter {
+    void operator()(float* pixels) const {
+        stbi_image_free(pixels);
+    }
+};
+
+/** @brief RGBE 解码为线性浮点数据；翻转只作用于本次 HDR 读取。 */
 GLuint load_hdr(gpu_resources& resources, const char* relative) {
     const auto path{asset_path(relative)};
     int width{0};
@@ -137,13 +145,13 @@ GLuint load_hdr(gpu_resources& resources, const char* relative) {
         return 0U;
     }
     GLuint texture{0U};
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 记录句柄，后续由资源守卫在上下文销毁前释放。
     glGenTextures(1, &texture);
     resources.textures.push_back(texture);
     glBindTexture(GL_TEXTURE_2D, texture);
     // OpenGL: 浮点内部格式保留超过 1 的辐亮度，不使用 sRGB 解码。
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, width, height, 0, GL_RGB, GL_FLOAT, pixels.get());
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 经度首尾相连，纬度在南北两极各自截止。
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -154,9 +162,11 @@ GLuint load_hdr(gpu_resources& resources, const char* relative) {
 
 通过 `stbi_loadf` 读取 HDR 图像后，得到的是一组浮点数。本例显式请求 `STBI_rgb`，所以每个像素有三个浮点分量。上传时，`GL_FLOAT` 描述 CPU 数据的类型，`GL_RGB16F` 则给 OpenGL 纹理选择每通道 16 位的浮点存储。到这一步，我们已将等距柱状投影的 HDR 环境图保存为一张二维浮点纹理。[stb_image 的浮点加载接口](https://github.com/nothings/stb/blob/master/stb_image.h)
 
+本例在加载之前打开垂直翻转，使纹理的上方对应天空，下方对应地面。读取之后立即关闭翻转，即使读取失败也不会把这个设置带到下一次加载。经度首尾相接，所以 S 方向用 `GL_REPEAT`。南北两极不相接，T 方向用 `GL_CLAMP_TO_EDGE`。上传完成后，`unique_ptr` 通过 `hdr_deleter` 释放 CPU 上的像素数组。
+
 ### 从等距柱状投影到立方体贴图
 
-当然也可以直接使用等距柱状投影图获取环境信息，但是这些操作还是显得相对昂贵，在这种情况下，直接采样立方体贴图的性能更高。因此，在本教程中，我们首先将等距柱状投影图转换为立方体贴图以备进一步处理。请注意，在此过程中，我们还将展示如何对等距柱状格式的投影图采样，如同采样 3D 环境贴图一样，您可以自由选择您喜欢的任何解决方案。
+当然也可以直接使用等距柱状投影图获取环境信息，但每次查询都要把方向转换为经纬度。预先转成立方体贴图，后续就可以直接用三维方向采样。因此，在本教程中，我们首先将等距柱状投影图转换为立方体贴图以备进一步处理。请注意，在此过程中，我们还将展示如何对等距柱状格式的投影图采样，如同采样 3D 环境贴图一样，您可以自由选择您喜欢的任何解决方案。
 
 要将等距柱状投影图转换为立方体贴图，我们需要渲染一个（单位）立方体，并从内部将等距柱状图投影到立方体的每个面，并将立方体的六个面的图像构造成立方体贴图。此立方体的顶点着色器只是按原样渲染立方体，并将其局部坐标作为 3D 采样向量传递给片段着色器：
 
@@ -182,11 +192,15 @@ out vec4 frag_color;
 uniform sampler2D panorama;
 void main() {
     vec3 direction = normalize(local_pos);
-    vec2 uv = vec2(atan(direction.z, direction.x) / (2.0 * 3.141592653589793),
+    // GLSL: 两极没有唯一的经度，避免计算 atan(0, 0)。
+    float longitude = dot(direction.xz, direction.xz) > 0.0 ? atan(direction.z, direction.x) : 0.0;
+    vec2 uv = vec2(longitude / (2.0 * 3.141592653589793),
                    asin(clamp(direction.y, -1.0, 1.0)) / 3.141592653589793) + 0.5;
     frag_color = vec4(texture(panorama, uv).rgb, 1.0);
 }
 ```
+
+> **进阶（从方向找到纹素）：** **经度决定横坐标，纬度决定纵坐标。** 归一化后，`atan(z, x)` 给出经度，`asin(y)` 给出纬度。把它们分别除以 $2\pi$ 和 $\pi$，再加 0.5，就落到了纹理坐标范围内。比如 $+X$ 在图中央，$+Z$ 在横向四分之三处，$-X$ 落在左右相接的位置。正对两极时经度没有唯一值，代码选取零，避免调用未定义的 `atan(0, 0)`。
 
 如果给定HDR等距柱状投影图，在场景的中心渲染一个立方体，将得到如下所示的内容：
 
@@ -197,19 +211,26 @@ void main() {
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```cpp
+/** @brief 转换和卷积共用一个 FBO，分别为 512 和 32 像素的面分配深度存储。 */
+struct capture_target {
+    GLuint framebuffer{0U};
+    GLuint depth{0U};
+};
+
+/** @brief 不拥有资源；实际对象在 gpu_resources 析构时集中释放。 */
 capture_target make_capture(gpu_resources& resources) {
     capture_target result{};
     // OpenGL: FBO 持有附件引用；RBO 提供深度存储。
     glGenFramebuffers(1, &result.framebuffer);
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 深度只参加测试，无需读作纹理。
     glGenRenderbuffers(1, &result.depth);
     resources.framebuffers.push_back(result.framebuffer);
     resources.renderbuffers.push_back(result.depth);
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 后续附件操作作用于这个离屏帧缓冲。
     glBindFramebuffer(GL_FRAMEBUFFER, result.framebuffer);
     // OpenGL: 选择随后需要重新分配存储的深度附件。
     glBindRenderbuffer(GL_RENDERBUFFER, result.depth);
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 先关联深度附件，在每轮捕获时按目标尺寸分配存储。
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, result.depth);
     return result;
 }
@@ -220,6 +241,7 @@ capture_target make_capture(gpu_resources& resources) {
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```cpp
+/** @brief 为每一层和每个面明确分配存储；仅允许采样已渲染的层级。 */
 GLuint make_float_cube(gpu_resources& resources, int size, int levels) {
     GLuint texture{0U};
     glGenTextures(1, &texture);
@@ -245,11 +267,23 @@ GLuint make_float_cube(gpu_resources& resources, int size, int levels) {
 
 那剩下要做的就是将等距柱状 2D 纹理捕捉到立方体贴图的面上。
 
-之前在[帧缓冲](../04_advanced_opengl/05_framebuffers.md)和[点阴影](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/03%20Shadows/02%20Point%20Shadows/)教程中讨论过的代码细节，我就不再次详细说明，实际过程可以概括为：面向立方体六个面设置六个不同的视图矩阵，给定投影矩阵的 fov 为 90 度以捕捉整个面，并渲染立方体六次，将结果存储在浮点帧缓冲中：
+之前在[帧缓冲](../04_advanced_opengl/05_framebuffers.md)和[点阴影](https://learnopengl-cn.github.io/05%20Advanced%20Lighting/03%20Shadows/02%20Point%20Shadows/)教程中讨论过的代码细节，这里就不再详细说明，实际过程可以概括为：面向立方体的六个面设置六个不同的视图矩阵，将投影矩阵的垂直视野设为 90 度、宽高比设为 1，以捕捉整个面。我们渲染立方体六次，将结果依次写入同一颜色附件所绑定的六个纹理面。也可以回顾本仓库的[点阴影示例](../05_advanced_lighting/04_point_shadows.md)。
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```cpp
+/** @brief 每次更换颜色面/mip 后检查完整性，失败时停止后续绘制。 */
+bool check_capture() {
+    // OpenGL: 此查询针对当前绑定的 FBO，而不是纹理本身。
+    const GLenum status{glCheckFramebufferStatus(GL_FRAMEBUFFER)};
+    if (status != GL_FRAMEBUFFER_COMPLETE) {
+        std::cerr << "Incomplete capture framebuffer: " << status << '\n';
+        return false;
+    }
+    return true;
+}
+
+/** @brief 六面顺序与 OpenGL +X/-X/+Y/-Y/+Z/-Z 的朝向约定一致。 */
 bool capture_cube(const capture_target& target, const shader_program& program, const mesh& cube,
                   GLuint texture, int size, int level) {
     const glm::mat4 projection{glm::perspective(glm::radians(90.0F), 1.0F, 0.1F, 10.0F)};
@@ -260,7 +294,7 @@ bool capture_cube(const capture_target& target, const shader_program& program, c
         glm::lookAt(glm::vec3{0.0F}, {0.0F, -1.0F, 0.0F}, {0.0F, 0.0F, -1.0F}),
         glm::lookAt(glm::vec3{0.0F}, {0.0F, 0.0F, 1.0F}, {0.0F, -1.0F, 0.0F}),
         glm::lookAt(glm::vec3{0.0F}, {0.0F, 0.0F, -1.0F}, {0.0F, -1.0F, 0.0F})};
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 六个面共用同一程序和投影，只有观察矩阵和输出面不同。
     glUseProgram(program.id);
     set_mat4(program, "projection", projection);
     glBindFramebuffer(GL_FRAMEBUFFER, target.framebuffer);
@@ -275,7 +309,7 @@ bool capture_cube(const capture_target& target, const shader_program& program, c
                                GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, texture, level);
         if (!check_capture())
             return false;
-        // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+        // OpenGL: 切换到新面后，复用的深度附件也必须清除。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         draw_mesh(cube);
     }
@@ -284,7 +318,25 @@ bool capture_cube(const capture_target& target, const shader_program& program, c
 }
 ```
 
-我们采用帧缓冲的颜色值并围绕立方体贴图的每个面切换纹理目标，直接将场景渲染到立方体贴图的一个面上。一旦这个流程完毕——我们只需做一次——立方体贴图 `envCubemap` 就应该是原 HDR 图的环境立方体贴图版。
+我们在每次绘制前更换帧缓冲的颜色附件，直接将场景渲染到立方体贴图的一个面上。六次绘制依次对应 +X、−X、+Y、−Y、+Z、−Z。向上和向下看时，视线已经沿着 Y 轴，因此要换用 +Z 和 −Z 作为上向量。每换一个面都检查帧缓冲是否完整，同时清除复用的深度缓冲。
+
+下面是 `bake_diffuse` 中调用这段代码的地方。把全景图交给 `convert`，以 512×512 的分辨率捕获每个面。一旦这个流程完毕（我们只需做一次），`result.environment` 就是原 HDR 图的环境立方体贴图版。
+
+```cpp
+    result.environment = make_float_cube(resources, 512, 10);
+    glUseProgram(convert.id);
+    set_int(convert, "panorama", 0);
+    bind_texture(0, result.panorama);
+    if (!capture_cube(target, convert, cube, result.environment, 512, 0))
+        return {};
+    glBindTexture(GL_TEXTURE_CUBE_MAP, result.environment);
+    // OpenGL: 这是源环境的普通缩小 mip；输出预过滤图则必须逐层做 GGX 卷积。
+    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+```
+
+第 1 页左侧按 2:1 显示全景原图，右侧从外面看转换后的立方体。试着沿着窗户和天花板找一找相邻的面如何接上。两侧只在显示时做色调映射，供后面卷积的纹理仍然存放线性 HDR 值。
+
+![本仓库第 1 页实测，等距柱状全景与转换后的环境立方体](../img/06/03/local_default.png)
 
 让我们编写一个非常简单的天空盒着色器来测试立方体贴图，用来显示周围的立方体贴图：
 
@@ -299,7 +351,7 @@ uniform mat4 view;
 void main() { local_pos = a_pos; vec4 clip = projection * view * vec4(a_pos, 1.0); gl_Position = clip.xyww; }
 ```
 
-注意这里的小技巧 xyww 可以确保渲染的立方体片段的深度值总是 1.0，即最大深度，如[立方体贴图](../04_advanced_opengl/06_cubemaps.md)教程中所述。注意我们需要将深度比较函数更改为 GL_LEQUAL：
+注意这里的小技巧 `xyww` 让可见顶点透视除法后的 z 为 1，在默认深度范围内窗口深度就是 1.0，即最大深度，如[立方体贴图](../04_advanced_opengl/06_cubemaps.md)教程中所述。深度缓冲默认也清成 1.0，所以绘制天空盒时我们需要将深度比较函数更改为 `GL_LEQUAL`，允许深度相等的片段通过：
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
@@ -339,9 +391,9 @@ void main() {
 }
 ```
 
-我们使用插值的立方体顶点坐标对环境贴图进行采样，这些坐标直接对应于正确的采样方向向量。注意，相机的平移分量被忽略掉了，在立方体上渲染此着色器会得到非移动状态下的环境贴图。另外还请注意，当我们将环境贴图的 HDR 值直接输出到默认的 LDR 帧缓冲时，希望对颜色值进行正确的色调映射。此外，默认情况下，几乎所有 HDR 图都处于线性颜色空间中，因此我们需要在写入默认帧缓冲之前应用[Gamma 校正](../05_advanced_lighting/02_gamma_correction.md)。
+我们使用插值的立方体顶点坐标对环境贴图进行采样，这些坐标直接对应于采样方向。注意，相机的平移分量被忽略掉了，所以转动相机时看到的背景会变，平移相机却不会让远景产生视差。画完天空盒后，我们恢复深度写入和 `GL_LESS`。另外还请注意，当我们将环境贴图的 HDR 值输出到默认的 LDR 帧缓冲时，需要对颜色值进行色调映射。本例使用的 HDR 数据在线性空间中，因此在写入默认帧缓冲之前还要应用 [Gamma 校正](../05_advanced_lighting/02_gamma_correction.md)。
 
-现在，在之前渲染的球体上渲染环境贴图，效果应该如下图：
+现在，在之前渲染的球体背后绘制环境贴图，效果应该如下图。可以切到第 4 页左侧，此时已经看得到天空盒，球体还只受四盏点光源照亮。
 
 ![](../img/06/03/ibl_hdr_environment_mapped.png)
 
@@ -353,22 +405,22 @@ void main() {
 
 理论上可能的方向有无穷多个，逐一采样是不可能的。不过，我们可以选取有限数量的方向，给每个样本分配合适的权重，来近似计算这个积分。如果每一帧都对每个片段这样做，开销就太大了。还记得我们为什么能把这一步提前做好吗？
 
-每片段重复大量方向采样代价过高，因此先在离散的宏观法线方向上求积。cubemap 六个面覆盖所有法线朝向；运行时插值查询，只近似原连续积分，并不是预先计算了无穷多个方向：
+既然半球的朝向决定了我们捕捉哪些方向的光，我们就可以预先计算一组不同朝向的半球所接收的辐照度。立方体贴图的六个面覆盖了所有法线朝向，落在纹素之间的方向可以在采样时插值得到。再来看一下漫反射积分：
 
 $$
-L_o(p,\omega_o) =
+L_{o,d}(p,\omega_o) \approx
         k_d\frac{c}{\pi} \int\limits_{\Omega} L_i(p,\omega_i) n \cdot \omega_i  d\omega_i
 $$
 
-给定表面法线 n，查询卷积图可得到该法线所对应的 E(n)/π；再乘 k_d 和反照率得漫反射出射辐亮度。它与用任意入射方向 w_i 查询原环境 L_i 的操作不同，下面的 diffuse 已包含 base_color：
+给定一条表面法线 $n$，我们可以对预计算的辐照度图采样，获取以这条法线为中心的半球的光照。本例存储的是 $E(n)/\pi$，所以乘上反照率 `albedo`，就得到了还没有乘上漫反射权重 $k_d$ 的结果。获取这个结果的方法就简化为：
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```glsl
-    vec3 diffuse = texture(irradiance_map, n).rgb * base_color;
+    vec3 diffuse = texture(irradiance_map, n).rgb * albedo;
 ```
 
-生成辐照度图需要对每个输出法线 n，在其半球上积分输入的方向辐亮度。输出方向不是一个任意观察方向：Lambert 漫反射不依赖观察方向，纹理索引代表宏观表面法线。
+现在，为了生成辐照度图，我们需要对环境立方体贴图求卷积。假设表面法线朝向 $n$，我们要计算的就是朝向 $n$ 的半球 $\Omega$ 中，来自每个方向 $\omega_i$ 的辐亮度的余弦加权积分。请留意图中的两类箭头，一条法线决定了半球的朝向，许多入射方向共同决定这个纹素要存下的值。
 
 ![](../img/06/03/ibl_hemisphere_sample_normal.png)
 
@@ -401,13 +453,15 @@ void main() {
             integral += textureLod(environment_map, direction, 0.0).rgb * cos(theta) * sin(theta);
         }
     }
-    // GLSL: 存储 E/pi，运行时乘 albedo；这里不再沿用有歧义的 PI/样本数近似。
+    // GLSL: 中点求积的角步长与 sin(theta) 一起给出立体角权重，除以 pi 后存储 E/pi。
     frag_color = vec4(integral * delta_phi * delta_theta / pi, 1.0);
 }
 ```
 
-`environmentMap` 是从等距柱状投影图转换而来的 HDR 立方体贴图。
+`environment_map` 是从等距柱状投影图转换而来的 HDR 立方体贴图。
+
 有很多方法可以对环境贴图进行卷积。在本教程中，对于立方体贴图的每个纹素，我们在以该纹素所代表的方向为轴的半球 $\Omega$ 上生成固定数量的采样向量，然后将采样结果加权求和。采样向量的数量有限，所以这样得到的只是积分的近似值。要弄清楚每个样本应该占多大的权重，我们先来看看这些向量是怎样分布的。
+
 反射方程中我们对立体角 $\mathrm{d}\omega$ 积分。为了便于逐步采样，我们使用球坐标中的两个角度 $\theta$ 和 $\phi$ 来表示方向。在单位球面上，一小块区域沿这两个方向的边长分别约为 $\mathrm{d}\theta$ 和 $\sin\theta\,\mathrm{d}\phi$，因此 $\mathrm{d}\omega=\sin\theta\,\mathrm{d}\theta\,\mathrm{d}\phi$。
 
 ![](../img/06/03/ibl_spherical_integrate.png)
@@ -415,14 +469,14 @@ void main() {
 对于绕法线旋转的方位角 $\phi$，我们在 $0$ 到 $2\pi$ 内采样。对于从法线开始量起的极角 $\theta$，采样范围是 $0$ 到 $\pi/2$。于是我们可以把漫反射积分写成下面的形式。这里沿用本例把 $k_d$ 作为积分外系数的近似。
 
 $$
-L_o(p,\phi_o, \theta_o) =
-        k_d\frac{c}{\pi} \int_{\phi = 0}^{2\pi} \int_{\theta = 0}^{\frac{1}{2}\pi} L_i(p,\phi_i, \theta_i) \cos(\theta) \sin(\theta)  d\phi d\theta
+L_{o,d}(p,\omega_o) \approx
+        k_d\frac{c}{\pi} \int_{0}^{2\pi} \int_{0}^{\pi/2} L_i(p,\phi,\theta) \cos\theta \sin\theta \,d\theta\,d\phi
 $$
 
-在 $\phi$ 和 $\theta$ 上分别取 $n_\phi$、$n_\theta$ 个区间的中点，两个方向的步长分别是 $\Delta\phi=2\pi/n_\phi$ 和 $\Delta\theta=(\pi/2)/n_\theta$。把积分写成求和式，就得到了下面的结果。
+在 $\phi$ 和 $\theta$ 上分别取 $n_\phi$、$n_\theta$ 个区间的中点，两个方向的步长分别是 $\Delta\phi=2\pi/n_\phi$ 和 $\Delta\theta=(\pi/2)/n_\theta$。把积分写成[黎曼和](https://en.wikipedia.org/wiki/Riemann_sum)，就得到了下面的结果。
 
 $$
-L_{o,d}(p,n) \approx k_d\frac{c}{\pi} \sum_{j=0}^{n_\phi-1}\sum_{k=0}^{n_\theta-1} L_i(p,\phi_j,\theta_k)\cos\theta_k\sin\theta_k\Delta\phi\Delta\theta
+L_{o,d}(p,\omega_o) \approx k_d\frac{c}{\pi} \sum_{j=0}^{n_\phi-1}\sum_{k=0}^{n_\theta-1} L_i(p,\phi_j,\theta_k)\cos\theta_k\sin\theta_k\Delta\phi\Delta\theta
 $$
 
 注意，角度的步长相同，并不意味着每个样本覆盖的立体角相同。越靠近半球顶点，一圈采样点围成的圆就越小。因此，$\sin\theta$ 用来衡量每个样本代表的立体角，而 $\cos\theta$ 表示入射方向对表面的投影。两者的来历不同，都要计算。
@@ -450,15 +504,17 @@ $$
             integral += textureLod(environment_map, direction, 0.0).rgb * cos(theta) * sin(theta);
         }
     }
-    // GLSL: 存储 E/pi，运行时乘 albedo；这里不再沿用有歧义的 PI/样本数近似。
+    // GLSL: 中点求积的角步长与 sin(theta) 一起给出立体角权重，除以 pi 后存储 E/pi。
     frag_color = vec4(integral * delta_phi * delta_theta / pi, 1.0);
 ```
 
 > **本仓库示例**　这里使用 $128\times64$ 个角度中点样本。循环中每次累加 $L_i\cos\theta\sin\theta$，循环结束后再乘 $\Delta\phi\,\Delta\theta/\pi$，得到 $E/\pi$。代入两个步长可得 $\Delta\phi\,\Delta\theta/\pi=\pi/(n_\phi n_\theta)$，这也解释了为什么等角度网格的求和结果可以乘以 $\pi$ 再除以样本总数。
 
-循环先在法线的局部切线基中构造样本，再变到世界方向查询环境。辅助 up 会在接近极点时切换，避免固定 up 与 n 平行导致叉积为零。加权采用 cosθ sinθ；最终乘角度步长并除以 π。代码中 normal/N 的命名保持一致，修正旧示例中混用导致无法编译的问题。
+我们以固定的角度步长遍历半球。保持角度范围不变，减小步长就会增加样本数，通常能提高精度，但也会增加预计算的开销。这里每个输出纹素需要采样 8192 次，整张图的六个面一共需要大约 5033 万次采样。
 
-现在剩下要做的就是设置 OpenGL 渲染代码，以便我们可以对之前捕捉的 `envCubemap` 求卷积。首先我们创建一个辐照度立方体贴图（重复一遍，我们只需要在渲染循环之前执行一次）：
+在两层循环内，我们获取一个球面坐标并将它转换为三维直角坐标向量，再将向量从切线空间转换为世界空间，并使用这个方向直接采样 HDR 环境贴图。如果辅助向量 `up` 和法线平行，它们的叉积会是零，因此当法线接近 ±Z 时，我们改选 X 轴作辅助向量。`textureLod` 显式读取第 0 级，随后用前面推导的两个权重累加每次采样。
+
+现在剩下要做的就是设置 OpenGL 渲染代码，以便我们可以对之前捕捉的 `result.environment` 求卷积。首先我们创建一个辐照度立方体贴图（重复一遍，我们只需要在渲染循环之前执行一次）：
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
@@ -483,6 +539,7 @@ $$
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```cpp
+/** @brief 转换一次后生成源图 mip，再对归一化漫反射积分进行卷积。 */
 environment_maps bake_diffuse(gpu_resources& resources, const capture_target& target,
                               const mesh& cube, const shader_program& convert,
                               const shader_program& convolution, const char* path) {
@@ -513,13 +570,25 @@ environment_maps bake_diffuse(gpu_resources& resources, const capture_target& ta
 
 ![](../img/06/03/ibl_irradiance_map_background.png)
 
-如果它看起来像模糊的环境贴图，说明您已经成功地对环境贴图进行了卷积。
+如果它看起来像一张模糊的环境贴图，说明细节已被平滑掉了。不过，单凭画面变模糊还不能确定积分的权重和亮度是否正确。
 
-> **进阶（恒定环境校验）：** **输入所有方向均为 C 时，E/π 应仍为 C。** 因为半球余弦积分为 π，白环境可把投影、Jacobian、角度步长和 Lambert 归一化的错误直接暴露出来。有限角度采样和半精度存储会带来小量误差，应使用容差判断。这个检查比“图像看起来模糊”更能证明确实算了约定的积分，也可发现极点切线基退化造成的非有限值。
+第 2 页两边的球体都使用相同的点光源和漫反射 IBL。我们只更换天空盒采样的纹理。注意左侧能看清墙上的画和窗户投下的光，右侧只剩缓慢变化的颜色，球体本身的明暗却没有随背景改变。
+
+```cpp
+    const bool show_irradiance{subject == comparison::background && !left_side};
+    draw_sky(sky, cube, view, projection,
+             show_irradiance ? environment.irradiance : environment.environment, 0.0F);
+```
+
+![本仓库第 2 页实测，原环境与归一化辐照度图作为背景](../img/06/03/local_background.png)
+
+> **进阶（恒定环境校验）：** **输入所有方向均为 $C$ 时，$E/\pi$ 应仍为 $C$。** 因为半球上的余弦积分为 $\pi$，常量图可以检查角度步长、立体角权重和朗伯归一化。比如输入线性 RGB 值 (0.25, 1, 4)，卷积后也应读回这三个值。检查时要读取浮点纹理，屏幕截图已经做过色调映射。有限采样和半精度存储会带来小量误差，应使用容差判断。
+
+> **补充（再检查方向）**　恒定环境无法区分上下左右。试着把单位方向 $\omega$ 的三个分量分别编码成 $L_i(\omega)=1+0.5\omega$ 的 RGB 三个通道。以法线为轴，横向分量对称抵消，轴向分量的加权平均是 $2\int_0^{\pi/2}\cos^2\theta\sin\theta\,d\theta=2/3$。所以卷积结果应为 $1+n/3$。例如，朝上看时，绿色分量应比红色和蓝色各高约 1/3。
 
 ## PBR 和间接辐照度光照
 
-辐照度图表示所有周围的间接光累积的反射率的漫反射部分的积分。注意光不是来自任何直接光源，而是来自周围环境，我们将间接漫反射和间接镜面反射视为环境光，取代了我们之前设定的常数项。
+辐照度图存储了周围环境的光对漫反射积分的贡献。在这里，我们把环境光照与前面单独计算的四盏点光源分开处理。我们将间接漫反射和间接镜面反射视为环境光，取代之前设定的常量环境项。本节先加入间接漫反射，间接镜面反射留到下一节。
 
 首先，务必将预计算的辐照度图添加为一个立方体采样器：
 
@@ -529,31 +598,37 @@ environment_maps bake_diffuse(gpu_resources& resources, const capture_target& ta
 uniform samplerCube irradiance_map;
 ```
 
-给定一张辐照度图，它存储了场景中的所有间接漫反射光，获取片段的辐照度就简化为给定法线的一次纹理采样：
+在 C++ 的 `draw_scene` 里，给这个采样器指定纹理单元 5，再把卷积结果绑定到这个单元的立方体贴图目标。
+
+```cpp
+    set_int(program, "irradiance_map", 5);
+    bind_texture(5, environment.irradiance, GL_TEXTURE_CUBE_MAP);
+```
+
+给定一张预计算的辐照度图，获取片段所需的漫反射环境光就简化为给定法线的一次纹理采样。我们仍然使用世界空间中的单位法线，别把它换成观察方向或反射向量。
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```glsl
-    vec3 diffuse = texture(irradiance_map, n).rgb * base_color;
-    ambient = ambient_mode != 0 ? kd_ambient * diffuse * occlusion : vec3(0.0);
+    // GLSL: 预计算贴图已存入 E/pi，不能在这里再除以 pi。
+    vec3 diffuse = texture(irradiance_map, n).rgb * albedo;
 ```
 
-然而，由于间接光照包括漫反射和镜面反射两部分，正如我们从分割版的反射方程中看到的那样，我们需要对漫反射部分进行相应的加权。与我们在前一节教程中所做的类似，我们使用菲涅耳公式来计算表面的间接反射率，我们从中得出折射率或称漫反射率：
+然而，由于间接光照包括漫反射和镜面反射两部分，正如我们从分拆后的反射方程中看到的那样，我们需要对漫反射部分进行相应的加权。与前一节教程中所做的类似，我们使用菲涅尔近似来估算镜面反射所占的份额，再从中得出漫反射权重。下面先看第 3 页左侧使用的普通 Schlick 近似。
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```glsl
-    vec3 f_ambient = fresnel_schlick_roughness(max(dot(n, v), 0.0), f0, r);
-    vec3 kd_ambient = (1.0 - f_ambient) * (1.0 - metal);
-    vec3 diffuse = texture(irradiance_map, n).rgb * base_color;
-    ambient = ambient_mode != 0 ? kd_ambient * diffuse * occlusion : vec3(0.0);
+vec3 fresnel_schlick(float cos_theta, vec3 f0) {
+    return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
+}
 ```
 
-环境积分包含许多入射方向，不能直接找到一个代表所有样本的半程向量。本节以 n·v 和粗糙度调节环境权重，是实践中的近似；它用于减少粗糙非金属边缘过强的反射权重，不是重新推导出的精确菲涅尔方程。金属的漫反射权重还必须乘 (1−metallic)。
+由于环境光来自半球内围绕法线 $n$ 的所有方向，因此没有一个确定的半程向量来计算菲涅尔效应。为了模拟菲涅尔效应，我们用法线和视线之间的夹角计算菲涅尔系数。可是，如果直接把 $n\cdot v$ 代进上面的函数，视线接近表面边缘时，无论表面多么粗糙，反射权重都会趋近于 1。这样，分给漫反射的份额就会接近零。对粗糙的非金属表面来说，这个边缘效应往往显得过强（下图为了演示效果略有夸张）：
 
 ![](../img/06/03/lighting_fresnel_no_roughness.png)
 
-我们可以通过在 [Sébastien Lagarde](https://seblagarde.wordpress.com/2011/08/17/hello-world/) 提出的 Fresnel-Schlick 方程中加入粗糙度项来缓解这个问题：
+我们可以参考 [Sébastien Lagarde](https://seblagarde.wordpress.com/2011/08/17/hello-world/) 的做法，在 Fresnel-Schlick 近似中加入粗糙度项来缓解这个问题：
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
@@ -563,24 +638,43 @@ vec3 fresnel_schlick_roughness(float nv, vec3 f0, float r) {
 }
 ```
 
-在计算菲涅耳效应时纳入表面粗糙度，环境光代码最终确定为：
+正对表面看时，两种近似都给出 $F_0$。视线接近掠射时，右侧把原来趋近的 1 换成了 $\max(1-r,F_0)$。这是环境光权重的经验近似。第 3 页的灰球是粗糙度为 1 的非金属，只受漫反射 IBL 照亮。左侧边缘因漫反射份额变小而发暗，右侧减弱了这种暗边。
+
+![本仓库第 3 页实测，普通 Schlick 与引入粗糙度的环境近似](../img/06/03/local_fresnel.png)
+
+在计算菲涅尔效应时纳入表面粗糙度，环境光代码最终确定为下面这样。除了第 3 页左侧，其余情况都使用带粗糙度的分支。纯金属的漫反射权重为零。
 
 源码摘录：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
 ```glsl
-    vec3 f_ambient = fresnel_schlick_roughness(max(dot(n, v), 0.0), f0, r);
-    vec3 kd_ambient = (1.0 - f_ambient) * (1.0 - metal);
-    vec3 diffuse = texture(irradiance_map, n).rgb * base_color;
-    ambient = ambient_mode != 0 ? kd_ambient * diffuse * occlusion : vec3(0.0);
+    // GLSL: 只有第 3 页左侧忽略粗糙度，便于观察掠射角处剩余的漫反射。
+    float nv = max(dot(n, v), 0.0);
+    vec3 f_ambient = roughness_fresnel != 0 ? fresnel_schlick_roughness(nv, f0, r)
+                                            : fresnel_schlick(nv, f0);
+    vec3 kd_ambient = (1.0 - f_ambient) * (1.0 - metallic);
+    // GLSL: 预计算贴图已存入 E/pi，不能在这里再除以 pi。
+    vec3 diffuse = texture(irradiance_map, n).rgb * albedo;
+    vec3 ambient = ambient_enabled != 0 ? kd_ambient * diffuse * ao : vec3(0.0);
+    vec3 color = emissive != 0 ? albedo : ambient + outgoing;
+    color = color / (color + vec3(1.0));
+    frag_color = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
 ```
 
-如您所见，实践上基于图像的光照计算非常简单，只需要采样一次立方体贴图，大部分的工作量在于将环境贴图预计算或卷积成辐照度图。
+如您所见，这里的漫反射 IBL计算非常简单，只需要采样一次立方体贴图，大部分的工作量在于将环境贴图预计算或卷积成辐照度图。
 
-回到我们在[光照教程](02_lighting.md)中建立的初始场景，场景中排列的球体金属度沿垂直方向递增，粗糙度沿水平方向递增。向场景中添加基于漫反射图像的光照之后，它看起来像这样：
+回到我们在[光照教程](02_lighting.md)中建立的初始场景，场景中排列的球体金属度沿垂直方向递增，粗糙度沿水平方向递增。向场景中添加基于图像的漫反射光照之后，它看起来像这样：
 
 ![](../img/06/03/ibl_irradiance_result.png)
 
-现在看起来仍然有点奇怪，因为金属度较高的球体**需要**某种形式的反射以便看起来更像金属表面（因为金属表面没有漫反射），不过目前只有来自点光源的反射——而且可以说几乎没有。不过尽管如此，您也可以看出，球体在环境中的感觉更加和谐了（特别是在环境贴图之间切换的时候），因为表面会正确地响应环境光照。
+第 4 页左右两边都能看到同一个天空盒。左侧只有直接光，右侧再加上漫反射 IBL。对照下排红球的暗部，再看看顶排的纯金属球。顶排两侧几乎一样，正好说明了材质的作用。
+
+![本仓库第 4 页实测，仅直接光与加入漫反射 IBL](../img/06/03/local_add_ibl.png)
+
+第 5 页换一个顺序，先单独看漫反射 IBL，再加上四盏点光源。球体的金属度从下往上由 0 增至 1，粗糙度从左往右由 0.05 增至 1。左侧最上面一排是黑色，右侧则能看见点光源的高光。
+
+![本仓库第 5 页实测，仅漫反射 IBL 与加入四盏点光源](../img/06/03/local_add_direct.png)
+
+现在看起来仍然有点奇怪，因为金属度较高的球体**需要**某种形式的环境反射以便看起来更像金属表面（本模型忽略了金属的漫反射），不过目前只有来自点光源的镜面反射。尽管如此，您也可以看出，球体在环境中的感觉更加和谐了，因为表面会随环境光照改变而改变。下一节切换环境贴图时，这一点会更加明显。
 
 您可以在[此处](https://learnopengl.com/code_viewer_gh.php?code=src/6.pbr/2.1.2.ibl_irradiance/ibl_irradiance.cpp)找到以上讨论过的整套源代码。在[下一节教程](04_specular_ibl.md)中，我们将添加反射积分的间接镜面反射部分，此时我们将真正看到 PBR 的力量。
 
@@ -591,15 +685,15 @@ vec3 fresnel_schlick_roughness(float nv, vec3 f0, float r) {
 
 ## 本仓库示例
 
-源码：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)，目标 `06_pbr__03_diffuse_irradiance`。Esc 退出键，WASD/鼠标移动视角，滚轮调整 FOV，空格按下切换模式，从模式 0 开始。
+源码：[`apps/06_pbr/03_diffuse_irradiance/main.cpp`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)，目标 `06_pbr__03_diffuse_irradiance`。直接启动进入第 1 页，空格循环翻页。标题栏按左右顺序显示对照条件。WASD 移动，鼠标转向，滚轮调整视野，R 恢复初始相机和视野并保留当前页，Esc 退出。第 1 页左侧是固定的全景图，其余三维画面随相机变化。
 
-| 模式 | 可观察内容 |
-| --- | --- |
-| 0 | 漫反射 IBL＋直接光，环境天空盒 |
-| 1 | 仅直接光与环境天空盒，不用 IBL |
-| 2 | 漫反射 IBL＋直接光，显示 E/π 纹理为天空盒 |
-| 3 | 仅漫反射 IBL，金属保持无漫反射 |
-| 4 | 显示原始 HDR 等距柱状全景，做显示映射 |
+| 页 | 左侧 | 右侧 |
+| --- | --- | --- |
+| 1 · 方向转换 | HDR 等距柱状全景 | 从外部看环境立方体 |
+| 2 · 天空盒 | 原环境 | 卷积结果 $E/\pi$ |
+| 3 · 粗糙非金属 | 普通 Schlick | 考虑粗糙度的近似 |
+| 4 · 加入环境光 | 仅点光源 | 点光源与漫反射 IBL |
+| 5 · 加入直接光 | 仅漫反射 IBL | 漫反射 IBL 与点光源 |
 
 ```powershell
 cmake --preset mingw-gcc-debug
@@ -608,10 +702,6 @@ cmake --build --preset mingw-gcc-debug --target 06_pbr__03_diffuse_irradiance
 ```
 
 依赖尚未安装时先按[构建指南](../build.md)执行 Conan；资源路径基于编译期资源根。IBL 目标在首帧前会预计算环境贴图，启动时可能需要等待。
-
-本仓库默认模式实测截图（与正文上游示意图分开）：
-
-![本仓库 漫反射辐照度](../img/06/03/local_default.png)
 
 ## 本章整体回顾
 

@@ -373,7 +373,7 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
 | 示例目录 | 目标名称 | 模式与主要观察项 |
 | --- | --- | --- |
 | `02_lighting` | `06_pbr__02_lighting` | 5 页左右对照：输出变换、环境项、金属度、粗糙度、锈铁法线 |
-| `03_diffuse_irradiance` | `06_pbr__03_diffuse_irradiance` | 5：HDR 全景、环境六面、E/π 卷积、漫反射 IBL |
+| `03_diffuse_irradiance` | `06_pbr__03_diffuse_irradiance` | 5 页左右对照：HDR 全景与环境立方体、E/π 背景、菲涅尔权重、加入间接光或直接光 |
 | `04_specular_ibl` | `06_pbr__04_specular_ibl` | 13：GGX 五层预过滤、LUT、五材质、模型、双环境与采样对照 |
 
 ```powershell
@@ -382,8 +382,8 @@ cmake --build --preset mingw-gcc-debug --target 06_pbr__02_lighting 06_pbr__03_d
 .\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe
 ```
 
-Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV，02 从第 1 页开始，空格循环翻页，R 恢复相机和 FOV 并保留当前页。03、04 从模式 0 开始，空格循环切换。镜面示例在切换场景时设置相应初始视角。预过滤天空盒案例面向两个立方体面的交界，以便观察跨面过滤。模式 8/11 分别启用和禁用无缝过滤。多配置生成器在目标目录下增加 `Debug/Release` 层。
+Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV，02、03 从第 1 页开始，空格循环翻页，R 恢复相机和 FOV 并保留当前页。03 第 1 页左侧全景图固定，右侧可从外部观察立方体。04 从模式 0 开始，空格循环切换。镜面示例在切换场景时设置相应初始视角。预过滤天空盒案例面向两个立方体面的交界，以便观察跨面过滤。模式 8/11 分别启用和禁用无缝过滤。多配置生成器在目标目录下增加 `Debug/Release` 层。
 
-IBL 在启动时实际计算环境 cubemap、E/π 卷积、粗糙度 mip 和 BRDF LUT，第一帧前可能花费时间。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。除 02 第 1 页左侧的错误对照外，颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
+03、04 在启动时计算环境 cubemap 和 E/π 卷积，04 还计算粗糙度 mip 和 BRDF LUT，第一帧前可能需要等待。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。除 02 第 1 页左侧的错误对照外，颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
 
 资源由 `OPENGL_LAB_ASSET_ROOT` 定位。五套材质共 25 张图片、两张 HDR 和自制模型来源见[资源记录](../assets/chapter06_resources.md)；原始材质保留上游分辨率，镜面程序同时加载五套材质。04 使用已有 Assimp 导入多部件模型，按 MTL 名称映射到明确材质集合，不假定 OBJ/MTL 自带统一 PBR 语义。帧缓冲不完整、必需 uniform 缺失、着色器或资源加载错误都会报告失败。最小化时暂停绘制，恢复后按实际帧缓冲尺寸设置视口。
