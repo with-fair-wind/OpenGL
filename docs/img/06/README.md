@@ -48,11 +48,15 @@
 
 ## 本仓库实测图
 
-截图使用当时的示例版本，在 Windows、MinGW GCC Debug、NVIDIA GTX 1660 上以 `--frames 3 --mode M --capture` 保存 RGB PPM 后无损转为 PNG。示例使用相同显示映射；这些实测图不替代上游原理图。
+Windows、MinGW GCC Debug、NVIDIA GTX 1660。第 02 篇为第 16 批直接启动后按空格翻页、R 复位的窗口客户区截图（1000×500，左右各 500×500）。第 03、04 篇沿用旧版程序输出 RGB PPM 后无损转为 PNG 的图片。以下实测图与上方原理图分列。
 
-| 图片 | 实际模式 |
+| 图片 | 实际页码或模式 |
 | --- | --- |
-| [02/local_default.png](02/local_default.png) | 第 02 篇模式 0 |
+| [02/local_default.png](02/local_default.png) | 第 02 篇 1/5，直接写出与 Reinhard 加输出编码 |
+| [02/local_ambient.png](02/local_ambient.png) | 第 02 篇 2/5，直接光与加常量环境项 |
+| [02/local_metallic.png](02/local_metallic.png) | 第 02 篇 3/5，非金属与金属 |
+| [02/local_roughness.png](02/local_roughness.png) | 第 02 篇 4/5，粗糙度 0.20 与 0.65 |
+| [02/local_normal.png](02/local_normal.png) | 第 02 篇 5/5，锈铁几何法线与法线贴图 |
 | [03/local_default.png](03/local_default.png) | 第 03 篇模式 0 |
 | [04/local_default.png](04/local_default.png) | 第 04 篇模式 0 |
 | [04/local_mode_12.png](04/local_mode_12.png) | 第 04 篇模式 12 |

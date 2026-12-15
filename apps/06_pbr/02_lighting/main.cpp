@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief PBR 独立示例：02_lighting。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -16,7 +16,6 @@
 #include <map>
 #include <memory>
 #include <numbers>
-#include <random>
 #include <span>
 #include <string>
 #include <vector>
@@ -48,8 +47,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -167,15 +166,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -227,6 +217,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 移动按持续状态处理，翻页和复位使用按键回调。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -302,13 +293,13 @@ mesh upload_mesh(gpu_resources& resources, std::span<const vertex> vertices) {
     GLuint vbo{0U};
     // OpenGL: 创建顶点格式状态和存储对象。
     glGenVertexArrays(1, &vao);
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 颜色纹理采样时解码 sRGB，参数图保持线性。
     glGenBuffers(1, &vbo);
     resources.arrays.push_back(vao);
     resources.buffers.push_back(vbo);
     // OpenGL: 绑定将用于后续属性配置或绘制的 VAO。
     glBindVertexArray(vao);
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 颜色纹理采样时解码 sRGB，参数图保持线性。
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     // OpenGL: 分配缓冲存储并复制输入数据，大小以字节计。
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size_bytes()), vertices.data(),
@@ -376,7 +367,7 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
     resources.textures.push_back(texture);
     // OpenGL: 将纹理绑定到当前活动单元的指定目标。
     glBindTexture(GL_TEXTURE_2D, texture);
-    // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // OpenGL: 颜色纹理采样时解码 sRGB，参数图保持线性。
     glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0, GL_RGBA,
                  GL_UNSIGNED_BYTE, pixels.get());
     // OpenGL: 设置当前目标纹理的过滤或环绕参数。
@@ -467,14 +458,7 @@ void setup_surface(const shader_program& program, const glm::mat4& view,
     set_mat4(program, "projection", projection);
     set_vec3(program, "camera_pos", camera_position);
     set_vec3(program, "albedo", {0.5F, 0.0F, 0.0F});
-    set_float(program, "metallic", 0.0F);
-    set_float(program, "roughness", 0.5F);
     set_float(program, "ao", 1.0F);
-    set_int(program, "textured", 0);
-    set_int(program, "normal_mapping", 1);
-    set_int(program, "display_mode", 0);
-    set_int(program, "ambient_mode", 1);
-    set_int(program, "direct_enabled", 1);
     set_int(program, "emissive", 0);
     constexpr std::array<const char*, 5> samplers{"albedo_map", "normal_map", "metallic_map",
                                                   "roughness_map", "ao_map"};
@@ -552,7 +536,6 @@ uniform int textured;
 uniform int normal_mapping;
 uniform int display_mode;
 uniform int ambient_mode;
-uniform int direct_enabled;
 uniform int emissive;
 uniform sampler2D albedo_map;
 uniform sampler2D normal_map;
@@ -567,9 +550,11 @@ const float pi = 3.141592653589793;
 float distribution_ggx(vec3 n, vec3 h, float r) {
     float alpha = r * r;
     float alpha2 = alpha * alpha;
-    float nh = max(dot(n, h), 0.0);
-    float denominator = nh * nh * (alpha2 - 1.0) + 1.0;
-    return alpha2 / max(pi * denominator * denominator, 0.0000001);
+    // GLSL: r 至少为 0.05。保留法向入射处的窄峰，避免两个接近 1 的量相减。
+    float nh = clamp(dot(n, h), 0.0, 1.0);
+    float nh2 = nh * nh;
+    float denominator = (1.0 - nh2) + nh2 * alpha2;
+    return alpha2 / (pi * denominator * denominator);
 }
 float geometry_schlick_ggx(float nx, float k) {
     return nx / max(nx * (1.0 - k) + k, 0.000001);
@@ -582,9 +567,6 @@ float geometry_smith(vec3 n, vec3 v, vec3 l, float r) {
 vec3 fresnel_schlick(float cos_theta, vec3 f0) {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
 }
-vec3 fresnel_schlick_roughness(float nv, vec3 f0, float r) {
-    return f0 + (max(vec3(1.0 - r), f0) - f0) * pow(clamp(1.0 - nv, 0.0, 1.0), 5.0);
-}
 vec3 material_normal() {
     vec3 n = normalize(vertex_in.normal);
     if (textured == 0 || normal_mapping == 0) return n;
@@ -592,6 +574,8 @@ vec3 material_normal() {
     vec3 q2 = dFdy(vertex_in.position);
     vec2 st1 = dFdx(vertex_in.tex_coord);
     vec2 st2 = dFdy(vertex_in.tex_coord);
+    // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
+    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
     if (abs(determinant) < 0.0000001) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
@@ -601,7 +585,6 @@ vec3 material_normal() {
     tangent = normalize(tangent);
     float sign_uv = dot(cross(n, tangent), bitangent) < 0.0 ? -1.0 : 1.0;
     bitangent = sign_uv * cross(n, tangent);
-    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     return normalize(mat3(tangent, bitangent, n) * sampled);
 }
 
@@ -630,7 +613,6 @@ void main() {
         vec3 kd = (1.0 - f) * (1.0 - metal);
         outgoing += (kd * base_color / pi + specular) * incident * nl;
     }
-    if (direct_enabled == 0) outgoing = vec3(0.0);
     vec3 ambient = ambient_mode != 0 ? 0.03 * base_color * occlusion : vec3(0.0);
     vec3 color = emissive != 0 ? albedo : ambient + outgoing;
     if (display_mode == 1) {
@@ -643,80 +625,146 @@ void main() {
 }
 )glsl"};
 
+enum class scene { grid, solid, rust };
+
+struct comparison {
+    const char* title;
+    scene subject;
+    float left_metal{0.0F};
+    float right_metal{0.0F};
+    float left_roughness{0.35F};
+    float right_roughness{0.35F};
+};
+
+/** @brief 每页只改变输出路径、环境项、金属度、粗糙度或法线来源之一。 */
+constexpr std::array<comparison, 5> pages{{
+    {"1/5  Raw | Reinhard + gamma", scene::grid},
+    {"2/5  Direct | Direct + ambient", scene::grid},
+    {"3/5  Dielectric | Metal   (r = 0.35)", scene::solid, 0.0F, 1.0F},
+    {"4/5  Roughness 0.20 | 0.65   (metal)", scene::solid, 1.0F, 1.0F, 0.20F, 0.65F},
+    {"5/5  Geometric normal | Normal map   (rusted iron)", scene::rust},
+}};
+std::size_t page_index{0U};
+
+/** @brief 同时恢复视线和鼠标参考点，避免复位后第一次转向跳变。 */
+void reset_camera() {
+    point_camera({0.0F, 0.0F, 27.0F}, {0.0F, 0.0F, 0.0F});
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 标题由左到右列出两个视口的设置。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"PBR  "} + pages[page_index].title +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 字符串只需在设置窗口标题期间保持有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 只处理首次按下，避免系统的按键重复事件导致连翻多页。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS)
+        return;
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        update_title(window);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 先让渲染循环退出，再按顺序释放资源与上下文。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
+
 /** @brief 本例保留直接光照球阵列以及真实五贴图材质的前后对照。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
     const mesh sphere{make_sphere(resources)};
     const shader_program program{make_shader(resources, scene_vertex_source, fragment_shader_source,
-                                             {"model",           "view",
-                                              "projection",      "camera_pos",
-                                              "albedo",          "metallic",
-                                              "roughness",       "ao",
-                                              "textured",        "normal_mapping",
-                                              "display_mode",    "ambient_mode",
-                                              "direct_enabled",  "emissive",
-                                              "albedo_map",      "normal_map",
-                                              "metallic_map",    "roughness_map",
-                                              "ao_map",          "light_positions[0]",
-                                              "light_colors[0]", "light_positions[1]",
-                                              "light_colors[1]", "light_positions[2]",
-                                              "light_colors[2]", "light_positions[3]",
+                                             {"model",
+                                              "view",
+                                              "projection",
+                                              "camera_pos",
+                                              "albedo",
+                                              "metallic",
+                                              "roughness",
+                                              "ao",
+                                              "textured",
+                                              "normal_mapping",
+                                              "display_mode",
+                                              "ambient_mode",
+                                              "emissive",
+                                              "albedo_map",
+                                              "normal_map",
+                                              "metallic_map",
+                                              "roughness_map",
+                                              "ao_map",
+                                              "light_positions[0]",
+                                              "light_colors[0]",
+                                              "light_positions[1]",
+                                              "light_colors[1]",
+                                              "light_positions[2]",
+                                              "light_colors[2]",
+                                              "light_positions[3]",
                                               "light_colors[3]"})};
     const material_maps rust{load_material(resources, "rusted_iron")};
     if (program.id == 0U || std::ranges::any_of(rust.textures, [](GLuint id) { return id == 0U; }))
         return EXIT_FAILURE;
-    point_camera({0.0F, 0.0F, 27.0F}, {0.0F, 0.0F, 0.0F});
-    int mode{0};
-    bool previous_space{false};
-    // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    reset_camera();
+    update_title(window);
+    // GLFW: 用帧间隔计算移动距离。
     double last_time{glfwGetTime()};
-    // OpenGL: 关闭自动编码/剔除等状态，以服从当前渲染阶段。
+    // OpenGL: 输出编码在片段着色器中完成，避免对 sRGB 附件重复编码。
     glDisable(GL_FRAMEBUFFER_SRGB);
-    // OpenGL: 启用当前上下文中的指定功能状态。
+    // OpenGL: 两侧视口不重叠，可以共用一张深度缓冲。
     glEnable(GL_DEPTH_TEST);
-    // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // GLFW: Esc 和窗口关闭事件均会设置关闭标记。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_time));
         last_time = now;
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space))
-            mode = (mode + 1) % 5;
         int width{0};
         int height{0};
-        // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+        // GLFW: 使用帧缓冲的实际像素数，两个视口取相同的边长。
         glfwGetFramebufferSize(window, &width, &height);
-        // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
+            // GLFW: 无法容纳两个视口时等待窗口事件。
             glfwWaitEvents();
             continue;
         }
-        const bool textured{mode == 1 || mode == 4};
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
-        // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 暗色背景同时覆盖视口之外的留白。
         glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
-        // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+        // OpenGL: glViewport 不限制清屏范围，每帧只在第一侧绘制前清除。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+        // OpenGL: uniform 更新作用于当前绑定的程序。
         glUseProgram(program.id);
-        setup_surface(program, view, projection);
-        set_int(program, "ambient_mode", mode != 3);
-        set_int(program, "display_mode", mode == 2 ? 1 : 0);
-        set_int(program, "textured", textured ? 1 : 0);
-        set_int(program, "normal_mapping", mode != 4);
         bind_material(rust);
-        if (textured) {
-            draw_object(program, sphere, model_matrix({0.0F, 0.0F, 0.0F}, {6.0F, 6.0F, 6.0F}));
-        } else {
-            draw_grid(program, sphere);
+        const comparison& page{pages[page_index]};
+        for (int side{0}; side < 2; ++side) {
+            const bool first{side == 0};
+            glViewport(left + side * size, bottom, size, size);
+            // OpenGL: 标记球会改写 albedo 和 textured，下一侧须重新设置材质。
+            setup_surface(program, view, projection);
+            set_int(program, "display_mode", page_index == 0U && first);
+            set_int(program, "ambient_mode", page_index != 1U || !first);
+            set_int(program, "textured", page.subject == scene::rust);
+            set_int(program, "normal_mapping", !first);
+            if (page.subject == scene::grid) {
+                draw_grid(program, sphere);
+            } else {
+                set_float(program, "metallic", first ? page.left_metal : page.right_metal);
+                set_float(program, "roughness", first ? page.left_roughness : page.right_roughness);
+                draw_object(program, sphere, model_matrix({0.0F, 0.0F, 0.0F}, glm::vec3{8.0F}));
+            }
+            draw_lights(program, sphere);
         }
-        draw_lights(program, sphere);
         if (!finish_frame(window))
             return EXIT_FAILURE;
     }
@@ -768,6 +816,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 短按即使发生在两帧之间，也会由回调接收。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

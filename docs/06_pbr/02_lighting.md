@@ -13,7 +13,7 @@
 
 ```mermaid
 flowchart LR
-    A[材质常量或五张贴图] --> C[线性 BRDF]
+    A[材质常量或五张贴图] --> C[在线性空间计算 BRDF]
     B[四盏点光源 I除以距离平方] --> C
     C --> D[乘 N·L 并累加]
     D --> E[补充环境项]
@@ -24,7 +24,7 @@ flowchart LR
 
 在[上一个教程](01_theory.md)中，我们讨论了一些PBR的基础知识。在本章节中，我们把重点放在将之前讨论的理论转化为实际的渲染器，这个渲染器将使用直接的（或解析的）光源：比如点光源，定向灯或聚光灯。
 
-我们先来看看上一个章提到的反射方程的最终版：
+我们先来看看上一章提到的反射方程的最终版：
 
 $$
 L_o(p,\omega_o) = \int\limits_{\Omega}
@@ -32,19 +32,21 @@ L_o(p,\omega_o) = \int\limits_{\Omega}
         L_i(p,\omega_i) n \cdot \omega_i  d\omega_i
 $$
 
+我们大致上清楚这个反射方程在干什么，但仍然有一些疑问。比如说，我们究竟怎样表示场景中的辐照度（Irradiance）和辐亮度（Radiance）$L$？在上一节中我们看到，辐照度告诉我们单位面积接收了多少辐射通量。若还要分清这些光从哪个方向来，就需要用到入射辐亮度 $L_i$。
+
 > **补充（光源的单位）**　上一节区分了辐射通量 $\Phi$、辐射强度 $I$、辐亮度 $L$ 与辐照度 $E$。本例的 RGB 强度采用一致的相对单位，未按实际光源的瓦特数标定。
 
-考虑一个向各方向均匀发光的理想点光源。将其每单位立体角的 RGB 辐射强度设为 (23.47,21.31,20.79)；若已知总通量，则各向同性时应先除以 4π。对表面点 p 而言，仅指向该光源的方向有直接贡献，其他方向来自这个点光源的贡献为零：
+基于以上的知识，我们如何将其转化为之前的教程中所积累的一些光照知识呢？想象一下，我们有一个向所有方向均匀发光的点光源，它的总辐射通量用 RGB 表示为 **（23.47, 21.31, 20.79）**。由于整个球面的立体角是 $4\pi$，光源在每个方向上的辐射强度（Radiant Intensity）就是 $I=\Phi/(4\pi)$。然而，当我们为表面上的一个点 $p$ 着色时，假定光源位于它上方且没有遮挡，在半球域 $\Omega$ 的所有可能的入射方向上，只有一个方向 $\omega_i$ 直接指向该点光源。假设场景中只有这一个光源，暂不考虑间接光，那么其他方向对 $p$ 点的贡献都为零：
 
 ![](../img/06/02/lighting_radiance_direct.png)
 
-为了理解方向，可以暂时忽略距离变化，把光源贡献看作常量；但这不是有限功率点光源的物理传播模型。真正的点光源在真空中沿各方向发出的辐射强度 I 不因接收点改变，接收表面的辐照度却因球面扩散按 1/d² 衰减。
+如果一开始我们先忽略距离衰减，无论把光源放在哪儿，都可以用同一个常量向量来表示它的强度。移动光源仍可能改变入射角，因而改变表面接收到的光照。
 
-表面点 p 的变化同时改变入射方向与距离。实现中先计算 delta=light_position−p、距离平方和 I/d²，再让 BRDF 累加式乘一次 max(n·l,0)。这一步不要把辐射强度本身说成“因接收点而缩小”，也不要把余弦重复包含两次。
+然而，计算光照还需要将位置 $p$ 作为输入。同一个点光源照在不同的地方，点 $p$ 和光源之间的距离 $d$ 也会不同。光源本身的辐射强度 $I$ 没有改变，但正对光源的表面接收到的辐照度变成了 $I/d^2$。如果表面倾斜，还得乘上入射角的余弦。
 
-下面的 incident 表示已经按距离平方缩放、尚未乘投影余弦的三通道贡献。变量保持 vec3 类型，统一小写 l，避免旧示例的 Wi/wi 大小写和 float/vec3 错误：
+在实现上，我们先从光源位置减去 $p$ 得到 `delta`，再算出距离的平方和指向光源的单位向量 `l`。下面的 `incident` 是 $I/d^2$，`nl` 是 $\max(n\cdot l,0)$。我们把它们分开保存，等到最后累加时才相乘。写成代码的话会是这样：
 
-源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
+源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。 以下片段都来自这个目标。先看五页共用的片段着色器中，处理一盏灯的那部分循环体。
 
 ```glsl
         vec3 delta = light_positions[index] - vertex_in.position;
@@ -66,7 +68,9 @@ $$
 
 对于其它类型的光源，我们也可以类似地计算它们的贡献。比如，定向光（Directional Light）拥有恒定的入射方向 $\omega_i$，没有距离衰减因子。聚光灯的辐射强度则随出射方向变化，我们需要根据光线和聚光灯轴线之间的夹角来缩放它。
 
-> **补充（从积分到求和）**　理想点光源在给定表面点处只从一个方向入射，可以用方向上的 δ 分布来描述。因此，对这些光源的积分可以化为有限项的和。后面讨论 IBL 时，环境光来自连续分布的方向，我们将使用数值积分和预计算来处理。
+这也让我们回到了对表面上方的半球域 $\Omega$ 求积分的问题上。由于我们事先知道所有点光源的位置，而每个点光源只有一个方向上的光线会影响这个点，我们可以直接遍历所有有贡献的光源，按各自的方向计算反射光，再把它们加起来。这使得 PBR 对直接光源的计算相对简单。而在之后考虑环境照明的 [IBL](03_diffuse_irradiance.md) 教程中，光线可能从任何一个方向入射，我们就要对整个半球做数值积分了。
+
+> **补充（从积分到求和）**　理想点光源在给定表面点处的入射光可以用方向上的 δ 分布来表示。对这个分布积分，就留下了指向光源的那个方向对应的一项。
 
 ## 一个PBR表面模型
 
@@ -87,7 +91,6 @@ uniform int textured;
 uniform int normal_mapping;
 uniform int display_mode;
 uniform int ambient_mode;
-uniform int direct_enabled;
 uniform int emissive;
 uniform sampler2D albedo_map;
 uniform sampler2D normal_map;
@@ -96,11 +99,30 @@ uniform sampler2D roughness_map;
 uniform sampler2D ao_map;
 uniform vec3 light_positions[4];
 uniform vec3 light_colors[4];
+const float pi = 3.141592653589793;
 ```
 
-我们把通用的顶点着色器的输出作为输入的一部分。另一部分输入则是物体表面模型的一些材质参数。
+我们把通用的顶点着色器的输出作为输入的一部分。另一部分输入则是物体表面模型的一些材质参数。 第 1–4 页用 uniform 指定材质，第 5 页改从纹理中读取。位置和法线要和光源、摄像机放在同一个坐标系里。这里是本例的顶点着色器，它把世界空间位置、用逆转置矩阵变换过的法线以及纹理坐标传给片段着色器。
 
-然后在片段着色器的开始部分我们做一下任何光照算法都需要做的计算:
+```glsl
+#version 330 core
+layout(location=0) in vec3 a_pos;
+layout(location=1) in vec3 a_normal;
+layout(location=2) in vec2 a_tex_coord;
+out VertexData { vec3 position; vec3 normal; vec2 tex_coord; } vertex_out;
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 projection;
+void main() {
+    vec4 world = model * vec4(a_pos, 1.0);
+    vertex_out.position = world.xyz;
+    vertex_out.normal = transpose(inverse(mat3(model))) * a_normal;
+    vertex_out.tex_coord = a_tex_coord;
+    gl_Position = projection * view * world;
+}
+```
+
+然后在片段着色器的开始部分，我们做一下光照算法通常都需要的计算，取得单位法线 `n` 和从片段指向观察者的单位向量 `v`。先看常量材质，`material_normal()` 此时只需把插值后的法线归一化。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -112,6 +134,23 @@ uniform vec3 light_colors[4];
 ### 直接光照
 
 在本教程的例子中，我们会使用总共 4 个点光源来照亮场景。为了计算反射方程，我们循环遍历每一个光源，算出它在当前片段处的入射方向和经过距离衰减的贡献，分别乘以对应的 BRDF 和入射角余弦（负值取零），然后将结果相加。我们可以把这个循环看作在物体表面的半球域内对所有直接光源求积分。首先，我们来计算一些可以预先算好的光照变量。
+
+先在 C++ 的 `setup_surface` 中设置四个光源的位置和 RGB 辐射强度。这四盏灯各通道的强度都取 300，已经是按单位立体角给出的值。
+
+```cpp
+    constexpr std::array<glm::vec3, 4> positions{glm::vec3{-10.0F, 10.0F, 10.0F},
+                                                 {10.0F, 10.0F, 10.0F},
+                                                 {-10.0F, -10.0F, 10.0F},
+                                                 {10.0F, -10.0F, 10.0F}};
+    for (std::size_t index{0U}; index < positions.size(); ++index) {
+        const std::string position{"light_positions[" + std::to_string(index) + "]"};
+        const std::string color{"light_colors[" + std::to_string(index) + "]"};
+        set_vec3(program, position.c_str(), positions[index]);
+        set_vec3(program, color.c_str(), {300.0F, 300.0F, 300.0F});
+    }
+```
+
+再看片段着色器里的循环。这里先把累加过程放在一起，下面我们再逐项计算其中的 `f`、`d` 和 `g`。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -133,23 +172,22 @@ uniform vec3 light_colors[4];
         vec3 kd = (1.0 - f) * (1.0 - metal);
         outgoing += (kd * base_color / pi + specular) * incident * nl;
     }
-    if (direct_enabled == 0) outgoing = vec3(0.0);
 ```
 
 我们在线性空间内计算光照，在着色器的最后进行输出编码。对于这里的点光源，我们使用距离平方的倒数作为衰减因子。想象一个以光源为中心的球面，半径变为两倍时，球面面积变成原来的四倍。同样的辐射通量分布在四倍的面积上，单位面积接收到的功率就只有原来的四分之一了。
 
 > **重要：**
 >
-> 相对于物理上正确来说，你可能仍然想使用常量，线性或者二次衰减方程（他们在物理上相对不准确），却可以为您提供在光的能量衰减更多的控制。
+> 你可能仍然想使用带常数项、一次项和二次项的衰减公式。它通常不符合点光源的平方反比定律，却可以让你对光照随距离衰减的方式有更多的控制。
 >
 
-然后，对于每一个光源我们都想计算完整的 Cook-Torrance specular BRDF项：
+然后，对于每一个光源我们都想计算完整的 Cook-Torrance 镜面反射 BRDF 项：
 
 $$
 \frac{DFG}{4(\omega_o \cdot n)(\omega_i \cdot n)}
 $$
 
-首先我们想计算的是镜面反射和漫反射之间的比值，或者说与表面折射的光线相比，它反射了多少光线。 我们从[上一个教程](01_theory.md)知道可以使用菲涅尔方程计算（注意这里用的`clamp`是为了避免黑点）：
+首先我们想计算的是光线到达界面时，有多少能量被反射。我们从[上一个教程](01_theory.md)知道可以使用菲涅尔方程计算。这里用 `clamp` 把 `pow` 的底数限制在 [0, 1]，避免点积的舍入误差使底数变成负数，在画面上产生黑点等异常。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -159,7 +197,7 @@ vec3 fresnel_schlick(float cos_theta, vec3 f0) {
 }
 ```
 
-Fresnel-Schlick近似法接收一个参数`F0`，被称为0°入射角的反射率，或者说是直接(垂直)观察表面时有多少光线会被反射。 这个参数`F0`会因为材料不同而不同，而且对于金属材质会带有颜色。在PBR金属度工作流中我们简单地认为大多数的绝缘体在`F0`为0.04的时候看起来视觉上是正确的，对于金属表面我们根据反射率特别地指定`F0`。 因此代码上看起来会像是这样：
+Fresnel-Schlick近似法接收一个参数`F0`，被称为0°入射角的反射率，或者说是直接(垂直)观察表面时有多少光线会被反射。 这个参数`F0`会因为材料不同而不同，而且对于金属材质会带有颜色。在PBR金属度工作流中我们简单地认为大多数的电介质在`F0`为0.04的时候看起来视觉上是正确的，对于金属表面我们用材质的基础颜色指定`F0`。 因此代码上看起来会像是这样：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -167,21 +205,24 @@ Fresnel-Schlick近似法接收一个参数`F0`，被称为0°入射角的反射�
     vec3 f0 = mix(vec3(0.04), base_color, metal);
 ```
 
-可以看到，对于非金属表面`F0`始终为0.04。对于金属表面，我们根据初始的`F0`和表现金属属性的反射率进行线性插值。
+可以看到，在本例中，非金属表面的 `f0` 为 0.04，纯金属表面的 `f0` 则为 `base_color`。金属度介于 0 和 1 之间时，我们在这两者之间进行线性插值。
 
-我们已经算出$F$， 剩下的项就是计算法线分布函数$D$和几何遮蔽函数$G$了。
+有了 `f0`，就可以在每次循环中根据半程向量与观察方向的夹角算出 $F$。剩下的项就是法线分布函数 $D$ 和几何遮蔽函数 $G$ 了。
 
 在直接PBR光照着色器中$D$和$G$的计算代码类似于：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
 ```glsl
+// GLSL: 参数 r 是感知粗糙度；GGX 的 alpha=r²，公式中的 alpha²=r⁴。
 float distribution_ggx(vec3 n, vec3 h, float r) {
     float alpha = r * r;
     float alpha2 = alpha * alpha;
-    float nh = max(dot(n, h), 0.0);
-    float denominator = nh * nh * (alpha2 - 1.0) + 1.0;
-    return alpha2 / max(pi * denominator * denominator, 0.0000001);
+    // GLSL: r 至少为 0.05。保留法向入射处的窄峰，避免两个接近 1 的量相减。
+    float nh = clamp(dot(n, h), 0.0, 1.0);
+    float nh2 = nh * nh;
+    float denominator = (1.0 - nh2) + nh2 * alpha2;
+    return alpha2 / (pi * denominator * denominator);
 }
 float geometry_schlick_ggx(float nx, float k) {
     return nx / max(nx * (1.0 - k) + k, 0.000001);
@@ -193,18 +234,19 @@ float geometry_smith(vec3 n, vec3 v, vec3 l, float r) {
 }
 ```
 
-所有函数都接收同一个感知粗糙度 r，但各自按约定重映射：GGX 使用 α=r²，几何近似使用 k=(r+1)²/8。不是把 r 在每个函数中都重复平方；预计算 LUT 将采用另一 k，必须与对应近似匹配。
+这里需要特别注意，我们把同一个粗糙度参数 $r$ 直接传给 `distribution_ggx` 和 `geometry_smith`。对照[理论](01_theory.md)中的公式，前者先算 $\alpha=r^2$，所以分子中的 $\alpha^2$ 就是 $r^4$。后者在直接光照下用 $k=(r+1)^2/8$，再分别计算观察方向和光源方向的遮蔽。后面为 IBL 预计算查找表时会用到不同的重映射。
 
 现在两个函数都给出了定义，在计算反射的循环中计算NDF和G项就变得很简单：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
 ```glsl
+        vec3 f = fresnel_schlick(max(dot(h, v), 0.0), f0);
         float d = distribution_ggx(n, h, r);
         float g = geometry_smith(n, v, l, r);
 ```
 
-这样我们就凑够了足够的项来计算Cook-Torrance BRDF:
+这样我们就可以计算 Cook-Torrance BRDF 的镜面反射项了：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -212,9 +254,9 @@ float geometry_smith(vec3 n, vec3 v, vec3 l, float r) {
         vec3 specular = d * g * f / max(4.0 * nv * nl, 0.0001);
 ```
 
-本实现以 max 限制分母，并在 N·L、N·V 非正或半程向量退化时跳过贡献；GGX 与粗糙度也分别设数值下限。固定添加很大的偏置虽然能避免零除，却会改变高光形状，因此需要明确这一数值近似的影响。
+注意分母中的 `max`。当 $n\cdot l$ 或 $n\cdot v$ 非正，或者 $v+l$ 太短而无法可靠地归一化时，我们在循环开始就跳过这盏灯。对其余情况，我们给 $4(n\cdot v)(n\cdot l)$ 设了 0.0001 的下限，因而在极小的掠射角余弦处会有近似误差。GGX 分布中的分母另算，粗糙度已经限制在 [0.05, 1]，这里无需再截去分布的峰值。
 
-现在我们终于可以计算每个光源在反射率方程中的贡献值了！因为菲涅尔方程直接给出了$k_S$， 我们可以使用`F`表示所有打在物体表面上的镜面反射光的贡献。 从$k_S$我们很容易计算折射的比值$k_D$：
+现在我们终于可以计算每个光源在反射方程中的贡献值了！因为菲涅尔方程直接给出了 $k_S=F$，从 $k_S$ 我们很容易计算余下可用于漫反射的份额 $k_D$：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -222,7 +264,7 @@ float geometry_smith(vec3 n, vec3 v, vec3 l, float r) {
         vec3 kd = (1.0 - f) * (1.0 - metal);
 ```
 
-F 表示界面的菲涅尔反射份额，(1−F)(1−metallic) 分配漫反射权重。金属中进入介质的能量主要被吸收，本文忽略其漫反射；不是说金属没有任何内部电磁场或完全不发生折射过程。镜面 BRDF 已包含 F，不再额外乘 k_S。
+我们可以把 $k_S$ 看作入射光能中在界面被反射的比例，剩下的光能进入材质。对于常见的不透明金属，这部分能量主要被吸收，所以如果表面是纯金属的，我们会把系数 $k_D$ 变为 0。镜面反射项 `specular` 已经乘过 $F$，不需要再乘一次 $k_S$。这样，我们终于集齐了计算出射光所需的所有变量：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -230,9 +272,9 @@ F 表示界面的菲涅尔反射份额，(1−F)(1−metallic) 分配漫反射�
         outgoing += (kd * base_color / pi + specular) * incident * nl;
 ```
 
-最终的结果`Lo`，或者说是出射光线的辐亮度，实际上是反射率方程的在半球域$\Omega$的积分的结果。但是我们实际上不需要去求积，因为对于所有可能的入射光线方向我们知道只有4个方向的入射光线会影响片段的着色。因为这样，我们可以直接循环N次计算这些入射光线的方向(N也就是场景中光源的数目)。
+最终的结果 `outgoing`，或者说直接光照下的出射辐亮度 $L_o$，实际上就是反射方程在半球域 $\Omega$ 上积分的结果。这里最多只有 4 个入射方向会影响片段的着色。因此，我们可以直接循环 $N$ 次来计算这些入射光的贡献（$N$ 也就是场景中点光源的数目）。
 
-剩下的工作就是加一个环境光照项给`Lo`，然后我们就拥有了片段的最后颜色：
+剩下的工作就是给 `outgoing` 加上一个环境光照项，然后我们就拥有了片段的最后颜色。第 2 页左侧关闭这一项，右侧加上 `0.03 * base_color * occlusion`。它是对间接光的简单近似。表示灯位置的小球则直接使用自发光颜色。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -245,7 +287,7 @@ F 表示界面的菲涅尔反射份额，(1−F)(1−metallic) 分配漫反射�
 
 ### 线性空间和HDR渲染
 
-所有光照运算都在线性 RGB 空间完成。反照率颜色需先解码，法线和各类标量数据保持线性。出射辐亮度可超过 1：在写入默认 LDR 帧缓冲前，先做 HDR → LDR 色调映射，再编码输出；旧译把这个方向写反了。
+直到现在，我们假设所有的光照计算都在线性颜色空间中进行，因此我们需要在着色器最后做 [Gamma 校正](../05_advanced_lighting/02_gamma_correction.md)。在线性空间中计算光照是非常重要的，如果把已经编码的颜色直接相加，我们就会得到不正常的光照。另外，我们希望光照的输入尽可能接近它们的物理取值，这样不同光源的强度可能相差很大。累加后的出射辐亮度很容易超过 1，直接写入本例默认的低动态范围（LDR）颜色缓冲时，超出范围的值都会被截断。所以在 Gamma 校正之前我们先做色调映射，把高动态范围（HDR）的结果映射到 LDR 显示范围内。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -260,9 +302,13 @@ F 表示界面的菲涅尔反射份额，(1−F)(1−metallic) 分配漫反射�
 
 采用线性颜色空间和HDR在PBR渲染管线中非常重要。如果没有这些操作，几乎是不可能正确地捕获到因光照强度变化的细节，这最终会导致你的计算变得不正确，在视觉上看上去非常不自然。
 
+第 1 页左侧故意跳过最后两步，右侧保留它们。看看下排红球的暗部和左上方的小高光。以一个颜色通道为例，线性值 2 和 8 直接写出都会被截到 1，经过 Reinhard 映射后分别为 2/3 和 8/9，编码后仍然能分辨。
+
+![本仓库第 1 页实测，左侧直接写出线性值，右侧先色调映射再编码](../img/06/02/local_default.png)
+
 ### 完整的直接光照PBR着色器
 
-现在剩下的事情就是把做好色调映射和Gamma 校正的颜色值传给片段着色器的输出，然后我们就拥有了自己的直接光照PBR着色器。 为了完整性，这里给出了完整的代码：
+现在剩下的事情就是把做好色调映射和 Gamma 校正的颜色值传给片段着色器的输出，然后我们就拥有了自己的直接光照PBR着色器。 为了完整性，这里给出了完整的代码：
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -279,7 +325,6 @@ uniform int textured;
 uniform int normal_mapping;
 uniform int display_mode;
 uniform int ambient_mode;
-uniform int direct_enabled;
 uniform int emissive;
 uniform sampler2D albedo_map;
 uniform sampler2D normal_map;
@@ -294,9 +339,11 @@ const float pi = 3.141592653589793;
 float distribution_ggx(vec3 n, vec3 h, float r) {
     float alpha = r * r;
     float alpha2 = alpha * alpha;
-    float nh = max(dot(n, h), 0.0);
-    float denominator = nh * nh * (alpha2 - 1.0) + 1.0;
-    return alpha2 / max(pi * denominator * denominator, 0.0000001);
+    // GLSL: r 至少为 0.05。保留法向入射处的窄峰，避免两个接近 1 的量相减。
+    float nh = clamp(dot(n, h), 0.0, 1.0);
+    float nh2 = nh * nh;
+    float denominator = (1.0 - nh2) + nh2 * alpha2;
+    return alpha2 / (pi * denominator * denominator);
 }
 float geometry_schlick_ggx(float nx, float k) {
     return nx / max(nx * (1.0 - k) + k, 0.000001);
@@ -309,9 +356,6 @@ float geometry_smith(vec3 n, vec3 v, vec3 l, float r) {
 vec3 fresnel_schlick(float cos_theta, vec3 f0) {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
 }
-vec3 fresnel_schlick_roughness(float nv, vec3 f0, float r) {
-    return f0 + (max(vec3(1.0 - r), f0) - f0) * pow(clamp(1.0 - nv, 0.0, 1.0), 5.0);
-}
 vec3 material_normal() {
     vec3 n = normalize(vertex_in.normal);
     if (textured == 0 || normal_mapping == 0) return n;
@@ -319,6 +363,8 @@ vec3 material_normal() {
     vec3 q2 = dFdy(vertex_in.position);
     vec2 st1 = dFdx(vertex_in.tex_coord);
     vec2 st2 = dFdy(vertex_in.tex_coord);
+    // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
+    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
     if (abs(determinant) < 0.0000001) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
@@ -328,7 +374,6 @@ vec3 material_normal() {
     tangent = normalize(tangent);
     float sign_uv = dot(cross(n, tangent), bitangent) < 0.0 ? -1.0 : 1.0;
     bitangent = sign_uv * cross(n, tangent);
-    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     return normalize(mat3(tangent, bitangent, n) * sampled);
 }
 
@@ -357,7 +402,6 @@ void main() {
         vec3 kd = (1.0 - f) * (1.0 - metal);
         outgoing += (kd * base_color / pi + specular) * incident * nl;
     }
-    if (direct_enabled == 0) outgoing = vec3(0.0);
     vec3 ambient = ambient_mode != 0 ? 0.03 * base_color * occlusion : vec3(0.0);
     vec3 color = emissive != 0 ? albedo : ambient + outgoing;
     if (display_mode == 1) {
@@ -374,17 +418,51 @@ void main() {
 
 ![](../img/06/02/lighting_result.png)
 
-(上述图片)从下往上球体的金属性从0.0变到1.0， 从左到右球体的粗糙度从0.0变到1.0。你可以看到仅仅改变这两个值，显示的效果会发生巨大的改变！
+从下往上球体的金属度从 0.0 变到 1.0，从左到右球体的粗糙度从光滑端变到 1.0。你可以看到仅仅改变这两个值，显示的效果就会发生巨大的改变！
+
+本例第 1、2 页用下面的 `draw_grid` 绘制球阵列。每行 7 个球，两个端点之间只有 6 个间隔，因而用 `count - 1` 作除数。最左列将粗糙度从 0 提高到 0.05，避免把理想镜面代进普通的 GGX 公式。
+
+```cpp
+/** @brief 横向覆盖粗糙度两端，纵向由底到顶覆盖非金属至金属。 */
+void draw_grid(const shader_program& program, const mesh& sphere) {
+    constexpr int count{7};
+    for (int row{0}; row < count; ++row) {
+        set_float(program, "metallic", static_cast<float>(row) / static_cast<float>(count - 1));
+        for (int column{0}; column < count; ++column) {
+            set_float(program, "roughness",
+                      std::clamp(static_cast<float>(column) / static_cast<float>(count - 1), 0.05F,
+                                 1.0F));
+            draw_object(program, sphere,
+                        model_matrix({static_cast<float>(column - 3) * 2.5F,
+                                      static_cast<float>(row - 3) * 2.5F, 0.0F},
+                                     {1.0F, 1.0F, 1.0F}));
+        }
+    }
+}
+```
+
+第 2 页两侧都已做色调映射和输出编码。比较背光区域，右侧的常量环境项让球的暗部更容易辨认。右侧与第 1 页右侧的设置完全相同。
+
+![本仓库第 2 页实测，左侧只有直接光，右侧加入常量环境项](../img/06/02/local_ambient.png)
+
+若想单独看清金属度的作用，按空格切到第 3 页。粗糙度都为 0.35，左边的非金属球有红色漫反射和近白色高光。右边的金属球没有漫反射，红色主要集中在四处反光上。
+
+![本仓库第 3 页实测，左侧非金属，右侧金属](../img/06/02/local_metallic.png)
+
+再按一次空格。第 4 页固定金属度为 1，只把粗糙度从左边的 0.20 提高到右边的 0.65。对照上一节的微平面示意图，找一找四盏灯的反光，看看高光的范围和峰值发生了什么变化。
+
+![本仓库第 4 页实测，左侧光滑金属，右侧较粗糙的金属](../img/06/02/local_roughness.png)
 
 你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/6.pbr/1.1.lighting/lighting.cpp)找到整个demo的完整代码。
 
 ## 带贴图的 PBR
 
-把我们系统扩展成可以接受纹理作为参数可以让我们对物体的材质有更多的自定义空间：
+让我们的系统接受纹理作为参数，可以给我们更多自定义物体材质的空间。我们把前面固定的材质参数换成每个纹素都可以不同的值。第 5 页使用 `load_material` 载入锈铁的五张贴图，`bind_material` 把它们按顺序绑定到纹理单元 0–4，对应片段着色器开头的五个采样器。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
 ```cpp
+/** @brief 仅反照率使用硬件 sRGB 解码；其余四张均为线性数据。 */
 material_maps load_material(gpu_resources& resources, const char* name) {
     constexpr std::array<const char*, 5> files{"albedo.png", "normal.png", "metallic.png",
                                                "roughness.png", "ao.png"};
@@ -397,6 +475,16 @@ material_maps load_material(gpu_resources& resources, const char* name) {
 }
 ```
 
+```cpp
+void bind_material(const material_maps& material) {
+    for (std::size_t index{0U}; index < material.textures.size(); ++index) {
+        bind_texture(static_cast<int>(index), material.textures[index]);
+    }
+}
+```
+
+法线贴图中的法线在切线空间里。这里用位置和纹理坐标的屏幕空间导数求出切线和副切线，将采样到的法线从 [0, 1] 还原到 [−1, 1]，再变换到世界空间。若纹理坐标退化或者切线过短，就沿用插值后归一化的几何法线。
+
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
 ```glsl
@@ -407,6 +495,8 @@ vec3 material_normal() {
     vec3 q2 = dFdy(vertex_in.position);
     vec2 st1 = dFdx(vertex_in.tex_coord);
     vec2 st2 = dFdy(vertex_in.tex_coord);
+    // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
+    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
     if (abs(determinant) < 0.0000001) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
@@ -416,10 +506,11 @@ vec3 material_normal() {
     tangent = normalize(tangent);
     float sign_uv = dot(cross(n, tangent), bitangent) < 0.0 ? -1.0 : 1.0;
     bitangent = sign_uv * cross(n, tangent);
-    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     return normalize(mat3(tangent, bitangent, n) * sampled);
 }
 ```
+
+注意 `texture` 的位置。开头两个开关是 uniform，同一次绘制中所有片段的选择一致。后面的退化判断却可能因片段而异，因此需要隐式导数的采样放在这些判断之前。最后，我们用纹理坐标取出其余参数，接下来的光照计算仍然使用同一套公式。
 
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
@@ -430,7 +521,7 @@ vec3 material_normal() {
     float occlusion = textured != 0 ? texture(ao_map, vertex_in.tex_coord).r : ao;
 ```
 
-反照率通常按 sRGB 存储，本例使用 GL_SRGB8_ALPHA8 由采样器解码，因此 shader 不再 pow(...,2.2)。normal、metallic、roughness、AO 都是数据贴图，采用 GL_RGBA8 保持线性；特别是 AO 不应一律做 sRGB 解码。实际资产的通道与编码约定仍需随资产来源确认。
+不过需要注意的是，一般来说反照率（Albedo）纹理在美术人员创建的时候就已经在 sRGB 空间了，因此我们需要在光照计算之前先把它转换到线性空间。本例使用 `GL_SRGB8_ALPHA8`，采样时 RGB 已自动解码，不必再做一次 `pow`。法线、金属度、粗糙度和环境光遮蔽（AO）贴图在这里都存储数值数据，使用 `GL_RGBA8`，不做 sRGB 解码。
 
 > **进阶（颜色与数据）：** **sRGB 解码由纹理内部格式决定，不由文件扩展名决定。** 同为 PNG 的反照率和粗糙度可以分别承担颜色与数值数据的角色，不能按“所有 PNG 都要 Gamma”处理。采样器从 sRGB 内部格式解码 RGB，但不会替应用识别材质语义；选择格式前必须知道各通道代表什么。若资产将 AO、粗糙度与金属度打包进一张图，该图应保持线性数据格式。
 
@@ -438,21 +529,27 @@ vec3 material_normal() {
 
 ![](../img/06/02/lighting_textured.png)
 
-上游[带纹理完整示例](https://learnopengl.com/code_viewer_gh.php?code=src/6.pbr/1.2.lighting_textured/lighting_textured.cpp)和[锈铁材质来源](http://freepbr.com/materials/rusted-iron-pbr-metal-material-alt/)保留供对照。本仓库实际加载 LearnOpenGL 固定提交的五张 rusted_iron 贴图，包含其已有 AO 图，不要求读者另建文件。模式 1 启用法线图，模式 4 使用相同材质但保留几何法线。直接光下某些金属区域很暗，是因为还没有环境镜面光；下一节会逐步补齐。
+你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/6.pbr/1.2.lighting_textured/lighting_textured.cpp)找到纹理贴图示例的全部代码，以及我用的[纹理](http://freepbr.com/materials/rusted-iron-pbr-metal-material-alt/)。如果材质包中缺少 AO 贴图，可以补一张全白的贴图，表示无遮挡。本仓库的 `rusted_iron` 已包含 `ao.png`。注意金属表面在场景中看起来有点黑，因为我们忽略了它们的漫反射。等考虑了环境镜面光照，它们看起来就会更自然。
 
-相比起在网上找到的其他PBR渲染结果来说，尽管在视觉上不算是非常震撼，因为我们还没考虑到[基于图片的光照(IBL)](03_diffuse_irradiance.md)，但我们现在也算是有了一个基于物理的渲染器了，虽然还没考虑IBL，但你会发现你的光照看起来更加真实了。
+第 5 页两侧使用相同的锈铁材质。左侧保留几何法线，右侧启用法线贴图。观察反光在锈斑边缘如何破碎，再看看球的外轮廓，法线贴图并没有挪动球面上的顶点。
+
+![本仓库第 5 页实测，左侧几何法线，右侧启用锈铁法线贴图](../img/06/02/local_normal.png)
+
+相比起在网上找到的其他PBR渲染结果来说，尽管在视觉上不算是非常震撼，因为我们还没考虑到[基于图像的光照(IBL)](03_diffuse_irradiance.md)，但我们现在也算是有了一个基于物理的渲染器了。你会发现你的光照看起来更加真实了。
 
 ## 本仓库示例
 
-源码：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)，目标 `06_pbr__02_lighting`。Esc 退出键，WASD/鼠标移动视角，滚轮调整 FOV，空格按下切换模式，从模式 0 开始。
+源码：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)，目标 `06_pbr__02_lighting`。直接启动进入第 1 页，空格循环翻页，标题栏按左右顺序列出对照条件。WASD 移动，鼠标转向，滚轮调整视野，R 恢复相机和视野并保留当前页，Esc 退出。
 
-| 模式 | 可观察内容 |
-| --- | --- |
-| 0 | 四点光源、7×7 金属度/粗糙度球阵列，简化常量环境项 |
-| 1 | 锈铁五贴图球，含导数 TBN 法线贴图 |
-| 2 | 省略色调映射与输出编码的错误对照 |
-| 3 | 直接光球阵列，关闭常量环境项 |
-| 4 | 与模式 1 同一材质，关闭法线贴图 |
+| 页 | 左侧 | 右侧 |
+| --- | --- | --- |
+| 1 · 输出 | 直接写出线性值 | Reinhard 和近似 Gamma 编码 |
+| 2 · 环境光 | 仅四盏点光源 | 再加常量环境项 |
+| 3 · 金属度 | 0 | 1 |
+| 4 · 粗糙度 | 0.20 | 0.65 |
+| 5 · 锈铁 | 几何法线 | 法线贴图 |
+
+两个正方形视口共用相机，调整窗口大小时多余区域留空。四盏灯的标记球位于阵列前方，初始视野里看不到它们。按住 S 后退，或用滚轮扩大视野，就能看到它们的位置。
 
 ```powershell
 cmake --preset mingw-gcc-debug
@@ -462,16 +559,12 @@ cmake --build --preset mingw-gcc-debug --target 06_pbr__02_lighting
 
 依赖尚未安装时先按[构建指南](../build.md)执行 Conan；资源路径基于编译期资源根。
 
-本仓库默认模式实测截图（与正文上游示意图分开）：
-
-![本仓库 光照](../img/06/02/local_default.png)
-
 ## 本章整体回顾
 
 直接光把反射积分化为解析灯光求和，五张材质贴图分别提供线性颜色或数值数据，最后统一完成显示变换。下一篇以 HDR 环境替代任意常量环境项。
 
 图片、资源和逐项验证边界见[覆盖清单](coverage.md)、[图片记录](../img/06/README.md)及[运行资源来源](../../assets/chapter06_resources.md)。
 
-技术核校：[英文原文](https://learnopengl.com/PBR/Lighting)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)、[PBRT 微表面理论](https://pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)、[PBRT 积分与重要性采样](https://pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency)。
+技术核校：[英文原文](https://learnopengl.com/PBR/Lighting)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)、[PBRT 微表面理论](https://pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)、[PBRT 积分与重要性采样](https://pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency)、[PBRT 点光源](https://www.pbr-book.org/4ed/Light_Sources/Point_Lights)。
 
 下一节：[漫反射辐照度](03_diffuse_irradiance.md)

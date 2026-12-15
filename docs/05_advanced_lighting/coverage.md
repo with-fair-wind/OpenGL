@@ -1,6 +1,6 @@
 # 第 05 章覆盖与验证记录
 
-## 第 15 批 · 09–10 窗口对照与正文复核 · 待人工审核
+## 第 15 批 · 09–10 窗口对照与正文复核 · 已提交 `f06981d`
 
 沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件及小节见 [09 的 9 项](#09_deferred_shading)和 [10 的 8 项](#10_ssao)。两篇均无独立练习。按[窗口对照](README.md#窗口对照)操作。下文旧记录中的模式编号仅适用于当时版本。
 
