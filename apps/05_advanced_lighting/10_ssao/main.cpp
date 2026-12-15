@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief SSAO独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。空格翻页，R 复位，K 切换采样数，Esc 退出。
  */
 
 #include <algorithm>
@@ -51,8 +51,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -170,15 +170,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -230,6 +221,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按当前按键状态处理，翻页等单次操作由回调处理。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -609,32 +601,38 @@ uniform vec3 samples[64];
 uniform mat4 projection;
 uniform float radius;
 uniform float bias;
+uniform int sample_count;
+uniform bool rotate_kernel;
+uniform bool range_check;
 void main() {
     vec4 position_data = texture(g_position,tex_coord);
     if (position_data.a <= 0.0) { occlusion_factor = 1.0; return; }
     vec3 position = position_data.xyz;
     vec3 normal = normalize(texture(g_normal,tex_coord).xyz);
     vec2 noise_scale = vec2(textureSize(g_position,0)) / 4.0;
-    vec3 random_vector = texture(noise_texture,tex_coord * noise_scale).xyz;
+    vec3 random_vector = rotate_kernel ? texture(noise_texture,tex_coord * noise_scale).xyz
+                                       : vec3(1.0,0.0,0.0);
     vec3 tangent = random_vector - normal * dot(random_vector,normal);
     if (dot(tangent,tangent) < 0.000001)
         tangent = cross(normal,abs(normal.z) < 0.9 ? vec3(0,0,1) : vec3(0,1,0));
     tangent = normalize(tangent);
     mat3 tbn = mat3(tangent,cross(normal,tangent),normal);
     float occluded = 0.0;
-    for (int i=0; i<64; ++i) {
+    // 16 个样本时每隔四项取一个，覆盖整个核的距离尺度。
+    for (int i=0; i<64; i+=64/sample_count) {
         vec3 sample_position = position + tbn * samples[i] * radius;
         vec4 clip = projection * vec4(sample_position,1.0);
-        if (clip.w <= 0.0) continue;
+        if (clip.w <= 0.0 || abs(clip.z) > clip.w) continue;
         vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
         if (any(lessThan(uv,vec2(0.0))) || any(greaterThan(uv,vec2(1.0)))) continue;
         vec4 sampled = texture(g_position,uv);
         if (sampled.a <= 0.0) continue;
         float sample_depth = sampled.z;
-        float range_weight = smoothstep(0.0,1.0,radius / max(abs(position.z-sample_depth),0.0001));
+        float difference = max(abs(position.z-sample_depth),0.0001);
+        float range_weight = range_check ? smoothstep(0.0,1.0,radius / difference) : 1.0;
         occluded += (sample_depth >= sample_position.z + bias ? 1.0 : 0.0) * range_weight;
     }
-    occlusion_factor = 1.0 - occluded / 64.0;
+    occlusion_factor = 1.0 - occluded / float(sample_count);
 }
 )glsl"};
 
@@ -691,6 +689,68 @@ void main() {
 }
 )glsl"};
 
+/** @brief 每一侧的最终显示分支，与光照片段着色器中的 mode 对应。 */
+enum class stage { lit, unoccluded, raw, blurred, depth, normal, squared };
+struct settings {
+    stage output;
+    float radius{0.75F};
+    bool rotate{true};
+    bool range_check{true};
+};
+struct comparison {
+    const char* title;
+    settings left;
+    settings right;
+};
+constexpr std::array<comparison, 7> pages{{
+    {"1/7  AO off | AO on", {stage::unoccluded}, {stage::lit}},
+    {"2/7  Linear depth | View normal", {stage::depth}, {stage::normal}},
+    {"3/7  Fixed | Rotated", {stage::raw, 0.75F, false}, {stage::raw}},
+    {"4/7  No range weight | Smooth range", {stage::raw, 0.75F, true, false}, {stage::raw}},
+    {"5/7  Raw | Box blur", {stage::raw}, {stage::blurred}},
+    {"6/7  Radius 0.25 | Radius 1.0", {stage::blurred, 0.25F}, {stage::blurred, 1.0F}},
+    {"7/7  AO | AO squared", {stage::lit}, {stage::squared}},
+}};
+std::size_t page_index{0U};
+int sample_count{64};
+
+/** @brief 保留当前对照页，恢复初始观察条件。 */
+void reset_demo() {
+    point_camera({3.3F, 2.6F, 5.7F}, {0.0F, 1.0F, 0.0F});
+    first_mouse = true;
+    field_of_view = 45.0F;
+    sample_count = 64;
+}
+
+/** @brief 窗口标题按从左到右的顺序说明当前比较项。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"SSAO  "} + pages[page_index].title +
+                            "    K: " + std::to_string(sample_count) + " samples" +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 只需在设置标题时保持字符串有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 只响应首次按下，按住空格不会连续翻页。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS)
+        return;
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+    } else if (key == GLFW_KEY_K) {
+        sample_count = sample_count == 64 ? 16 : 64;
+    } else if (key == GLFW_KEY_R) {
+        reset_demo();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 先退出渲染循环，再销毁上下文。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+        return;
+    } else {
+        return;
+    }
+    update_title(window);
+}
+
 /** @brief 在当前上下文创建资源、按阶段绘制，OpenGL 错误会使程序以失败状态退出。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
@@ -698,9 +758,10 @@ int run(GLFWwindow* window) {
     const shader_program geometry_program{
         make_shader(resources, geometry_vertex_source, geometry_fragment_source,
                     {"model", "view", "projection", "diffuse_texture", "specular_texture"})};
-    const shader_program ssao_program{make_shader(
-        resources, screen_vertex_source, ssao_fragment_source,
-        {"g_position", "g_normal", "noise_texture", "samples[0]", "projection", "radius", "bias"})};
+    const shader_program ssao_program{
+        make_shader(resources, screen_vertex_source, ssao_fragment_source,
+                    {"g_position", "g_normal", "noise_texture", "samples[0]", "projection",
+                     "radius", "bias", "sample_count", "rotate_kernel", "range_check"})};
     const shader_program blur_program{
         make_shader(resources, screen_vertex_source, blur_fragment_source, {"image"})};
     const shader_program lighting_program{make_shader(
@@ -733,9 +794,8 @@ int run(GLFWwindow* window) {
     color_target blurred_ao{};
     static_assert(sizeof(glm::vec3) == 3U * sizeof(float));
 
-    point_camera({4.0F, 3.0F, 7.0F}, {0.0F, 1.0F, 0.0F});
-    int mode{0};
-    bool previous_space{false};
+    reset_demo();
+    update_title(window);
     // GLFW: 读取单调计时器的秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // OpenGL: 本章默认在片段程序末尾编码，禁止对中间附件自动重复编码。
@@ -743,9 +803,6 @@ int run(GLFWwindow* window) {
     // OpenGL: 不透明几何阶段启用深度测试，后处理阶段按需关闭。
     glEnable(GL_DEPTH_TEST);
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -753,30 +810,30 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 查询真实附件像素尺寸，区别于逻辑客户区大小。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
             // GLFW: 最小化时不分配零尺寸附件。
             glfwWaitEvents();
             continue;
         }
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 7;
-        }
+        const comparison& page{pages[page_index]};
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
-        // OpenGL: 设定随后颜色清除使用的各分量数值。
-        glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 一次几何绘制供左右两侧使用，离屏纹理与单侧视口等大。
+        glViewport(0, 0, size, size);
         constexpr std::array<GLint, 3> formats{GL_RGBA16F, GL_RGBA16F, GL_RGBA8};
         constexpr std::array<GLint, 1> ao_format{GL_R16F};
-        if (!resize_target(resources, g_buffer, width, height, formats, true) ||
-            !resize_target(resources, raw_ao, width, height, ao_format, false) ||
-            !resize_target(resources, blurred_ao, width, height, ao_format, false))
+        if (!resize_target(resources, g_buffer, size, size, formats, true) ||
+            !resize_target(resources, raw_ao, size, size, ao_format, false) ||
+            !resize_target(resources, blurred_ao, size, size, ao_format, false))
             return EXIT_FAILURE;
         glBindFramebuffer(GL_FRAMEBUFFER, g_buffer.framebuffer);
         glEnable(GL_DEPTH_TEST);
+        // OpenGL: 位置附件的 alpha 为零表示这里没有几何体。
         glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
         // OpenGL: 清除当前绘制目标的所选缓冲，仍受写掩码约束。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -802,42 +859,59 @@ int run(GLFWwindow* window) {
             draw_object(geometry_program, part, model_matrix({2.0F, 0.4F, -1.5F}, glm::vec3{0.8F}));
         }
         glDisable(GL_DEPTH_TEST);
-        glBindFramebuffer(GL_FRAMEBUFFER, raw_ao.framebuffer);
-        glUseProgram(ssao_program.id);
-        set_int(ssao_program, "g_position", 0);
-        set_int(ssao_program, "g_normal", 1);
-        set_int(ssao_program, "noise_texture", 2);
-        set_mat4(ssao_program, "projection", projection);
-        set_float(ssao_program, "radius", 0.75F);
-        set_float(ssao_program, "bias", 0.025F);
-        glUniform3fv(ssao_program.uniforms.at("samples[0]"), 64, glm::value_ptr(kernel[0]));
-        bind_texture(0, g_buffer.colors[0]);
-        bind_texture(1, g_buffer.colors[1]);
-        bind_texture(2, noise);
-        draw_mesh(quad);
-
-        glBindFramebuffer(GL_FRAMEBUFFER, blurred_ao.framebuffer);
-        glUseProgram(blur_program.id);
-        set_int(blur_program, "image", 0);
-        bind_texture(0, raw_ao.colors[0]);
-        draw_mesh(quad);
-
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glUseProgram(lighting_program.id);
-        set_int(lighting_program, "g_position", 0);
-        set_int(lighting_program, "g_normal", 1);
-        set_int(lighting_program, "g_albedo_spec", 2);
-        set_int(lighting_program, "raw_ao", 3);
-        set_int(lighting_program, "blurred_ao", 4);
-        set_vec3(lighting_program, "light_pos",
-                 glm::vec3{view * glm::vec4{2.0F, 4.0F, 2.0F, 1.0F}});
-        set_int(lighting_program, "mode", mode);
-        bind_texture(0, g_buffer.colors[0]);
-        bind_texture(1, g_buffer.colors[1]);
-        bind_texture(2, g_buffer.colors[2]);
-        bind_texture(3, raw_ao.colors[0]);
-        bind_texture(4, blurred_ao.colors[0]);
-        draw_mesh(quad);
+        // OpenGL: 清空整个窗口，两个视口之间不再清屏。
+        glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
+        glClear(GL_COLOR_BUFFER_BIT);
+        for (int side{0}; side < 2; ++side) {
+            const settings& current{side == 0 ? page.left : page.right};
+            // 参数相同的两侧直接共享原始和模糊后的可见度。
+            if (side == 0 || current.radius != page.left.radius ||
+                current.rotate != page.left.rotate ||
+                current.range_check != page.left.range_check) {
+                glViewport(0, 0, size, size);
+                glBindFramebuffer(GL_FRAMEBUFFER, raw_ao.framebuffer);
+                glUseProgram(ssao_program.id);
+                set_int(ssao_program, "g_position", 0);
+                set_int(ssao_program, "g_normal", 1);
+                set_int(ssao_program, "noise_texture", 2);
+                set_mat4(ssao_program, "projection", projection);
+                set_float(ssao_program, "radius", current.radius);
+                set_int(ssao_program, "sample_count", sample_count);
+                set_int(ssao_program, "rotate_kernel", current.rotate);
+                set_int(ssao_program, "range_check", current.range_check);
+                set_float(ssao_program, "bias", 0.025F);
+                // OpenGL: 所有页面采样同一组切线空间偏移量。
+                glUniform3fv(ssao_program.uniforms.at("samples[0]"), 64, glm::value_ptr(kernel[0]));
+                bind_texture(0, g_buffer.colors[0]);
+                bind_texture(1, g_buffer.colors[1]);
+                bind_texture(2, noise);
+                draw_mesh(quad);
+
+                glBindFramebuffer(GL_FRAMEBUFFER, blurred_ao.framebuffer);
+                glUseProgram(blur_program.id);
+                set_int(blur_program, "image", 0);
+                bind_texture(0, raw_ao.colors[0]);
+                draw_mesh(quad);
+            }
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glViewport(left + side * size, bottom, size, size);
+            glUseProgram(lighting_program.id);
+            set_int(lighting_program, "g_position", 0);
+            set_int(lighting_program, "g_normal", 1);
+            set_int(lighting_program, "g_albedo_spec", 2);
+            set_int(lighting_program, "raw_ao", 3);
+            set_int(lighting_program, "blurred_ao", 4);
+            set_vec3(lighting_program, "light_pos",
+                     glm::vec3{view * glm::vec4{2.0F, 4.0F, 2.0F, 1.0F}});
+            set_int(lighting_program, "mode", static_cast<int>(current.output));
+            bind_texture(0, g_buffer.colors[0]);
+            bind_texture(1, g_buffer.colors[1]);
+            bind_texture(2, g_buffer.colors[2]);
+            bind_texture(3, raw_ao.colors[0]);
+            bind_texture(4, blurred_ao.colors[0]);
+            draw_mesh(quad);
+        }
 
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
@@ -891,6 +965,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 注册按键回调，避免轮询遗漏短按。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。

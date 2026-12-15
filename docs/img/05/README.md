@@ -101,7 +101,7 @@
 
 ## 本仓库截图
 
-第 11–14 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
+第 11–15 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。
 
 - 高级光照　[低指数](01/01_advanced_lighting.png) · [同指数](01/same_exponent.png) · [8 与 32](01/exponents.png) · [8 与 16](01/switch.png)
 - Gamma 校正　[整体流程](02/02_gamma_correction.png) · [遗漏解码](02/missing_decode.png) · [两种解码](02/input.png) · [两种编码](02/output.png) · [重复编码](02/twice.png) · [衰减](02/attenuation.png)
@@ -111,7 +111,7 @@
 - 视差贴图　[基本偏移](06/06_parallax_mapping.png) · [偏移限制](06/parallax_limited.png) · [越界](06/parallax_edges.png) · [层数](06/parallax_layers.png) · [砖墙](06/06_parallax_mapping_mapped.png) · [玩具箱](06/parallax_toy.png)
 - HDR　[存储格式](07/07_hdr.png) · [直通（第 2 页按 P）](07/hdr_raw.png) · [截断与 Reinhard](07/hdr_compare_reinhard.png) · [映射曲线](07/hdr_curves.png) · [低曝光](07/hdr_low.png) · [高曝光](07/hdr_high.png)
 - 泛光　[合成](08/08_bloom.png) · [亮区](08/bloom_bright.png) · [两个方向](08/bloom_axes.png) · [五轮模糊](08/bloom_blurred_passes.png) · [曝光](08/bloom_exposure.png)
-
-09–10 的 `<NN>_<slug>.png` 来自各自的模式 0。在相同平台运行 3 帧，在交换窗口缓冲前读回默认后缓冲为 PPM，再无损转换为 PNG。截图仅用于展示对应场景。
+- 延迟着色法　[光照](09/09_deferred_shading.png) · [位置与法线](09/deferred_geometry.png) · [反照率与镜面强度](09/deferred_material.png) · [正向标记](09/deferred_markers.png) · [深度复制](09/deferred_depth_copy.png) · [半径判断](09/deferred_radius.png) · [球体投影](09/deferred_volume_mask.png) · [逐球累加](09/deferred_volumes.png)
+- SSAO　[开关](10/10_ssao.png) · [深度与法线](10/ssao_inputs.png) · [旋转](10/ssao_rotation.png) · [旋转（第 3 页按 K）](10/ssao_rotation_16.png) · [范围权重](10/ssao_range_weight.png) · [均值模糊](10/ssao_filter.png) · [半径](10/ssao_radius.png) · [强度](10/ssao_power.png)
 
 03 另保留早期单视口截图 [未检查](03/shadow_far_plane_wrong.png)（旧模式 10）与 [已检查](03/shadow_far_plane_fixed.png)（旧模式 4），使用相同光源投影和视角，分别显示遗漏远平面范围检查与修正后的结果。

@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief 延迟着色法独立示例。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。空格翻页，R 复位，Esc 退出。
  */
 
 #include <algorithm>
@@ -51,8 +51,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -170,15 +170,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -230,6 +221,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 void process_input(GLFWwindow* window, float delta_time) {
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
+    // GLFW: 持续移动按当前按键状态处理，翻页等单次操作由回调处理。
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         camera_position += speed * camera_front;
     }
@@ -637,7 +629,7 @@ uniform vec3 light_positions[32];
 uniform vec3 light_colors[32];
 uniform float light_radii[32];
 uniform int mode;
-uniform int light_index;
+
 void main() {
     vec2 uv = tex_coord;
     vec4 position_data = texture(g_position,uv);
@@ -649,14 +641,14 @@ void main() {
     if (mode == 2) { frag_color = vec4(normal * 0.5 + 0.5,1.0); return; }
     if (mode == 3) { frag_color = vec4(material.rgb,1.0); return; }
     if (mode == 4) { frag_color = vec4(vec3(material.a),1.0); return; }
-    vec3 color = mode == 7 ? vec3(0.0) : material.rgb * 0.06;
-    if (mode == 8) { frag_color = vec4(color,1.0); return; }
+    vec3 color = material.rgb * 0.06;
+    if (mode == 5) { frag_color = vec4(color,1.0); return; }
     vec3 view_dir = normalize(camera_pos-position);
     for (int i=0; i<32; ++i) {
-        if (mode == 7 && i != light_index) continue;
+
         vec3 delta = light_positions[i]-position;
         float distance_to_light = length(delta);
-        if ((mode == 6 || mode == 7) && distance_to_light > light_radii[i]) continue;
+        if (mode == 6 && distance_to_light > light_radii[i]) continue;
         vec3 light_dir = normalize(delta);
         float diffuse = max(dot(normal,light_dir),0.0);
         float specular = diffuse > 0.0 ? pow(max(dot(normal,normalize(light_dir+view_dir)),0.0),32.0) : 0.0;
@@ -684,36 +676,28 @@ uniform sampler2D g_position;
 uniform sampler2D g_normal;
 uniform sampler2D g_albedo_spec;
 uniform vec3 camera_pos;
-uniform vec3 light_positions[32];
-uniform vec3 light_colors[32];
-uniform float light_radii[32];
-uniform int mode;
-uniform int light_index;
+uniform vec3 light_position;
+uniform vec3 light_color;
+uniform float light_radius;
+uniform int mask;
 void main() {
     vec2 uv = gl_FragCoord.xy / frame_size;
     vec4 position_data = texture(g_position,uv);
+    if (mask == 1) { frag_color = vec4(0.1,0.6,1.0,1.0); return; }
     if (position_data.a == 0.0) discard;
     vec3 position = position_data.xyz;
+    vec3 delta = light_position-position;
+    float distance_to_light = length(delta);
+    if (distance_to_light > light_radius) discard;
+    if (mask == 2) { frag_color = vec4(0.1,0.6,1.0,1.0); return; }
     vec3 normal = normalize(texture(g_normal,uv).xyz);
     vec4 material = texture(g_albedo_spec,uv);
-    if (mode == 1) { frag_color = vec4(abs(position) * 0.15,1.0); return; }
-    if (mode == 2) { frag_color = vec4(normal * 0.5 + 0.5,1.0); return; }
-    if (mode == 3) { frag_color = vec4(material.rgb,1.0); return; }
-    if (mode == 4) { frag_color = vec4(vec3(material.a),1.0); return; }
-    vec3 color = mode == 7 ? vec3(0.0) : material.rgb * 0.06;
-    if (mode == 8) { frag_color = vec4(color,1.0); return; }
     vec3 view_dir = normalize(camera_pos-position);
-    for (int i=0; i<32; ++i) {
-        if (mode == 7 && i != light_index) continue;
-        vec3 delta = light_positions[i]-position;
-        float distance_to_light = length(delta);
-        if ((mode == 6 || mode == 7) && distance_to_light > light_radii[i]) continue;
-        vec3 light_dir = normalize(delta);
-        float diffuse = max(dot(normal,light_dir),0.0);
-        float specular = diffuse > 0.0 ? pow(max(dot(normal,normalize(light_dir+view_dir)),0.0),32.0) : 0.0;
-        float attenuation = 1.0 / (1.0 + 0.7 * distance_to_light + 1.8 * distance_to_light * distance_to_light);
-        color += (material.rgb * diffuse + vec3(material.a * specular)) * light_colors[i] * attenuation;
-    }
+    vec3 light_dir = normalize(delta);
+    float diffuse = max(dot(normal,light_dir),0.0);
+    float specular = diffuse > 0.0 ? pow(max(dot(normal,normalize(light_dir+view_dir)),0.0),32.0) : 0.0;
+    float attenuation = 1.0 / (1.0 + 0.7 * distance_to_light + 1.8 * distance_to_light * distance_to_light);
+    vec3 color = (material.rgb * diffuse + vec3(material.a * specular)) * light_color * attenuation;
     frag_color = vec4(color,1.0);
 }
 )glsl"};
@@ -742,6 +726,71 @@ void main() {
 }
 )glsl"};
 
+/** @brief 前七项对应铺屏着色器的 mode，后续项控制额外的绘制步骤。 */
+enum class stage {
+    lit,
+    position,
+    normal,
+    albedo,
+    specular,
+    ambient,
+    radius,
+    markers,
+    no_depth,
+    projection,
+    inside,
+    volumes
+};
+struct comparison {
+    const char* title;
+    stage left;
+    stage right;
+};
+constexpr std::array<comparison, 8> pages{{
+    {"1/8  Albedo | 32 lights", stage::albedo, stage::lit},
+    {"2/8  Position | Normal", stage::position, stage::normal},
+    {"3/8  Albedo | Specular", stage::albedo, stage::specular},
+    {"4/8  Lighting | Forward markers", stage::lit, stage::markers},
+    {"5/8  No depth copy | Depth copy", stage::no_depth, stage::markers},
+    {"6/8  All lights | Radius test", stage::markers, stage::radius},
+    {"7/8  Sphere projection | Inside radius", stage::projection, stage::inside},
+    {"8/8  Radius test | Light volumes", stage::radius, stage::volumes},
+}};
+std::size_t page_index{0U};
+
+/** @brief 保留当前对照页，恢复初始观察条件。 */
+void reset_demo() {
+    point_camera({0.0F, 4.7F, 9.5F}, {0.0F, 0.5F, 0.0F});
+    first_mouse = true;
+    field_of_view = 45.0F;
+}
+
+/** @brief 窗口标题按从左到右的顺序说明当前比较项。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"Deferred  "} + pages[page_index].title +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 只需在设置标题时保持字符串有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 只响应首次按下，按住空格不会连续翻页。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS)
+        return;
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+    } else if (key == GLFW_KEY_R) {
+        reset_demo();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 先退出渲染循环，再销毁上下文。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+        return;
+    } else {
+        return;
+    }
+    update_title(window);
+}
+
 /** @brief 在当前上下文创建资源、按阶段绘制，OpenGL 错误会使程序以失败状态退出。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
@@ -753,12 +802,11 @@ int run(GLFWwindow* window) {
     const shader_program lighting_program{
         make_shader(resources, screen_vertex_source, lighting_fragment_source,
                     {"g_position", "g_normal", "g_albedo_spec", "camera_pos", "light_positions[0]",
-                     "light_colors[0]", "light_radii[0]", "mode", "light_index"})};
-    const shader_program volume_program{
-        make_shader(resources, volume_vertex_source, volume_fragment_source,
-                    {"g_position", "g_normal", "g_albedo_spec", "camera_pos", "light_positions[0]",
-                     "light_colors[0]", "light_radii[0]", "mode", "light_index", "model", "view",
-                     "projection", "frame_size"})};
+                     "light_colors[0]", "light_radii[0]", "mode"})};
+    const shader_program volume_program{make_shader(
+        resources, volume_vertex_source, volume_fragment_source,
+        {"g_position", "g_normal", "g_albedo_spec", "camera_pos", "light_position", "light_color",
+         "light_radius", "mask", "model", "view", "projection", "frame_size"})};
     const shader_program marker_program{
         make_shader(resources, volume_vertex_source, marker_fragment_source,
                     {"model", "view", "projection", "light_color"})};
@@ -796,9 +844,8 @@ int run(GLFWwindow* window) {
     }
     static_assert(sizeof(glm::vec3) == 3U * sizeof(float));
 
-    point_camera({0.0F, 4.0F, 8.0F}, {0.0F, 0.5F, 0.0F});
-    int mode{0};
-    bool previous_space{false};
+    reset_demo();
+    update_title(window);
     // GLFW: 读取单调计时器的秒数，用于计算帧间隔。
     double last_frame_time{glfwGetTime()};
     // OpenGL: 本章默认在片段程序末尾编码，禁止对中间附件自动重复编码。
@@ -806,9 +853,6 @@ int run(GLFWwindow* window) {
     // OpenGL: 不透明几何阶段启用深度测试，后处理阶段按需关闭。
     glEnable(GL_DEPTH_TEST);
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_frame_time));
         last_frame_time = now;
@@ -816,29 +860,29 @@ int run(GLFWwindow* window) {
         int height{0};
         // GLFW: 查询真实附件像素尺寸，区别于逻辑客户区大小。
         glfwGetFramebufferSize(window, &width, &height);
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
             // GLFW: 最小化时不分配零尺寸附件。
             glfwWaitEvents();
             continue;
         }
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space)) {
-            mode = (mode + 1) % 8;
-        }
+        const comparison& page{pages[page_index]};
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glViewport(0, 0, width, height);
-        // OpenGL: 设定随后颜色清除使用的各分量数值。
-        glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 一次几何绘制供左右两侧使用，离屏纹理与单侧视口等大。
+        glViewport(0, 0, size, size);
         constexpr std::array<GLint, 3> g_formats{GL_RGBA16F, GL_RGBA16F, GL_RGBA8};
         constexpr std::array<GLint, 1> color_format{GL_RGBA16F};
-        if (!resize_target(resources, g_buffer, width, height, g_formats, true) ||
-            !resize_target(resources, lighting_target, width, height, color_format, true))
+        if (!resize_target(resources, g_buffer, size, size, g_formats, true) ||
+            !resize_target(resources, lighting_target, size, size, color_format, true))
             return EXIT_FAILURE;
         glBindFramebuffer(GL_FRAMEBUFFER, g_buffer.framebuffer);
         glEnable(GL_DEPTH_TEST);
+        // OpenGL: 位置附件的 alpha 为零表示这里没有几何体。
         glClearColor(0.0F, 0.0F, 0.0F, 0.0F);
         // OpenGL: 清除当前绘制目标的所选缓冲，仍受写掩码约束。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -862,79 +906,108 @@ int run(GLFWwindow* window) {
                                              glm::vec3{1.3F}, 0.2F));
             }
 
-        glBindFramebuffer(GL_FRAMEBUFFER, lighting_target.framebuffer);
-        glDisable(GL_DEPTH_TEST);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // OpenGL: 只清一次窗口。左右两次光照可依次复用同一张离屏目标。
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
+        glClear(GL_COLOR_BUFFER_BIT);
         const auto configure_lighting = [&](const shader_program& program) {
             glUseProgram(program.id);
             set_int(program, "g_position", 0);
             set_int(program, "g_normal", 1);
             set_int(program, "g_albedo_spec", 2);
             set_vec3(program, "camera_pos", camera_position);
-            glUniform3fv(program.uniforms.at("light_positions[0]"), 32,
-                         glm::value_ptr(positions[0]));
-            glUniform3fv(program.uniforms.at("light_colors[0]"), 32, glm::value_ptr(colors[0]));
-            // OpenGL: 按给定数量连续上传已缓存位置对应的浮点数组。
-            glUniform1fv(program.uniforms.at("light_radii[0]"), 32, radii.data());
             bind_texture(0, g_buffer.colors[0]);
             bind_texture(1, g_buffer.colors[1]);
             bind_texture(2, g_buffer.colors[2]);
         };
-        configure_lighting(lighting_program);
-        set_int(lighting_program, "mode", mode == 7 ? 8 : mode);
-        set_int(lighting_program, "light_index", 0);
-        draw_mesh(quad);
-        if (mode == 7) {
-            configure_lighting(volume_program);
-            set_mat4(volume_program, "view", view);
-            set_mat4(volume_program, "projection", projection);
-            set_int(volume_program, "mode", 7);
-            // OpenGL: 上传当前帧缓冲物理尺寸，用于屏幕坐标归一化。
-            glUniform2f(volume_program.uniforms.at("frame_size"), static_cast<float>(width),
-                        static_cast<float>(height));
-            // OpenGL: 只累加球体背面，每个覆盖像素一次；相机进入球体仍可看到退出面。
-            glEnable(GL_CULL_FACE);
-            glCullFace(GL_FRONT);
-            glEnable(GL_BLEND);
-            // OpenGL: 设置加法等混合方程，独立于源/目标系数。
-            glBlendEquation(GL_FUNC_ADD);
-            glBlendFunc(GL_ONE, GL_ONE);
-            for (std::size_t index{0U}; index < positions.size(); ++index) {
-                set_int(volume_program, "light_index", static_cast<int>(index));
-                draw_object(volume_program, sphere,
-                            model_matrix(positions[index], glm::vec3{radii[index]}));
+        for (int side{0}; side < 2; ++side) {
+            const stage current{side == 0 ? page.left : page.right};
+            const bool mask{current == stage::projection || current == stage::inside};
+            const bool volumes{current == stage::volumes || mask};
+            const bool markers{current == stage::markers || current == stage::no_depth ||
+                               current == stage::radius || current == stage::volumes};
+            glViewport(0, 0, size, size);
+            glBindFramebuffer(GL_FRAMEBUFFER, lighting_target.framebuffer);
+            glDisable(GL_DEPTH_TEST);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            configure_lighting(lighting_program);
+            // OpenGL: 铺屏路径一次传入 32 盏灯，球体路径先画一次环境光。
+            glUniform3fv(lighting_program.uniforms.at("light_positions[0]"), 32,
+                         glm::value_ptr(positions[0]));
+            glUniform3fv(lighting_program.uniforms.at("light_colors[0]"), 32,
+                         glm::value_ptr(colors[0]));
+            glUniform1fv(lighting_program.uniforms.at("light_radii[0]"), 32, radii.data());
+            const stage base{volumes ? stage::ambient
+                                     : (current == stage::no_depth || current == stage::markers
+                                            ? stage::lit
+                                            : current)};
+            set_int(lighting_program, "mode", static_cast<int>(base));
+            draw_mesh(quad);
+            if (volumes) {
+                configure_lighting(volume_program);
+                set_mat4(volume_program, "view", view);
+                set_mat4(volume_program, "projection", projection);
+                set_int(volume_program, "mask", mask ? (current == stage::projection ? 1 : 2) : 0);
+                // OpenGL: gl_FragCoord 相对于原点为零的离屏视口。
+                glUniform2f(volume_program.uniforms.at("frame_size"), static_cast<float>(size),
+                            static_cast<float>(size));
+                // OpenGL: 保留退出面，相机在球内时也能覆盖视线穿过的区域。
+                glEnable(GL_CULL_FACE);
+                glCullFace(GL_FRONT);
+                // OpenGL: 在线性浮点目标中逐灯相加。
+                glEnable(GL_BLEND);
+                glBlendEquation(GL_FUNC_ADD);
+                glBlendFunc(GL_ONE, GL_ONE);
+                const auto draw_light = [&](glm::vec3 position, glm::vec3 color, float radius) {
+                    set_vec3(volume_program, "light_position", position);
+                    set_vec3(volume_program, "light_color", color);
+                    set_float(volume_program, "light_radius", radius);
+                    // 略微外扩三角网格，避免内接多面体遗漏球面边缘，实际半径仍由片段判断。
+                    draw_object(volume_program, sphere,
+                                model_matrix(position, glm::vec3{radius * 1.02F}));
+                };
+                if (mask) {
+                    // 固定示意球便于观察投影覆盖与三维距离测试的区别。
+                    draw_light({0.0F, 1.4F, 0.0F}, glm::vec3{1.0F}, 2.5F);
+                } else {
+                    for (std::size_t index{0U}; index < positions.size(); ++index)
+                        draw_light(positions[index], colors[index], radii[index]);
+                }
+                glDisable(GL_BLEND);
+                glDisable(GL_CULL_FACE);
+                glCullFace(GL_BACK);
             }
-            glDisable(GL_BLEND);
-            glDisable(GL_CULL_FACE);
-            glCullFace(GL_BACK);
+            if (markers) {
+                if (current != stage::no_depth) {
+                    // OpenGL: 两个自建目标使用相同 D24S8 格式和尺寸，保证深度 blit 兼容。
+                    glBindFramebuffer(GL_READ_FRAMEBUFFER, g_buffer.framebuffer);
+                    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, lighting_target.framebuffer);
+                    // OpenGL: 在显式读/写 FBO 之间复制指定区域，过滤与格式须兼容。
+                    glBlitFramebuffer(0, 0, size, size, 0, 0, size, size, GL_DEPTH_BUFFER_BIT,
+                                      GL_NEAREST);
+                    glBindFramebuffer(GL_FRAMEBUFFER, lighting_target.framebuffer);
+                }
+                glEnable(GL_DEPTH_TEST);
+                glUseProgram(marker_program.id);
+                set_mat4(marker_program, "view", view);
+                set_mat4(marker_program, "projection", projection);
+                for (std::size_t index{0U}; index < positions.size(); ++index) {
+                    set_vec3(marker_program, "light_color", colors[index]);
+                    draw_object(marker_program, cube,
+                                model_matrix(positions[index], glm::vec3{0.12F}));
+                }
+            }
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glViewport(left + side * size, bottom, size, size);
+            glDisable(GL_DEPTH_TEST);
+            glUseProgram(post_program.id);
+            set_int(post_program, "scene_texture", 0);
+            set_int(post_program, "mode",
+                    current >= stage::position && current <= stage::specular ? 1 : 0);
+            set_float(post_program, "exposure", 1.0F);
+            bind_texture(0, lighting_target.colors[0]);
+            draw_mesh(quad);
         }
-        if (mode == 0 || mode >= 5) {
-            if (mode != 5) {
-                // OpenGL: 两个自建目标使用相同 D24S8 格式和尺寸，保证深度 blit 兼容。
-                glBindFramebuffer(GL_READ_FRAMEBUFFER, g_buffer.framebuffer);
-                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, lighting_target.framebuffer);
-                // OpenGL: 在显式读/写 FBO 之间复制指定区域，过滤与格式须兼容。
-                glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT,
-                                  GL_NEAREST);
-                glBindFramebuffer(GL_FRAMEBUFFER, lighting_target.framebuffer);
-            }
-            glEnable(GL_DEPTH_TEST);
-            glUseProgram(marker_program.id);
-            set_mat4(marker_program, "view", view);
-            set_mat4(marker_program, "projection", projection);
-            for (std::size_t index{0U}; index < positions.size(); ++index) {
-                set_vec3(marker_program, "light_color", colors[index]);
-                draw_object(marker_program, cube, model_matrix(positions[index], glm::vec3{0.12F}));
-            }
-        }
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glDisable(GL_DEPTH_TEST);
-        glUseProgram(post_program.id);
-        set_int(post_program, "scene_texture", 0);
-        set_int(post_program, "mode", mode >= 1 && mode <= 4 ? 1 : 0);
-        set_float(post_program, "exposure", 1.0F);
-        bind_texture(0, lighting_target.colors[0]);
-        draw_mesh(quad);
 
         if (!finish_frame(window)) {
             return EXIT_FAILURE;
@@ -988,6 +1061,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 注册按键回调，避免轮询遗漏短按。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。
