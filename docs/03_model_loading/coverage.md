@@ -1,6 +1,25 @@
 # 第 03 章上游覆盖与核验清单
 
-**第 7 批 · 待人工审核**　内容按 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 的三篇教程核对，版本固定为 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支、提交 `331560886468e28f28326429334fc48470f9c27b`。中文站对应的 `master` 发布版本见 [发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/03%20Model%20Loading)。保留此前 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 旧稿对照结论，本章在 `606ca02` 至 `117f79e` 之间没有正文改动。
+## 当前进度
+
+第 7 批已提交。3 篇教程有 14 项底本标题映射。3 个主示例分别提供 2、3、2 页，合计 7 页。见[窗口对照](README.md#窗口对照)与[逐节映射](#01--assimp)。
+
+内容按 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 的三篇教程核对，版本固定为 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支、提交 `331560886468e28f28326429334fc48470f9c27b`。中文站对应的 `master` 发布版本见 [发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/03%20Model%20Loading)。
+
+## 待验收项
+
+- **内容**　复核导入、节点递归、网格上传、多贴图编号和缓存的完整步骤，核对自制背包、舞台与底本模型的教学对应关系。区分原有提示和本仓库追加的练习。
+- **实现**　回归三例及缺图、超容量、重复引用等路径。检查父子节点变换、贴图单元和缓存计数。当前模型示例使用第一组 UV 和外部二维漫反射、镜面贴图，内嵌图像、骨骼动画、跨模型缓存不在本批实现范围内。
+
+[第 19 批盘点](../../README.md#验证范围)核对了目录、目标、页码和本地引用。以下证据来自各自批次，整章最终验收仍待完成。
+
+## 分批验证记录
+
+`468b95a` 覆盖 Assimp、Mesh 和 Model。已检查三例的翻页与缩放，并记录背包贴图复用、舞台回退和缺图清理结果。具体数值见[第 7 批验证记录](#第-7-批验证记录)。
+
+## 历史记录
+
+保留此前 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 旧稿对照结论，本章在 `606ca02` 至 `117f79e` 之间没有正文改动。第 7 批运行数据针对自制背包与舞台。
 
 下表按底本顺序记录 14 个标题、8 处提示及非标题案例。原图共 3 张，三篇均无独立公式或练习小节。本地的练习、全景图、进阶说明、运行截图和回顾均为补充。源码摘录按各篇对应目标的 `main.cpp` 核验。
 
@@ -50,6 +69,8 @@
 核校依据包括[英文 Model](https://learnopengl.com/Model-Loading/Model)、[Assimp 5.4.3 后处理](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)、[材质槽位接口](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/material.h)及 [OpenGL 3.3 Core §3.8.11、§3.8.14](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)。
 
 ## 第 7 批验证记录
+
+以下为 `468b95a` 对应的实现验证与适用范围。
 
 - **内容**　三篇保留原图顺序、来源与译校署名，36 段 C++ / GLSL 摘录逐字匹配对应源码（3、15、18）。本地链接、锚点、图片与章节导航已检查。7 张窗口截图采自本批 Windows 实际运行。
 - **构建与窗口**　Windows、MinGW GCC Debug。`clang-format --dry-run --Werror` 与 `cmake --build --preset mingw-gcc-debug` 通过。三个目标无参数启动，7 页逐页检查左右对照、动画、空格翻页、长按不连跳、回到首页、窗口缩放和 Esc 正常退出。初始客户区 1000 × 500，另测 761 × 517 与 971 × 351。

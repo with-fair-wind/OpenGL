@@ -1,10 +1,27 @@
 # 第 06 章覆盖与验证记录
 
-## 第 18 批 · 04 镜面反射 IBL · 待人工审核
+## 当前进度
+
+第 16–18 批已提交。4 篇教程有 38 项底本标题映射。《理论》无独立程序，另外 3 个主示例分别提供 5、5、12 页，合计 22 页。见[章节索引](README.md)与[逐小节映射](#逐小节映射)。
+
+底本：[LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。上游 `docs/07 PBR/` 在本仓库按英文主线学习顺序编号为 `06_pbr`；4 篇与原有篇内教学顺序保持一致。
+
+## 待验收项
+
+- **内容**　复核理论篇与三例对粗糙度、直接光几何项、E/π、预过滤和查找表的参数约定。检查分割求和推导、经验调整与第 9 页的对应关系。
+- **实现**　在同一版本回归 22 页，复查 HDR 加载、环境捕获、预过滤、BRDF 查找表、模型材质和失败处理。离线缓存与局部反射探针属于后续讨论。
+
+[第 19 批盘点](../../README.md#验证范围)核对了目录、目标、页码和本地引用。以下证据来自各自批次，整章最终验收仍待完成。
+
+## 分批验证记录
+
+三例已在 MinGW GCC Debug / GTX 1660 上分批实测。下文分别记录直接光照、漫反射 IBL 和镜面 IBL 的画面与数值检查。旧模式与新页面之间的对应关系保留在各批的「案例去向」中。
+
+### 第 18 批 · 04 镜面反射 IBL · 已提交 `cd3b9c3`
 
 [LearnOpenGL CN](https://learnopengl-cn.github.io/07%20PBR/03%20IBL/02%20Specular%20IBL/) 对应 [`docs/07 PBR/03 IBL/02 Specular IBL.md`](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/02%20Specular%20IBL.md)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本批复核[第 04 篇的 13 项](#04_specular_ibl)，原文没有独立练习。第 16–18 批合计覆盖本章四篇，三个程序分别为 5、5、12 页。以下旧记录中的模式编号对应各自当时的版本。
 
-### 第 04 篇正文对照
+#### 第 04 篇正文对照
 
 | 底本行号 | 保留的讲解与案例 | 仍有差异的地方和依据 |
 | --- | --- | --- |
@@ -20,7 +37,7 @@
 
 核校依据包括[英文原文及组合代码](https://learnopengl.com/PBR/IBL/Specular-IBL)、[微表面反射](https://pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)、[重要性采样](https://pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency)、[OpenGL 3.3 Core 的纹理过滤与帧缓冲规则](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 的位运算、内建函数和纹理查询](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)和 [GLFW 3.4 键盘事件](https://www.glfw.org/docs/3.4/input_guide.html#input_key)。
 
-### 第 04 篇实现与验证
+#### 第 04 篇实现与验证
 
 - **原案例去向**　[窗口操作](04_specular_ibl.md#本仓库示例)与[实测图](../img/06/README.md#本仓库实测图)按页列出。旧模式 0 在第 7 页右，1、2 在第 7、8 页左，3、12 在第 11 页左右，4 在第 12 页左，5 在第 10 页右，6 在第 1 页左，7 在第 2 页左，8 在第 2、3 页右，9 在第 6 页左，10 在第 5 页左，11 在第 3 页左。第 4 页差值、第 6 页右侧、第 9 页权重对照和第 12 页右侧为补充。
 - **正文与资源**　核对全部 13 个标题、正文顺序、译注和案例。14 处原图引用按序保留，13 个原文件的 Git blob 与图片记录一致，BRDF 图在原理与生成结果两处出现。31 段 C++ 和 GLSL 摘录逐字匹配 [main.cpp](../../apps/06_pbr/04_specular_ibl/main.cpp)。12 张本地截图另列，旧版五张单模式截图在图片记录存档。
@@ -30,11 +47,11 @@
 - **查找表数值**　读回 512×512 RG16F 两通道，均有限且非负。横纵纹素索引各取 16、96、256、400、506，按纹素中心和 1024 个 Hammersley 点在 CPU 上独立用双精度重算，25 点两通道最大绝对差约 0.000487。该检查比较同一积分估计的两种实现，不衡量分割求和近似相对真实场景的误差。
 - **边界**　未量化鼠标转向、动态闪烁或高 DPI，未复测最小化、其他显卡和工具链，未注入资源及 FBO 故障。窗口验证、读回探针和对照计算均为临时检查，不增加仓库 QA 入口。
 
-## 第 17 批 · 03 漫反射辐照度 · 已提交 `fa7000e`
+### 第 17 批 · 03 漫反射辐照度 · 已提交 `fa7000e`
 
 [LearnOpenGL CN](https://learnopengl-cn.github.io/07%20PBR/03%20IBL/01%20Diffuse%20irradiance/) 对应 [`docs/07 PBR/03 IBL/01 Diffuse irradiance.md`](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/01%20Diffuse%20irradiance.md)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本批只复核[第 03 篇的 8 项](#03_diffuse_irradiance)，原文没有独立练习。窗口目标为 [`06_pbr__03_diffuse_irradiance`](../../apps/06_pbr/03_diffuse_irradiance/main.cpp)。
 
-### 第 03 篇正文对照
+#### 第 03 篇正文对照
 
 | 底本行号 | 保留的段落和案例 | 修订理由与本地对应 |
 | --- | --- | --- |
@@ -47,7 +64,7 @@
 
 技术核校对照 [LearnOpenGL 英文原文](https://learnopengl.com/PBR/IBL/Diffuse-irradiance)、[PBRT 辐射度量](https://www.pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Radiometry)、[Radiance 文件格式](https://radsite.lbl.gov/radiance/refer/Notes/picture_format.html)及 [stb_image](https://github.com/nothings/stb/blob/master/stb_image.h)。六面与采样方向见 [OpenGL 3.3 Core 表 3.17](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)，两参数 `atan` 的定义域和 `textureLod` 见 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)。按键事件见 [GLFW 3.4](https://www.glfw.org/docs/3.4/input_guide.html#input_key)。
 
-### 第 03 篇实现与验证
+#### 第 03 篇实现与验证
 
 - **原案例去向**　原模式 4 对应第 1 页左侧，0 和 2 对应第 2 页左右，1 和 3 分别在第 4、5 页左侧。两页右侧都是完整组合。预览立方体与单球菲涅尔对照为新增内容。见[窗口操作](03_diffuse_irradiance.md#本仓库示例)和[五张实测图](../img/06/README.md#本仓库实测图)。
 - **内容**　按序核对 8 个标题、10 处原图与 2 条进阶阅读。Radiance 沿用文件格式专名。原图的 Git blob SHA-1 匹配来源清单。24 段 C++/GLSL 包含注释和缩进，逐字匹配目标源码。检查本次修改的 Markdown 本地链接、锚点和图片。
@@ -55,11 +72,11 @@
 - **GPU 浮点读回**　用临时隐藏窗口在同一实现中读取六面第 0 级，逐纹素检查环境图（512²/面）和卷积图（32²/面）。真实 HDR 的两张图均为有限非负值，最大分量分别约 14.5547 和 0.637207。恒定 RGB (0.25, 1, 4) 两次读回均与输入一致。另以 1024×512 RGBE 编码单位方向的线性函数 $L_i(\omega)=1+0.5\omega$，按六面坐标独立计算期望值。环境图与原函数、卷积图与 $1+n/3$ 的最大绝对误差分别约 0.004087、0.000881，包含 RGBE 量化、过滤、求积与半精度存储误差。
 - **边界**　临时探针传入不存在的 HDR 路径，确认打印路径且预计算返回空结果。未独立注入 FBO 错误，未量化鼠标转向，未复测最小化、高 DPI、其他显卡、工具链或第 04 篇。临时验证不增加仓库 QA 入口。
 
-## 第 16 批 · 01–02 理论与直接光照 · 已提交 `e61b36f`
+### 第 16 批 · 01–02 理论与直接光照 · 已提交 `e61b36f`
 
 沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与逐项映射见 [01 的 11 项](#01_theory)和 [02 的 6 项](#02_lighting)。保留原小节、图序、译注、提示和六条延伸阅读，两篇均无独立练习。以下行号取自该版中文 Markdown。第 03、04 篇未在本批复验，下方早期记录中的 23 个模式和旧截图仅对应当时版本。
 
-### 正文对照与差异
+#### 正文对照与差异
 
 | 底本段落 | 保留的讲解与必要修订 |
 | --- | --- |
@@ -76,7 +93,7 @@
 
 核校采用英文 [Theory](https://learnopengl.com/PBR/Theory) 与 [Lighting](https://learnopengl.com/PBR/Lighting)。物理量、点源和分布分别对照 PBRT 的[辐射度量](https://www.pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Radiometry)、[点光源](https://www.pbr-book.org/4ed/Light_Sources/Point_Lights)和[微表面理论](https://www.pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)。纹理格式与显示转换见 [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)，采样、隐式导数与 `pow` 的定义域见 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)，按下与重复事件见 [GLFW 3.4](https://www.glfw.org/docs/3.4/input_guide.html#input_key)。
 
-### 实现与验证
+#### 实现与验证
 
 - **案例去向**　原模式 0 对应第 1、2 页右侧，2 对应第 1 页左侧，3 对应第 2 页左侧，4 和 1 对应第 5 页左右。第 3、4 页为新增单球对照。[操作与页码](02_lighting.md#本仓库示例)和[五张实测图](../img/06/README.md#本仓库实测图)分列。理论篇没有独立程序。
 - **静态核对**　按序匹配 11 + 6 个标题与 15 + 4 次教学图引用，图片 Git blob SHA-1 与来源清单一致。6 + 21 段 C++/GLSL 连同注释和缩进逐字匹配源码。另查本次修改的 Markdown 本地链接、锚点及图链。
@@ -84,7 +101,11 @@
 - **构建与窗口**　Windows、MinGW GCC Debug、GTX 1660。`06_pbr__02_lighting` 构建、全量增量构建及 clang-format 检查通过。1000×500 下逐页查看输出，左右均有差异。第 1、2 页右侧 RGB 逐字节相同，第 2 页右侧无通道比左侧更暗。测试空格单击、重复按键与回绕，第 5 页 WASD、滚轮及 R 恢复，761×517 与 971×351 下重走五页。Esc 退出码 0，标准错误为空。
 - **边界**　未量化鼠标转向，未复验最小化、高 DPI、故障注入、其他 GPU 或工具链。截图仅反映本机显示结果，未作性能或显示器色彩校准测试。
 
-## 六章正文修订 · 历史记录
+## 历史记录
+
+第 16 批前的 23 个模式及旧命令行测试只反映当时版本。当前操作按 22 页左右对照执行。本地第 06 章对应中文底本第 07 章。
+
+### 六章正文修订 · `24e519b`
 
 本地第 06 章对应中文底本第 07 章。四篇相互引用的物理量、积分与采样描述一并核对。原理依据与 API 依据分列在下方复审记录中。
 
@@ -97,9 +118,9 @@
 
 **验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
 
-## 修订前复审记录 · 第 06 章
+### 修订前复审记录 · 第 06 章
 
-> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
+> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，当前范围见[待验收项](#待验收项)。
 
 上一轮仅改《漫反射辐照度》正文，3 篇只改来源。3 篇保留较多准确原句与图示。既有修订正确区分了不同辐射度量、镜面菲涅尔权重与分割求和近似，但有相邻旧句与公式冲突。下列项目留待统一。
 
@@ -112,7 +133,7 @@
 | [镜面反射 IBL](04_specular_ibl.md)导语、预过滤环境、低差异点与 BRDF LUT · [中文底本 L28](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/02%20Specular%20IBL.md?plain=1#L28) | 论述围绕 R 预过滤，按 N·V 和粗糙度采样 LUT、正确的 PDF 权重、零至四级独立分配都应保留。**待修**　第 48 行仍说用片段法线采样镜面预计算图，第 87 行与运行时源码均用反射方向 R。`N=R=V` 只用于预过滤近似。第 135 行把前篇等步长的 $(\theta,\phi)$ 网格写成方向均匀。越接近极点，相同角度间隔对应的立体角越小。 | [英文 Specular IBL](https://learnopengl.com/PBR/IBL/Specular-IBL) · [Epic Games 分割求和](https://cdn2.unrealengine.com/Resources/files/2013SiggraphPresentationsNotes-26915738.pdf) · [PBRT 多维采样](https://www.pbr-book.org/4ed/Sampling_Algorithms/Sampling_Multidimensional_Functions) |
 | 已改正文的[漫反射辐照度](03_diffuse_irradiance.md) HDR 读入与卷积 · [中文底本 L362](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/07%20PBR/03%20IBL/01%20Diffuse%20irradiance.md?plain=1#L362) | `stbi_loadf` 请求三通道、`GL_FLOAT` 描述上传数据、`GL_RGB16F` 选择 GPU 内部格式的修订有源码与规范依据。**待修**　第 410 行沿用半球均匀采样后取平均的说法。[卷积着色器](../../apps/06_pbr/03_diffuse_irradiance/main.cpp) 使用 128 × 64 个等角度间隔的中点，按 $\cos\theta\sin\theta\,\Delta\theta\,\Delta\phi/\pi$ 加权求和，得到 $E/\pi$。两篇 IBL 应统一解释。 | [英文 Diffuse irradiance](https://learnopengl.com/PBR/IBL/Diffuse-irradiance) · [stb_image 浮点加载](https://github.com/nothings/stb/blob/master/stb_image.h) · [OpenGL 3.3 Core §3.8.3](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [PBRT 多维采样](https://www.pbr-book.org/4ed/Sampling_Algorithms/Sampling_Multidimensional_Functions) |
 
-## 中文站正文复核
+### 中文站正文复核
 
 本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。4 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/07%20PBR)
 
@@ -120,24 +141,22 @@
 
 保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
 
-## 窗口交互复验 · 历史记录
+### 窗口交互复验 · 历史记录
 
 3 个目标直接启动，按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 23 个案例并检查渲染输出与 OpenGL 错误。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。
 
-## 2026-10-23 错误报告回归
+### 2026-10-23 错误报告回归
 
 本轮修复 GLAD 调试回调消费错误后的退出码漏报，并在帧末及 `run()` 返回后重新合并错误标记；保留非调试生成器的 `glGetError` 检查。MinGW GCC Debug / GTX 1660 重新构建通过，23 个模式各运行 3 帧，退出、日志与 PPM 完整检查通过；另有 12 项对照及真实 GL 错误注入全部通过。这些是本地验证记录，不新增仓库 QA 入口。本轮未重新目视验收全部输出，未重复旧专项数值检查，也不扩大原内容验收范围。
 
-底本：[LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)，分支 new-theme，固定提交 `331560886468e28f28326429334fc48470f9c27b`。上游 `docs/07 PBR/` 在本仓库按英文主线学习顺序编号为 `06_pbr`；4 篇与原有篇内教学顺序保持一致。
-
-## 内容与实现验收 · 历史记录
+### 内容与实现验收 · 历史记录
 
 - 内容：38 项各级标题逐项映射；公式推导、正文案例、提示、译注、全部附加阅读及 43 次原图引用按原顺序保留。原文没有独立练习小节，正文案例没有降格为练习。纠错位置见各对应正文与下方非标题清单。
 - 实现：3 个独立 C++23/OpenGL 3.3 目标、23 个模式。主案例包括五贴图球、六面捕获、显式漫反射求积、GGX 预过滤、LUT、导入模型和双环境。概念篇不虚构窗口目标。
 - 适配：用本仓库自制六部件模型替代上游展示的第三方模型，保留 Assimp 节点变换/UV/多材质加载；第二环境是自制解析 HDR，第一环境与五套材质按固定英文仓库提交原样复制。
 - 引用：实际 C++/GLSL 片段与标注 main.cpp 逐字一致；数值求积概念伪代码独立标明。GFM、锚点、图链、全景图、回顾和下一节链另行检查。
 
-## 实测与边界 · 历史记录
+### 实测与边界 · 历史记录
 
 - MinGW GCC Debug configure/build 通过；GTX 1660 23/23 模式各运行 3 帧并保存末帧，未出现 stderr 或 OpenGL 错误。全部模式组成总览图检查；材质、模型、双环境、卷积层级、LUT 及错误对照均有实际输出。
 - 恒定环境 C=(0.25,0.5,1)：六面 E/π 读回与 C 的最大差为 0（半精度存储后，本次采样设置），包含所有朝向；此结果不代表任意 HDR 环境积分均精确。
@@ -145,18 +164,20 @@
 - LUT：六个跨 N·V/粗糙度的像素与相同 1024 点 GGX 估计的双精度 CPU 参考比较，最大绝对误差小于 0.000484。检查系数数值，不以颜色截图代替数学对应。
 - 失败路径隔离副本：缺必需 uniform、缺 HDR、无有效深度存储的 FBO 均返回非零且打印具体诊断；常规程序不增加测试专用运行选项。
 - GLAD 调试包装：新增保存错误标记的 post 回调，使用原始 glGetError 指针避免递归。隔离程序故意调用 glEnable(0xFFFFFFFF)，打印 glEnable/1280 并返回 1，确认错误即使被查询消费也不会漏报退出失败。
-- 命令行：三个目标分别拒绝 --frames 0、--mode -1、未指定 --frames 的 --capture，共 9 次预期非零退出。
+- 旧版命令行：三个目标分别拒绝 --frames 0、--mode -1、未指定 --frames 的 --capture，共 9 次预期非零退出。
 - 过滤对照：当前环境下模式 8/11 与 0/10 的 RGB 字节平均绝对差分别约 0.163 与 0.026，最大差为 5 与 3。路径存在可测差异，但这组环境的伪像较轻，不据此声称所有环境都有显著接缝或亮点。
 - 尺寸变化隔离副本：漫反射与镜面示例在第一帧后改为 640×360，第三帧截图均为该尺寸且无错误；从临时目录运行仍可解析仓库资源。
 - 未验证：其他 preset/显卡实际运行、完整键鼠与最小化/高 DPI 交互、色彩管理、GPU 性能、局部探针与视差校正、缓存序列化、多重散射能量补偿。离线工具与探针内容按上游作为后续讨论保留，不声称已经实现。
 
 ## 逐小节映射
 
+表中的「已复核」指对应批次核对过该项。理论篇引用后续示例，另三篇记录当前左右对照的页码。
+
 ### 01_theory
 
 上游路径：`docs/07 PBR/01 Theory.md`。本地：[理论](01_theory.md)。
 
-| 上游标题及级别 | 本地标题 | 案例/源码与模式 | 图片/公式 | 状态 |
+| 上游标题及级别 | 本地标题 | 案例/源码与页码 | 图片/公式 | 状态 |
 | --- | --- | --- | --- | --- |
 | # 理论 | [理论](01_theory.md#理论)（H1） | 三项原则与金属度工作流 | 材质场景效果图 | 已复核 |
 | ## 微平面模型 | [微平面模型](01_theory.md#微平面模型)（H2） | 02 第 4 页，半程向量与粗糙度 | 微平面、反射光线、高光分布，h | 已复核 |
@@ -187,7 +208,7 @@
 
 上游路径：`docs/07 PBR/02 Lighting.md`。本地：[光照](02_lighting.md)。
 
-| 上游标题及级别 | 本地标题 | 案例/源码与模式 | 图片/公式 | 状态 |
+| 上游标题及级别 | 本地标题 | 案例/源码与页码 | 图片/公式 | 状态 |
 | --- | --- | --- | --- | --- |
 | # 光照 | [光照](02_lighting.md#光照)（H1） | 02 所有页，点源与半球求和 | 点源方向图、反射积分、I/d² | 已复核 |
 | # 一个PBR表面模型 | [一个PBR表面模型](02_lighting.md#一个pbr表面模型)（H2） | 02 顶点与片段接口 | 世界空间位置和法线变换 | 已复核 |
@@ -211,7 +232,7 @@
 
 上游路径：`docs/07 PBR/03 IBL/01 Diffuse irradiance.md`。本地：[漫反射辐照度](03_diffuse_irradiance.md)。
 
-| 上游标题及级别 | 本地标题 | 案例/源码与模式 | 图片/公式 | 状态 |
+| 上游标题及级别 | 本地标题 | 案例/源码与页码 | 图片/公式 | 状态 |
 | --- | --- | --- | --- | --- |
 | # 漫反射辐照度 | [漫反射辐照度](03_diffuse_irradiance.md#漫反射辐照度)（H1） | 两项要求、积分拆分、探针提示 | 反射积分、半球与 Wave 引擎对照图 | 已复核 |
 | ## PBR 和 HDR | [PBR 和 HDR](03_diffuse_irradiance.md#pbr-和-hdr)（H2） | 第 1 页，光照动态范围 | 灯泡与太阳、LDR 的限制 | 已复核 |

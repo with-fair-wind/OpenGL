@@ -1,6 +1,6 @@
 # OpenGL Lab
 
-这是一个面向 OpenGL 新手的现代 C++ 学习仓库，目标平台为 Windows。代码路线主要参考 [LearnOpenGL](https://learnopengl.com/)，中文教程基于 [LearnOpenGL-CN 官方上游](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 整理修订，并结合规范修正技术表述。当前已有入门、光照、模型加载、高级 OpenGL、高级光照和 PBR 六个章节的代码与教程。各章内容对应、修订记录与尚待补齐的部分见相应目录的 `coverage.md`。
+OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23 和 OpenGL 3.3 Core。中文教程以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，结合 [LearnOpenGL 英文原文](https://learnopengl.com/)、官方规范及仓库示例核校。刚开始学习可以从[认识 OpenGL](docs/01_getting_started/01_opengl.md)读起。
 
 ## 当前目标
 
@@ -12,16 +12,27 @@
 
 ## 当前进度与教程入口
 
-| 章节 | 中文教程 | 可执行示例 |
-| --- | --- | --- |
-| 01 入门 | [10 篇教程](docs/01_getting_started/README.md) | 7 个主示例 + 1 个文件着色器教学目标 + 3 个练习 |
-| 02 光照 | [7 篇教程](docs/02_lighting/README.md) | 6 个主示例 |
-| 03 模型加载 | [3 篇教程](docs/03_model_loading/README.md) | 3 个主示例 |
-| 04 高级 OpenGL | [11 篇教程与覆盖清单](docs/04_advanced_opengl/README.md) | 11 个主示例，48 页左右对照 |
-| 05 高级光照 | [10 篇教程与覆盖清单](docs/05_advanced_lighting/README.md) | 10 个主示例，共 63 页左右对照 |
-| 06 PBR | [4 篇教程与覆盖清单](docs/06_pbr/README.md) | 3 个主示例，22 页左右对照；理论篇无独立目标 |
+| 章节与教程 | 篇数 | 主示例 | 可执行目标 | 左右对照页 | 分批记录与待验收项 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [01 入门](docs/01_getting_started/README.md) | 10 | 7 | 11 | 按案例切换 | [第 1–4 批](docs/01_getting_started/coverage.md) |
+| [02 光照](docs/02_lighting/README.md) | 7 | 6 | 6 | 22 | [第 5–6 批](docs/02_lighting/coverage.md) |
+| [03 模型加载](docs/03_model_loading/README.md) | 3 | 3 | 3 | 7 | [第 7 批](docs/03_model_loading/coverage.md) |
+| [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
+| [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
+| [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
+| **合计** | **45** | **40** | **44** | **162** | 第 1–18 批已提交 |
 
-合计 45 篇教程、40 个主示例、1 个文件着色器教学目标和 3 个练习目标。教程使用 GitHub Markdown，图片存放在 `docs/img/`；实际示例代码片段对应 `apps/` 源码，概念示例另行标明。PBR 之后接续实践专题，尚未创建对应教程和示例。
+入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章按窗口中一对左右画面计一页。入门章有独立的切换方式，未计入 162 页。PBR 之后的实践专题尚未创建。
+
+### 验证范围
+
+第 19 批以 [`cd3b9c3`](https://github.com/with-fair-wind/OpenGL/commit/cd3b9c3b35a340c208ca2948d91a39204317a38f) 为盘点基准。六章清单共记录 343 项[中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)标题映射，45 篇正文有 467 处 Markdown 图片引用，包含原理图和本仓库截图，同一图片多次出现按多次计算。
+
+Windows 下 `mingw-gcc-debug` 增量构建通过，44 个目标均有对应产物。本批检查了教程、索引、覆盖清单中的本地链接和资源引用，沿用前 18 批的窗口实测结果。
+
+- **内容待验收**　按固定中文底本逐段复审 45 篇正文，检查讲解顺序、案例、图示、练习和技术纠错依据，并按各章引用规则核对当前源码摘录。
+- **实现待验收**　在同一版本上回归全部目标的窗口交互、渲染结果和关键失败路径。Release、其他工具链与高 DPI 的验证范围单独记录。
+- **历史记录**　各章 `coverage.md` 保留旧版模式、修订前意见和当时的测试结果。现在直接运行示例，按章节索引中的窗口操作复现案例。
 
 ## 依赖
 
@@ -79,7 +90,7 @@ Conan 当前管理这些库：
 `-- conanfile.py             # Conan 2 依赖声明
 ```
 
-每个示例独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，从文件编译着色器的教学目标加载独立的 `.vs` 和 `.fs` 文件。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
+每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，从文件编译着色器的教学目标加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
 
 ## 构建
 
@@ -89,7 +100,7 @@ Conan 当前管理这些库：
 
 ## 学习路线
 
-第一阶段按以下顺序学习已实现的入门示例：
+第一阶段进入[入门](docs/01_getting_started/README.md)，依次运行以下示例。切换方式见[窗口操作](docs/01_getting_started/README.md#窗口操作)。
 
 1. 创建窗口 / 你好，窗口：`apps/01_getting_started/01_hello_window/`
 2. 你好，三角形：`apps/01_getting_started/02_hello_triangle/`
@@ -115,8 +126,6 @@ Conan 当前管理这些库：
 3. Model 多网格、贴图复用与回退、背包和舞台光照：`apps/03_model_loading/03_model/`
 
 第四阶段进入[高级 OpenGL](docs/04_advanced_opengl/README.md)：深度测试 → 模板测试 → 混合 → 面剔除 → 帧缓冲 → 立方体贴图 → 高级数据 → 高级 GLSL → 几何着色器 → 实例化 → 抗锯齿。每节均有独立示例。[11 个示例的窗口对照](docs/04_advanced_opengl/README.md#窗口对照)可按空格翻页，三维场景按 `R` 复位相机，07 按 `C` 换色。启动命令、键鼠操作和空格切换方式见[构建指南](docs/build.md#高级-opengl-示例)。
-
-继续扩展时沿用独立示例结构；需要引入可复用封装时，再单独设计公共模块及其测试。
 
 第五阶段进入[高级光照](docs/05_advanced_lighting/README.md)：Blinn-Phong → Gamma → 二维/点光源阴影 → 法线/视差贴图 → HDR/泛光 → 延迟着色与 SSAO。10 个独立目标可在窗口内切换案例。[全部 10 例的窗口对照](docs/05_advanced_lighting/README.md#窗口对照)可按空格翻页、按 `R` 复位相机。教学图片、材质和验证边界见该章覆盖清单。
 

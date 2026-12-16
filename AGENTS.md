@@ -2,12 +2,16 @@
 
 ## 项目概述
 
-OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（http://learnopengl.com）学习仓库，目标平台为 Windows。每个示例是独立可执行程序，按教程章节分组。直接启动示例，多模式案例在窗口内切换。当前代码进度：`01_getting_started`（7 例 + 03_shaders 文件读取教学目标及 3 个练习目标）、`02_lighting`（6 例）、`03_model_loading`（3 例）、`04_advanced_opengl`（11 例、48 个模式）、`05_advanced_lighting`（10 例、63 页左右对照）与 `06_pbr`（3 例、22 页左右对照；4 篇教程含理论篇）；现有配套教程文件共 45 篇。第 04 章按官方中文上游固定提交 `331560886468e28f28326429334fc48470f9c27b` 重修，74 项标题及非标题教学内容对应见 `docs/04_advanced_opengl/coverage.md`；第 05 章使用同一上游提交，68 项标题及非标题内容对应见 `docs/05_advanced_lighting/coverage.md`；第 06 章保留同一固定上游版本的 38 项标题与非标题教学内容，对应见 `docs/06_pbr/coverage.md`；前 01–03 章已按同一底本建立首轮覆盖清单（20 篇、163 个标题、93 次媒体引用），已确认教学缺口与待复核项，尚未通过完整内容验收。无 CI、无测试框架（尚未配置）。
+OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习仓库，采用 C++23、CMake ≥ 3.28、Conan 2 和 OpenGL 3.3 Core。示例独立构建，直接启动，在窗口内切换案例。
+
+第 01–06 章共 45 篇教程、40 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 44 个可执行目标。第 02–06 章合计 162 页左右对照，入门章的分组案例不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
+
+第 1–18 批已提交，六章均有按固定中文底本建立的逐节映射和分批验证记录。第 19 批盘点现状。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。
 
 ## 架构与数据流
 
-- **无共享库/公共头文件**：每个示例 = 一个 `main.cpp` + 一个 `CMakeLists.txt`。GLFW/GLAD 初始化、`compile_shader`/`create_shader_program`、纹理 RAII 等 helper 全部复制粘贴在各文件匿名命名空间 `namespace { ... }` 内——这是刻意的教学方式。新增示例时沿用复制模式，不要擅自抽取共享代码到 `src/`（除非用户明确要求）。
-- **渲染主循环**（所有示例一致）：`process_input` → `glClearColor`/`glClear` → `glUseProgram` → 设置 uniform → `glActiveTexture`/`glBindTexture`（纹理示例）→ `glBindVertexArray` → `glDrawArrays` → `glfwSwapBuffers` → `glfwPollEvents`。自 `06_coordinate_systems` 起启用 `GL_DEPTH_TEST`。
+- **无共享库或公共头文件**　每个主示例目录都有 `main.cpp` 和 `CMakeLists.txt`。文件着色器和三个练习由 `03_shaders/CMakeLists.txt` 另建目标。GLFW/GLAD 初始化、着色器编译与链接、纹理 RAII 等辅助代码按教学需要放在各文件的匿名命名空间内。新增示例沿用这一组织方式，除非用户明确要求，否则不要抽取到 `src/`。
+- **典型渲染循环**　处理输入 → 清屏 → 选择着色器程序 → 设置 uniform 与纹理 → 绑定 VAO → `glDrawArrays` 或 `glDrawElements` → 交换缓冲 → 轮询事件。空窗口只演示清屏和事件循环。坐标系统示例比较深度测试开关。后续示例按场景安排多个视口、离屏渲染或多遍绘制。
 - **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入。专讲从文件读取的 `03_shaders/files` 教学目标使用 `std::ifstream` 加载独立的 `.vs` 与 `.fs`。可将一个或一对不同阶段的着色器文件拖入窗口，校验通过后才替换正在绘制的程序。
 - **纹理**：stb_image（`#define STB_IMAGE_IMPLEMENTATION` + `<stb_image.h>`），路径由编译期宏 `OPENGL_LAB_ASSET_ROOT`（指向 `assets/`，未定义时回退 `"."`）经 `std::filesystem` 拼接，`stbi_image_free` 由 `stbi_image_deleter` + `std::unique_ptr` RAII 管理。
 - **矩阵**：GLM 列主序，`glm::value_ptr` + `glUniformMatrix4fv(..., GL_FALSE, ...)`；`glm::lookAt/perspective/rotate/scale/radians`。
@@ -15,15 +19,15 @@ OpenGL Lab 是一个基于 C++23、CMake ≥ 3.28 和 Conan 2 的 LearnOpenGL（
 
 ## 关键目录
 
-- `apps/01_getting_started/` — 入门章节 7 例：`01_hello_window`（无 OpenGL 对象）… `07_camera`（EBO/纹理/变换/坐标系/第一人称相机逐步引入）。
-- `apps/02_lighting/` — 光照章节 6 例：`01_colors` … `06_multiple_lights`（Phong 光照、材质/光源 struct uniform、光照贴图、点光源衰减、多光源数组 uniform）。`03_shaders` 下另有 `exercise1-3.cpp` 练习目标。
-- `apps/03_model_loading/` — 模型加载章节 3 例：`01_assimp`（导入 OBJ、打印 aiScene 统计、沿 aiNode 节点树递归渲染、法线可视化着色）、`02_mesh`（Vertex/Mesh 结构 + make/draw/destroy 函数封装）、`03_model`（Model 递归加载多 mesh/多材质，贴图相对模型目录解析，无贴图回退 1x1 纯色纹理）。
-- `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 模式：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。多模式示例在窗口内按空格切换，高级数据的标题显示当前缓冲映射方式。来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
+- `apps/01_getting_started/` — 入门 7 例，从清屏、三角形与 EBO 矩形逐步引入着色器、纹理、变换、坐标与摄像机。`03_shaders/` 另有 `files/main.cpp` 和 `exercise1.cpp` 至 `exercise3.cpp`。操作见[入门索引](docs/01_getting_started/README.md#窗口操作)。
+- `apps/02_lighting/` — 光照 6 例、22 页左右对照，涵盖颜色、Phong 光照、材质、光照贴图、投光物和多光源。最后两例用 WASD 移动、方向键转向、R 复位。
+- `apps/03_model_loading/` — 模型加载 3 例、7 页左右对照。`01_assimp` 导入 OBJ、遍历节点并对比法线与 UV。`02_mesh` 用手写网格演示顶点复用和五张贴图。`03_model` 导入背包与舞台，按材质加载、复用贴图并演示缺图回退。三例使用固定相机。
+- `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 页左右对照：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。空格翻页，三维场景按 R 复位。07 按 C 同步换色。来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
 - `apps/05_advanced_lighting/` — 高级光照 10 例、63 页左右对照：Blinn-Phong、Gamma/sRGB 路径、二维与点光源阴影、Assimp 切线材质、视差/POM、HDR、MRT 泛光、G 缓冲与球形光体积、SSAO。helper 仍逐例复制，无新 Conan 包；05/09/10 使用 Assimp。空格翻页，R 复位，06 的 Q/E 调深度尺度、07/08 调曝光，07 第 2 页按 P 切换直通，10 按 K 切换 64/16 个样本。资源见 `assets/chapter05_resources.md` 与 `docs/img/05/README.md`。
 - `apps/06_pbr/` — PBR 3 例。02 的四点光源与五贴图用 5 页左右对照展示输出变换、环境项、金属度、粗糙度和锈铁法线，03 用 5 页对照展示 HDR 六面转换、E/π 卷积、环境菲涅尔权重和直接光与漫反射 IBL 的组合。04 用 12 页对照展示 GGX 预过滤、跨面过滤、源 mip 选择、RG16F BRDF LUT、镜面权重、五材质、Assimp 六部件模型和双环境。三例均为空格翻页，R 复位相机。上游 `07 PBR` 在本地按英文主线顺序编号为 06，理论篇无独立程序。helper 逐例复制，不新增包，04 使用已有 Assimp；来源见 `assets/chapter06_resources.md`、`docs/img/06/README.md`。
 - `cmake/` — `OpenGLLabOptions.cmake`：公共选项、C++23 标准、警告标志、clangd compile_commands 镜像目标。
 - `conan/` — `conanfile.py` 在仓库根（不在 conan/ 下）；`conan/profiles/` 存 7 个 Conan profile（mingw-gcc、mingw-clang、msvc-ninja、msvc-ninja-multi、clang-cl、clang-cl-ninja-multi、msvc-vs2026）。
-- `assets/textures/` — 3 个 PPM、草叶/玻璃 PNG 与 `skybox/` 六张 JPG；`assets/models/` — `crate/`（单 mesh 立方体 + 木箱贴图）、`stage/`（地面/箱子/八面体 3 mesh 3 材质，八面体无贴图演示回退）、`asteroid/`（自制行星/岩石 OBJ，供矩阵实例化）。第 04 章资源来源见 `assets/chapter04_resources.md`；`assets/textures/advanced_lighting/` 有第 05 章的 9 个材质图片，`assets/models/relief_box/` 复用手写箱子几何并关联法线材质，来源见 `assets/chapter05_resources.md`。
+- `assets/textures/` 和 `assets/models/` — 入门纹理、光照贴图、木箱、舞台和背包等资源。后三章还使用天空盒、小行星、带法线材质的箱子、HDR 环境和雕塑等。纹理与模型的使用范围见[光照贴图](assets/textures/lighting/README.md)、[背包](assets/models/trail_pack/README.md)及[第 04 章](assets/chapter04_resources.md)、[第 05 章](assets/chapter05_resources.md)、[第 06 章](assets/chapter06_resources.md)资源记录。
 - `docs/<章节>/` — 分章中文教程（`01_getting_started`、`02_lighting`、`03_model_loading`、`04_advanced_opengl`、`05_advanced_lighting`、`06_pbr`），每章 README 索引 + 篇章 md；`docs/img/<NN>/<篇>/` 存章节图片（含本仓库示例截图）。
 - `docs/build.md` — 权威构建参考：完整 preset 矩阵、逐工具链命令、多配置生成器说明、运行时行为（Esc/WASD/鼠标/滚轮 FOV）。
 - `src/`、`tests/`、`include/` 当前不存在，勿假设存在。
@@ -44,7 +48,7 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\01_getting_started\01_hello_window\01_getting_started__01_hello_window.exe
 ```
 
-- 全部 preset：`cmake --list-presets=all` — 12 个 configure preset：Ninja 单配置 `mingw-gcc|mingw-clang|msvc-ninja|clang-cl` 各 debug/release；多配置 `msvc-ninja-multi`、`clang-cl-ninja-multi`、`msvc-vs2026`（build 时用 `--preset <name>-debug|-release`）。MSVC/clang-cl/VS2026 preset 须在 Visual Studio Developer PowerShell 中运行。
+- 用 `cmake --list-presets=all` 查看本机预设。仓库的单配置预设覆盖 `mingw-gcc`、`mingw-clang`、`msvc-ninja`、`clang-cl` 的 Debug 和 Release。多配置预设为 `msvc-ninja-multi`、`clang-cl-ninja-multi`、`msvc-vs2026`，构建时用 `--preset <name>-debug` 或 `--preset <name>-release`。MSVC、clang-cl 和 VS2026 请在 Visual Studio Developer PowerShell 中运行。
 - 警告即错误（默认关闭）：`-DOPENGL_LAB_ENABLE_WARNINGS_AS_ERRORS=ON`（CMake cache 或 preset 覆写）。
 - 依赖变更后重新执行 conan install；新增示例只需新目录 + `apps/<chapter>/CMakeLists.txt` 加一行 `add_subdirectory`。
 - 修改 preset、profile 或构建步骤后必须同步更新 `docs/build.md`。
@@ -68,7 +72,7 @@ cmake --build --preset mingw-gcc-debug
 - `CMakeLists.txt`（根）— `include(OpenGLLabOptions)`、`opengl_lab_setup_options()`、`opengl_lab_setup_clangd_support()`、`find_package(glfw3|glad|glm|stb|assimp CONFIG REQUIRED)`（目标来自 Conan CMakeDeps）、`OPENGL_LAB_BUILD_EXAMPLES` 时 `add_subdirectory(apps)`。
 - `cmake/OpenGLLabOptions.cmake` — 4 个选项：`OPENGL_LAB_BUILD_EXAMPLES`(ON)、`OPENGL_LAB_ENABLE_WARNINGS_AS_ERRORS`(OFF)、`OPENGL_LAB_WITH_QT`(OFF)、`OPENGL_LAB_WITH_OPENCV`(OFF)（后两者为 Qt/OpenCV 预留）；C++23（扩展关闭）；`-Wall -Wextra -Wpedantic`（MSVC：`/W4 /permissive-`）；`opengl_lab_mirror_compile_commands` 把 compile_commands.json 复制到源码根供 clangd。
 - `conanfile.py`（**仓库根**）— `opengl_lab` v0.1.0，依赖 glfw/3.4、glad/0.1.36、glm/1.0.1、stb/cci.20240531（`force=True` 覆盖 assimp 传递的旧版 stb）、assimp/5.4.3；CMakeDeps + CMakeToolchain、`cmake_layout`。Conan 生成的 toolchain 在 `build/<preset>/build/<config>/generators/`。
-- `CMakePresets.json` — 10 个 `_` 前缀隐藏基 preset + 12 个 configure preset + 14 个 build preset；`CMakeUserPresets.json`（gitignored）include Conan 生成的 toolchain preset。
+- `CMakePresets.json` 定义 10 个隐藏配置基项、11 个可见配置预设、14 个构建预设。`CMakeUserPresets.json` 由 Conan 生成并被 Git 忽略，本机列表可能额外出现 `conan-debug` 等预设。统计仓库配置时以受版本管理的文件为准。
 - 示例参考：`apps/01_getting_started/07_camera/main.cpp`（相机状态 + 回调模式）、`apps/02_lighting/06_multiple_lights/main.cpp`（多光源数组 uniform）。
 
 ## 运行时/工具链偏好
@@ -76,17 +80,23 @@ cmake --build --preset mingw-gcc-debug
 - 目标平台 Windows；主开发工具链 MSYS2 MinGW GCC（UCRT64），其余 preset 需对应工具链就绪。C++23（GCC 扩展关闭），Conan profile 固定 `cppstd 23`。
 - clangd：依赖源码根 `compile_commands.json`；`.clangd` 已配严格 include 诊断、clang-tidy 覆盖、inlay hints，并移除 MSVC 的 `/Fo*`/`/Fd*`/`/FS` 标志。
 - 无 sanitizer 配置；无 CI；暂不引入仓库 QA 脚本入口。
-- 运行时交互约定（跨示例一致）：Esc 退出、WASD + 鼠标移动相机（07 起）、滚轮缩放 FOV、纹理加载自 `assets/textures/`、模型加载自 `assets/models/`（控制台打印场景统计）。Git Bash 下运行新构建 exe 若立即退出（退出码 127），是 Git 自带 `mingw64/bin` 抢占运行时 DLL 所致，需把 `ucrt64/bin` 提到 PATH 最前或改用 PowerShell。
+- 所有示例按 Esc 退出。第 02–06 章按空格翻页，移动和复位键以各章索引及窗口标题为准。Git Bash 下运行新构建 exe 若立即退出（退出码 127），检查 Git 自带 `mingw64/bin` 是否抢占运行时 DLL，可将 `ucrt64/bin` 提到 PATH 最前或改用 PowerShell。
 
 ## 测试与 QA
 
-- **测试框架尚未配置**：无 `tests/` 目录、无 CTest 接入（无 `enable_testing`/`add_test`/`testPresets`）、无测试依赖。现有构建检查为 configure + build；必要时临时验证运行、错误处理与视觉效果，结果写入对应章节记录，不新增仓库 QA 入口。
+- **测试框架尚未配置**　仓库没有 `tests/`、CTest 测试用例或 CI。默认检查为配置与构建，按改动临时验证窗口、交互、错误处理和画面，在对应章节记录结果。Conan 生成的测试预设不代表仓库已有测试。暂不新增仓库 QA 入口。
 - **约定**（新增可复用代码时启用）：在 `tests/` 下添加 `test_<feature>.cpp`，接入 CTest，用 `ctest --test-dir build/<preset>` 运行。
 - `.gitignore` 已预留 `Testing/`、`.cache/` 忽略项。
 
 ## 教程文档规范（docs/ 分章教程）
 
-以下契约适用于已有教程的修订和后续章节的新增。目录与篇数只说明文件已落地，不代表完整性验收；第 04 章本次重修的核验范围和边界见覆盖清单，后续继续以该清单维护，前 01–03 章需另行逐项核验，不能直接沿用“已完成”的结论。
+以下契约适用于已有教程的修订和后续章节的新增。各章都以 `coverage.md` 维护底本、逐节映射、当前验收范围和历史证据。目录、篇数与标题数只能用于盘点。
+
+### 进度记录与验收边界
+
+- **当前进度**　根 README 列各章篇数、主示例数、可执行目标数和对照页数。章节索引给出学习入口与当前操作。主示例按 `apps/<章节>/<示例>/` 统计，附加目标单列。左右一对画面计一页，额外按键和同页的备用标题不另计。
+- **待验收项**　在覆盖清单开头分别列出内容和实现已检查的范围、仍需核对的项目与已知缺口。清楚区分原有练习、概念扩展和缺失的正文案例。某批已提交时记录提交号，人工审核结论只按实际反馈更新。
+- **历史记录**　旧命令行参数、模式编号、修订前意见和旧版数值结果保留在原批次或历史小节中，并标明适用版本。程序操作以当前索引和源码为准。变更涉及数量、操作或验收范围时，同步更新相关索引和覆盖清单。
 
 ### 上游对齐与内容完整性（必须）
 

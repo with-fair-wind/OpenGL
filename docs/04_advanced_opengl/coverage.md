@@ -1,6 +1,23 @@
 # 第 04 章上游覆盖与验证记录
 
-## 第 10 批 · 08–11 窗口对照与正文复核 · 待人工审核
+## 当前进度
+
+第 8–10 批已提交。11 篇教程有 74 项底本标题映射。11 个主示例共 48 页。见[窗口对照](README.md#窗口对照)与[逐小节对应](#逐小节对应)。
+
+中文底本：[LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。同一篇的多个 H1 按本地单 H1 结构调整，逐节映射保留原始层级及对应位置。
+
+## 待验收项
+
+- **内容**　对照底本复审状态设置顺序、帧缓冲卷积、几何着色器三组案例、小行星带和 MSAA 解析。保留后视镜、反射遮罩等练习，动态环境捕获按原文作为概念说明。
+- **实现**　同一版本回归 48 页，重点复核相机与缩放、无默认 MSAA 时的提示、附件分配失败处理。十万实例已有绘制记录，未做帧率基准。
+
+[第 19 批盘点](../../README.md#验证范围)核对了目录、目标、页码和本地引用。以下证据来自各自批次，整章最终验收仍待完成。
+
+## 分批验证记录
+
+第 01–04、05–07、08–11 例分别为 13、13、22 页。已在 MinGW GCC Debug / GTX 1660 上分批运行，专项检查包括卷积读回、模型绘制、实例化和 MSAA。表中的复核结论仅覆盖对应条目。
+
+### 第 10 批 · 08–11 窗口对照与正文复核 · 已提交 `e6a50b5`
 
 沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与 30 项标题见[逐小节对应](#逐小节对应)。操作见[窗口对照](README.md#窗口对照)，页码从 1 开始，取代本批四篇的历史模式编号。
 
@@ -16,9 +33,9 @@
 - **内容与资源**　58 段摘录（15、17、16、10）逐字匹配各自的 `main.cpp`。底本图示按顺序检查 31 次引用（5、11、5、10，计入重复图），文件与图片清单的 Git blob 哈希一致。保留各级标题、译注、链接和附加资源。另列 [22 张窗口截图](../img/04/README.md#本仓库实测图)。
 - **实现**　Windows、MinGW GCC Debug、GTX 1660。四个目标构建通过。逐页检查 5 + 7 + 5 + 5 页，空格按下及重复事件、循环回首页、首页缩放到 761 × 517 和 971 × 351、Esc 退出。各例末页逐键验证 WASD、滚轮及 R 复位，复位后与原画面一致。四例退出码均为 0，标准错误为空。09 第 6 页间隔约 0.52 秒复采，左侧不变，右侧变化。11 两种缩放尺寸下都翻遍离屏页，回到首页画面一致。
 - **像素复核**　初始客户区 1000 × 500，逐像素比较左右各 500 × 500 的 RGB。09 第 1 页、10 第 1、2 页完全一致。10 第 4 页有 28 个像素不同，单通道最大差 4 个 8 位色阶。11 窗口实测、离屏请求及纹理目标实测均为 4 样本，第 3 页两种解析有 61 个像素不同，单通道最大差 1 个色阶。两组结果保留实测差异，未断言逐位相同或具体成因。
-- **边界**　未测真实鼠标转向、窗口无 MSAA 的提示分支、附件分配失败、其他平台或显卡。十万实例仅验证绘制，未测帧率。章节内容待人工审核。
+- **边界**　未测真实鼠标转向、窗口无 MSAA 的提示分支、附件分配失败、其他平台或显卡。十万实例仅验证绘制，未测帧率。
 
-## 第 9 批 · 05–07 窗口对照与正文复核 · 已提交
+### 第 9 批 · 05–07 窗口对照与正文复核 · 已提交 `8119fe5`
 
 沿用 [LearnOpenGL CN 中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)，分支 `new-theme`，提交 `331560886468e28f28326429334fc48470f9c27b`。源文件与 26 项标题见[逐小节对应](#逐小节对应)。操作见[窗口对照](README.md#窗口对照)，页码从 1 开始，取代本批三篇的历史模式编号。
 
@@ -35,7 +52,7 @@
 - **像素复核**　初始视角下，直接渲染与回贴、天空盒先画与后画、交错与分块均得到相同的左右像素。07 换色后左右仍一致。用截图原色逐像素验证反相和两种灰度。锐化、模糊与边缘检测各取含边界的 101 × 101 个位置，按边缘延拓独立计算，三个通道的最大绝对误差分别为 0、0.5、0 个 8 位色阶。
 - **边界**　未测鼠标转向、其他工具链和显卡、异常注入、性能及本批之外示例。动态捕获为原文概念，后视镜、自选滤镜和反射贴图保留为练习。
 
-## 第 8 批 · 01–04 窗口对照与正文复核 · 已提交
+### 第 8 批 · 01–04 窗口对照与正文复核 · 已提交 `fccad7f`
 
 沿用 [LearnOpenGL CN 固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/tree/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL)（`new-theme`，`331560886468e28f28326429334fc48470f9c27b`）。[逐小节对应](#逐小节对应)列出文件路径和 18 项标题，前四例按[窗口页码](README.md#窗口对照)查找。以下记录优先于历史模式编号与旧稿行号。
 
@@ -52,7 +69,11 @@
 - **运行与画面**　Windows、MinGW GCC Debug、GTX 1660。四个目标构建通过，逐页查看 13 张双视口截图。验证空格翻页、重复按键事件、回到首页、标题、两种窗口尺寸（761 × 517、971 × 351）及 Esc 正常退出。每例末页分别验证 W 移动和滚轮缩放，按 R 后画面恢复。退出码均为 0，标准错误为空。
 - **边界**　本批未复跑 05–11，未逐键测试 A/S/D 或实测鼠标转向，未覆盖其他工具链、显卡与性能基准。
 
-## 六章正文修订 · 历史记录
+## 历史记录
+
+第 8 批前的 48 个模式按旧版程序记录。当前 48 页是左右同时显示的对照页，使用下方逐小节表的页码。旧版模式编号不能直接当作当前页码。
+
+### 六章正文修订 · `24e519b`
 
 此前仅改来源的 9 篇也已修订。保留原图与窗口模式的区别，尤其是点大小与正背面案例。旧稿本身已有改写，以下列出本次恢复的主要段落及仍与底本有别的处理。
 
@@ -72,11 +93,11 @@
 
 **验证范围**　六章 45 篇的 455 个围栏块及 367 处媒体引用与修订前一致，本地链接和锚点可解析。按各章引用规则核对了 326 处源码摘录，另有 11 个独立概念或配置片段。本轮仅改文档，未重新构建或运行示例。
 
-## 修订前复审记录 · 第 04 章
+### 修订前复审记录 · 第 04 章
 
-> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，既有实现缺口仍按各节清单跟踪。
+> **历史记录**　以下复审意见、本地行号和未改正文的篇数对应修订前的工作区。原段链接及依据保留供复查。正文处理结果见上表，当前范围见[待验收项](#待验收项)。
 
-上一轮除《高级数据》和《实例化》外，9 篇只更新来源。9 篇的各级教学主题有对应位置，但固定中文底本与当前正文有大范围旧改写。下表定位原段落中仍有实质差异的部分，按技术纠错、仓库示例适配或文字待恢复说明。既有代码与效果覆盖记录继续有效，正文措辞验收为待审。
+修订前除《高级数据》和《实例化》外，9 篇只更新来源。9 篇的各级教学主题有对应位置，但固定中文底本与当时的正文有大范围旧改写。下表定位原段落中仍有实质差异的部分，按技术纠错、仓库示例适配或文字待恢复说明。既有代码与效果覆盖记录继续有效，当时尚未验收正文措辞。
 
 对照 `606ca02`，其中 8 篇在「本仓库示例」之前的内容未变。《深度测试》第 126 行改为在窗口内切换模式。正文措辞差异在旧稿中已经存在。
 
@@ -93,7 +114,7 @@
 | [抗锯齿](11_anti_aliasing.md)开头阶梯图、多重采样与解析 · [中文底本 L23](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/11%20Anti%20Aliasing.md?plain=1#L23) | 原阶梯图、像素中心与多子样本推导、窗口 MSAA、离屏及自定义解析都能定位。正文已有大量旧改写，最明显的是从放大立方体观察边缘到像素覆盖的铺垫。更正默认 MULTISAMPLE、区别每片段着色与逐样本测试，以及按整数坐标读 `sampler2DMS` 有依据。 | [英文 Anti Aliasing](https://learnopengl.com/Advanced-OpenGL/Anti-Aliasing) · [OpenGL 3.3 Core §3.3.1、§3.6.5、§3.8.6、§4.1.3、§4.3.2](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) · [GLSL 3.30 §8.7](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) |
 | 已改正文的[高级数据](07_advanced_data.md)和[实例化](10_instancing.md) | 恢复预留字节、分次上传和一片草地的动机合理。保留非零偏移范围映射、失败路径、实例偏移和小行星带。映射从指定区间起点返回、失败先重建缓冲和减少 CPU 提交的表述成立。把旧句的总线开销改成依赖实际瓶颈应保留。 | [英文 Advanced Data](https://learnopengl.com/Advanced-OpenGL/Advanced-Data) · [英文 Instancing](https://learnopengl.com/Advanced-OpenGL/Instancing) · [OpenGL 3.3 Core §2.8–2.9](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) |
 
-## 中文站正文复核
+### 中文站正文复核
 
 本轮逐篇用 `606ca0218cd7d3546b3946405aea346a2b3f0c8c` 对照仓库旧稿。11 篇正文的来源栏均指向各自的中文站页面，页面与发布仓库 `LearnOpenGL-CN/learnopengl-cn.github.io` 的 `master` 分支提交 `31958b28800aa5236c0283f82bffd52b9abead39` 对应。中文 Markdown 源文件路径仍见下方小节映射。[发布快照](https://github.com/LearnOpenGL-CN/learnopengl-cn.github.io/tree/31958b28800aa5236c0283f82bffd52b9abead39/04%20Advanced%20OpenGL)
 
@@ -101,17 +122,15 @@
 
 保留原有源码摘录、图示与示例操作。本轮做静态验收，构建与视觉记录来自此前批次。
 
-## 第 8 批前的窗口交互复验
+### 第 8 批前的窗口交互复验
 
 11 个目标直接启动，多模式示例按空格由模式 0 循环切换。MinGW GCC Debug 构建通过，临时隐藏窗口使用按下、保持和释放状态，运行 48 个案例并检查渲染输出与 OpenGL 错误。当时的模板测试为固定场景。高级数据分别映射缓冲末尾的颜色块与整个缓冲，读回画面一致，实际窗口中的空格切换及 Esc 退出通过。另验证切换时映射失败会报告错误并退出。以下有限帧和截图记录来自此前版本。本轮未逐帧目视复查所有画面，也未覆盖其他工具链与显卡。
 
-## 2026-10-23 错误报告回归
+### 2026-10-23 错误报告回归
 
 本轮修复 GLAD 调试回调消费错误后的退出码漏报，并在帧末及 `run()` 返回后重新合并错误标记；保留非调试生成器的 `glGetError` 检查。MinGW GCC Debug / GTX 1660 重新构建通过，48 个模式各运行 3 帧，退出、日志与 PPM 完整检查通过；另有 44 项对照及真实 GL 错误注入全部通过。这些是本地验证记录，不新增仓库 QA 入口。本轮未重新目视验收全部输出，未重复旧专项数值检查，也不扩大原内容验收范围。
 
-中文底本：[LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)，分支 `new-theme`，固定提交 `331560886468e28f28326429334fc48470f9c27b`。本次按该版本的 11 篇完整文章盘点，不以 fork 或浮动分支作为验收基准。正文依原教学顺序重写，示例代码适配本仓库 C++23 实现；多 H1 文章规范化为单 H1，其余标题保持对应内容和父子关系。
-
-## 早期整章验收范围
+### 早期整章验收范围
 
 - 内容：逐节核对概念、公式/推导、参数与状态含义、案例过程、注意事项、原有练习和资源；下面列出全部标题映射，并另列非标题条目。
 - 实现：11 个独立目标、48 个窗口案例。MinGW GCC Debug configure/build 通过，NVIDIA GeForce GTX 1660 上各模式运行 3 帧、保存 PPM、转换 PNG 并检查合成图；运行时包含 shader/链接、资源加载、FBO 和 GL 错误检查。
@@ -119,7 +138,7 @@
 - 未验证范围：其他 preset/显卡的实际运行、完整键鼠/缩放交互、性能基准；不以本次功能检查声称任何固定 FPS 或跨平台性能收益。
 - 原有练习仍标为练习：反向环绕顶点、后视镜、反射遮罩和自选滤镜。动态环境捕获和保守深度等原文概念按原深度解释；动态捕获不冒称已实现，4.2 功能不冒充 3.3 核心功能。
 
-## 2026-10-22 复核问题修正
+### 2026-10-22 复核问题修正
 
 以下记录针对本次复核发现的五项问题，不用有限帧成功替代上游内容核验。
 
@@ -135,21 +154,21 @@
 
 ## 逐小节对应
 
-11 个示例都从第 1 页开始。下表使用当前页码，历史记录保留当时的模式编号。可观察行为见各篇示例表。内容和运行结果分别核查。
+11 个示例都从第 1 页开始。下表使用当前页码，历史记录保留当时的模式编号。可观察行为见各篇示例表。「已核对」和「已分批复核」只说明对应批次查过本项，整章待验收项见页首。
 
 
 ### 01 深度测试
 
 底本文件：`docs/04 Advanced OpenGL/01 Depth testing.md`。默认深度、8 种比较、投影深度推导与逆变换、三类深度冲突处理；修正定点/浮点和坐标空间术语。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 深度测试 | [深度测试](01_depth_testing.md#深度测试)（H1） | `01_depth_testing` 第 1–4 页，比较、写入、可视化与冲突 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`depth_linear_graph.png`、`depth_non_linear_graph.png`、`depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、`depth_testing_z_fighting.png`、`01_depth_testing.png` | 已核对，窗口已复验，待审核 |
-| ## 深度测试函数 | [深度测试函数](01_depth_testing.md#深度测试函数)（H2） | `01_depth_testing` 第 1、2 页，比较函数与蓝箱写掩码，其余比较见表 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`01_depth_testing.png`、`depth_write.png` | 已核对，窗口已复验，待审核 |
-| ## 深度值精度 | [深度值精度](01_depth_testing.md#深度值精度)（H2） | `01_depth_testing` 第 3 页，透视投影推导 | `depth_linear_graph.png`、`depth_non_linear_graph.png`、线性映射与倒数关系 | 已核对，窗口已复验，待审核 |
-| ## 深度缓冲的可视化 | [深度缓冲的可视化](01_depth_testing.md#深度缓冲的可视化)（H2） | `01_depth_testing` 第 3 页，窗口深度与轴向距离 | `depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、深度逆变换、`depth_linear.png` | 已核对，窗口已复验，待审核 |
-| ## 深度冲突 | [深度冲突](01_depth_testing.md#深度冲突)（H2） | `01_depth_testing` 第 4 页左侧，共面箱底与地板 | `depth_testing_z_fighting.png`、`depth_conflict.png`、`depth_pair.png` | 已核对，窗口已复验，待审核 |
-| ### 防止深度冲突 | [防止深度冲突](01_depth_testing.md#防止深度冲突)（H3） | `01_depth_testing` 第 4 页右侧，抬高箱子，另讲近裁剪面与深度格式 | `depth_separated.png`、几何高度源码、`depth_pair.png` | 已核对，窗口已复验，待审核 |
+| # 深度测试 | [深度测试](01_depth_testing.md#深度测试)（H1） | `01_depth_testing` 第 1–4 页，比较、写入、可视化与冲突 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`depth_linear_graph.png`、`depth_non_linear_graph.png`、`depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、`depth_testing_z_fighting.png`、`01_depth_testing.png` | 已核对，窗口已复验 |
+| ## 深度测试函数 | [深度测试函数](01_depth_testing.md#深度测试函数)（H2） | `01_depth_testing` 第 1、2 页，比较函数与蓝箱写掩码，其余比较见表 | `depth_testing_func_always.png`、`depth_testing_func_less.png`、`01_depth_testing.png`、`depth_write.png` | 已核对，窗口已复验 |
+| ## 深度值精度 | [深度值精度](01_depth_testing.md#深度值精度)（H2） | `01_depth_testing` 第 3 页，透视投影推导 | `depth_linear_graph.png`、`depth_non_linear_graph.png`、线性映射与倒数关系 | 已核对，窗口已复验 |
+| ## 深度缓冲的可视化 | [深度缓冲的可视化](01_depth_testing.md#深度缓冲的可视化)（H2） | `01_depth_testing` 第 3 页，窗口深度与轴向距离 | `depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、深度逆变换、`depth_linear.png` | 已核对，窗口已复验 |
+| ## 深度冲突 | [深度冲突](01_depth_testing.md#深度冲突)（H2） | `01_depth_testing` 第 4 页左侧，共面箱底与地板 | `depth_testing_z_fighting.png`、`depth_conflict.png`、`depth_pair.png` | 已核对，窗口已复验 |
+| ### 防止深度冲突 | [防止深度冲突](01_depth_testing.md#防止深度冲突)（H3） | `01_depth_testing` 第 4 页右侧，抬高箱子，另讲近裁剪面与深度格式 | `depth_separated.png`、几何高度源码、`depth_pair.png` | 已核对，窗口已复验 |
 
 图片/公式：`depth_testing_func_always.png`、`depth_testing_func_less.png`、`depth_linear_graph.png`、`depth_non_linear_graph.png`、`depth_testing_visible_depth.png`、`depth_testing_visible_linear.png`、`depth_testing_z_fighting.png`
 
@@ -160,11 +179,11 @@
 
 底本文件：`docs/04 Advanced OpenGL/02 Stencil testing.md`。比较/写掩码、8 种模板操作、双物体轮廓 8 步与状态恢复；零写掩码保留值而非写零。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 模板测试 | [模板测试](02_stencil_testing.md#模板测试)（H1） | `02_stencil_testing` 第 1–3 页，模板写入、读取与轮廓 | `stencil_buffer.png`、`stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`、`stencil_mask.png` | 已核对，窗口已复验，待审核 |
-| ## 模板函数 | [模板函数](02_stencil_testing.md#模板函数)（H2） | `02_stencil_testing` 第 1 页，比较、掩码与操作表 | (ref & mask) 与 (stencil & mask) 的比较 | 已核对，窗口已复验，待审核 |
-| # 物体轮廓 | [物体轮廓](02_stencil_testing.md#物体轮廓)（H2） | `02_stencil_testing` 第 2、3 页，双箱八步与逐物体清模板 | `stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`、`stencil_groups.png` | 已核对，窗口已复验，待审核 |
+| # 模板测试 | [模板测试](02_stencil_testing.md#模板测试)（H1） | `02_stencil_testing` 第 1–3 页，模板写入、读取与轮廓 | `stencil_buffer.png`、`stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`、`stencil_mask.png` | 已核对，窗口已复验 |
+| ## 模板函数 | [模板函数](02_stencil_testing.md#模板函数)（H2） | `02_stencil_testing` 第 1 页，比较、掩码与操作表 | (ref & mask) 与 (stencil & mask) 的比较 | 已核对，窗口已复验 |
+| # 物体轮廓 | [物体轮廓](02_stencil_testing.md#物体轮廓)（H2） | `02_stencil_testing` 第 2、3 页，双箱八步与逐物体清模板 | `stencil_object_outlining.png`、`stencil_scene_outlined.png`、`02_stencil_testing.png`、`stencil_groups.png` | 已核对，窗口已复验 |
 
 图片/公式：`stencil_buffer.png`、`stencil_object_outlining.png`、`stencil_scene_outlined.png`
 
@@ -175,13 +194,13 @@
 
 底本文件：`docs/04 Advanced OpenGL/03 Blending.md`。RGBA 草/玻璃加载、discard、混合因子/方程、排序限制；保留边缘采样译注，使用稳定排序防止等距离丢对象。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 混合 | [混合](03_blending.md#混合)（H1） | `03_blending` 第 1–3 页，草叶与半透明玻璃 | `blending_transparency.png`、`blending_transparent_window.png`、`grass.png`、`blending_no_discard.png`、`blending_discard.png`、`blending_equation.png`、`blending_equation_mixed.png`、`blending_incorrect_order.png`、`blending_sorted.png`、`03_blending.png` | 已核对，窗口已复验，待审核 |
-| ## 丢弃片段 | [丢弃片段](03_blending.md#丢弃片段)（H2） | `03_blending` 第 1 页，RGBA 加载、边缘采样与丢弃 | `grass.png`、`blending_no_discard.png`、`blending_discard.png`、`grass_discard.png` | 已核对，窗口已复验，待审核 |
-| ## 混合 | [混合](03_blending.md#混合-1)（H2） | `03_blending` 第 2、3 页，因子与方程表 | `blending_equation.png`、`blending_equation_mixed.png`、RGB 与 alpha 分量的混合公式 | 已核对，窗口已复验，待审核 |
-| ## 渲染半透明纹理 | [渲染半透明纹理](03_blending.md#渲染半透明纹理)（H2） | `03_blending` 第 2 页，未排序时比较深度写入 | `blending_incorrect_order.png`、`glass_depth.png` | 已核对，窗口已复验，待审核 |
-| ## 不要打乱顺序 | [不要打乱顺序](03_blending.md#不要打乱顺序)（H2） | `03_blending` 第 3 页，深度只读，比较原顺序与稳定排序 | `blending_sorted.png`、`03_blending.png`、距离平方 | 已核对，窗口已复验，待审核 |
+| # 混合 | [混合](03_blending.md#混合)（H1） | `03_blending` 第 1–3 页，草叶与半透明玻璃 | `blending_transparency.png`、`blending_transparent_window.png`、`grass.png`、`blending_no_discard.png`、`blending_discard.png`、`blending_equation.png`、`blending_equation_mixed.png`、`blending_incorrect_order.png`、`blending_sorted.png`、`03_blending.png` | 已核对，窗口已复验 |
+| ## 丢弃片段 | [丢弃片段](03_blending.md#丢弃片段)（H2） | `03_blending` 第 1 页，RGBA 加载、边缘采样与丢弃 | `grass.png`、`blending_no_discard.png`、`blending_discard.png`、`grass_discard.png` | 已核对，窗口已复验 |
+| ## 混合 | [混合](03_blending.md#混合-1)（H2） | `03_blending` 第 2、3 页，因子与方程表 | `blending_equation.png`、`blending_equation_mixed.png`、RGB 与 alpha 分量的混合公式 | 已核对，窗口已复验 |
+| ## 渲染半透明纹理 | [渲染半透明纹理](03_blending.md#渲染半透明纹理)（H2） | `03_blending` 第 2 页，未排序时比较深度写入 | `blending_incorrect_order.png`、`glass_depth.png` | 已核对，窗口已复验 |
+| ## 不要打乱顺序 | [不要打乱顺序](03_blending.md#不要打乱顺序)（H2） | `03_blending` 第 3 页，深度只读，比较原顺序与稳定排序 | `blending_sorted.png`、`03_blending.png`、距离平方 | 已核对，窗口已复验 |
 
 图片/公式：`blending_transparency.png`、`blending_transparent_window.png`、`grass.png`、`blending_no_discard.png`、`blending_discard.png`、`blending_equation.png`、`blending_equation_mixed.png`、`blending_incorrect_order.png`、`blending_sorted.png`
 
@@ -192,11 +211,11 @@
 
 底本文件：`docs/04 Advanced OpenGL/04 Face culling.md`。环绕数据、三种剔除目标、CW/CCW 与原反向顶点练习；删除无条件 50% 性能保证。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 面剔除 | [面剔除](04_face_culling.md#面剔除)（H1） | `04_face_culling` 第 1–3 页，环绕与剔除 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`faceculling_reverse.png`、`04_face_culling.png` | 已核对，窗口已复验，待审核 |
-| ## 环绕顺序 | [环绕顺序](04_face_culling.md#环绕顺序)（H2） | `04_face_culling` 第 1 页，窗口空间定向 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`04_face_culling.png` | 已核对，窗口已复验，待审核 |
-| ## 面剔除 | [面剔除](04_face_culling.md#面剔除-1)（H2） | `04_face_culling` 第 1–3 页，三种剔除目标、正反面着色与箱内视角 | `faceculling_reverse.png`、`face_classification.png`、`face_inside.png` | 已核对，窗口已复验，待审核 |
+| # 面剔除 | [面剔除](04_face_culling.md#面剔除)（H1） | `04_face_culling` 第 1–3 页，环绕与剔除 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`faceculling_reverse.png`、`04_face_culling.png` | 已核对，窗口已复验 |
+| ## 环绕顺序 | [环绕顺序](04_face_culling.md#环绕顺序)（H2） | `04_face_culling` 第 1 页，窗口空间定向 | `faceculling_windingorder.png`、`faceculling_frontback.png`、`04_face_culling.png` | 已核对，窗口已复验 |
+| ## 面剔除 | [面剔除](04_face_culling.md#面剔除-1)（H2） | `04_face_culling` 第 1–3 页，三种剔除目标、正反面着色与箱内视角 | `faceculling_reverse.png`、`face_classification.png`、`face_inside.png` | 已核对，窗口已复验 |
 | ## 练习 | [练习](04_face_culling.md#练习)（H2） | `04_face_culling`：原顶点反向练习，未冒称已实现 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
 
 图片/公式：`faceculling_windingorder.png`、`faceculling_frontback.png`、`faceculling_reverse.png`
@@ -208,19 +227,19 @@
 
 底本文件：`docs/04 Advanced OpenGL/05 Framebuffers.md`。FBO/RBO/纹理完整链路、两种灰度、三个卷积案例、边界译注、两项练习；修正 RBO 不可读及核权重和表述。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 帧缓冲 | [帧缓冲](05_framebuffers.md#帧缓冲)（H1） | `05_framebuffers` 第 1–7 页，离屏渲染和后处理 | `framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`、`05_framebuffers.png` | 已核对，窗口已复验，待审核 |
-| ## 创建一个帧缓冲 | [创建一个帧缓冲](05_framebuffers.md#创建一个帧缓冲)（H2） | `05_framebuffers` 第 1–7 页，绑定、分配与完整性检查 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
-| ### 纹理附件 | [纹理附件](05_framebuffers.md#纹理附件)（H3） | `05_framebuffers` 第 1–7 页，颜色纹理。第 1、2 页另用组合深度模板纹理 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
-| ### 渲染缓冲对象附件 | [渲染缓冲对象附件](05_framebuffers.md#渲染缓冲对象附件)（H3） | `05_framebuffers` 第 3–7 页，组合深度模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
-| ## 渲染到纹理 | [渲染到纹理](05_framebuffers.md#渲染到纹理)（H2） | `05_framebuffers` 第 1、2 页，直接绘制与离屏回贴、线框 | `framebuffers_screen_texture.png`、`container.jpg`、`05_framebuffers.png`、`frame_wire.png` | 已核对，窗口已复验，待审核 |
-| # 后期处理 | [后期处理](05_framebuffers.md#后期处理)（H2） | `05_framebuffers` 第 3–7 页，屏幕着色器 | `framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png` | 已核对，窗口已复验，待审核 |
-| ### 反相 | [反相](05_framebuffers.md#反相)（H3） | `05_framebuffers` 第 3 页，原色与反相 | `framebuffers_inverse.png`、1−RGB、`frame_invert.png` | 已核对，窗口已复验，待审核 |
-| ### 灰度 | [灰度](05_framebuffers.md#灰度)（H3） | `05_framebuffers` 第 4 页，平均与加权灰度 | `framebuffers_grayscale.png`、等权平均与亮度权重、`frame_gray.png` | 已核对，窗口已复验，待审核 |
-| ## 核效果 | [核效果](05_framebuffers.md#核效果)（H3） | `05_framebuffers` 第 5 页，邻域与锐化 | `framebuffers_sharpen.png`、两组 3×3 矩阵、`frame_sharpen.png` | 已核对，窗口已复验，待审核 |
-| ### 模糊 | [模糊](05_framebuffers.md#模糊)（H4） | `05_framebuffers` 第 6 页，归一化模糊核 | `framebuffers_blur.png`、权重和 16、`frame_blur.png` | 已核对，窗口已复验，待审核 |
-| ### 边缘检测 | [边缘检测](05_framebuffers.md#边缘检测)（H4） | `05_framebuffers` 第 7 页，拉普拉斯核与边缘译注 | `framebuffers_edge_detection.png`、中心 −8、`frame_edges.png` | 已核对，窗口已复验，待审核 |
+| # 帧缓冲 | [帧缓冲](05_framebuffers.md#帧缓冲)（H1） | `05_framebuffers` 第 1–7 页，离屏渲染和后处理 | `framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`、`05_framebuffers.png` | 已核对，窗口已复验 |
+| ## 创建一个帧缓冲 | [创建一个帧缓冲](05_framebuffers.md#创建一个帧缓冲)（H2） | `05_framebuffers` 第 1–7 页，绑定、分配与完整性检查 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验 |
+| ### 纹理附件 | [纹理附件](05_framebuffers.md#纹理附件)（H3） | `05_framebuffers` 第 1–7 页，颜色纹理。第 1、2 页另用组合深度模板纹理 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验 |
+| ### 渲染缓冲对象附件 | [渲染缓冲对象附件](05_framebuffers.md#渲染缓冲对象附件)（H3） | `05_framebuffers` 第 3–7 页，组合深度模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验 |
+| ## 渲染到纹理 | [渲染到纹理](05_framebuffers.md#渲染到纹理)（H2） | `05_framebuffers` 第 1、2 页，直接绘制与离屏回贴、线框 | `framebuffers_screen_texture.png`、`container.jpg`、`05_framebuffers.png`、`frame_wire.png` | 已核对，窗口已复验 |
+| # 后期处理 | [后期处理](05_framebuffers.md#后期处理)（H2） | `05_framebuffers` 第 3–7 页，屏幕着色器 | `framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png` | 已核对，窗口已复验 |
+| ### 反相 | [反相](05_framebuffers.md#反相)（H3） | `05_framebuffers` 第 3 页，原色与反相 | `framebuffers_inverse.png`、1−RGB、`frame_invert.png` | 已核对，窗口已复验 |
+| ### 灰度 | [灰度](05_framebuffers.md#灰度)（H3） | `05_framebuffers` 第 4 页，平均与加权灰度 | `framebuffers_grayscale.png`、等权平均与亮度权重、`frame_gray.png` | 已核对，窗口已复验 |
+| ## 核效果 | [核效果](05_framebuffers.md#核效果)（H3） | `05_framebuffers` 第 5 页，邻域与锐化 | `framebuffers_sharpen.png`、两组 3×3 矩阵、`frame_sharpen.png` | 已核对，窗口已复验 |
+| ### 模糊 | [模糊](05_framebuffers.md#模糊)（H4） | `05_framebuffers` 第 6 页，归一化模糊核 | `framebuffers_blur.png`、权重和 16、`frame_blur.png` | 已核对，窗口已复验 |
+| ### 边缘检测 | [边缘检测](05_framebuffers.md#边缘检测)（H4） | `05_framebuffers` 第 7 页，拉普拉斯核与边缘译注 | `framebuffers_edge_detection.png`、中心 −8、`frame_edges.png` | 已核对，窗口已复验 |
 | ## 练习 | [练习](05_framebuffers.md#练习)（H2） | `05_framebuffers`：原后视镜/自选核练习 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
 
 图片/公式：`container.jpg`、`framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`
@@ -232,17 +251,17 @@
 
 底本文件：`docs/04 Advanced OpenGL/06 Cubemaps.md`。六面加载/尺寸顺序、天空盒基础与后画优化、模型反射折射、动态捕获概念、原反射贴图练习三项提示。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 立方体贴图 | [立方体贴图](06_cubemaps.md#立方体贴图)（H1） | `06_cubemaps` 第 1–4 页，方向采样 | `cubemaps_sampling.png`、`cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`、`cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、`06_cubemaps.png` | 已核对，窗口已复验，待审核 |
-| ## 创建立方体贴图 | [创建立方体贴图](06_cubemaps.md#创建立方体贴图)（H2） | `06_cubemaps` 第 1–4 页，六个目标及面顺序 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
-| # 天空盒 | [天空盒](06_cubemaps.md#天空盒)（H2） | `06_cubemaps` 第 1–4 页，场景背景 | `cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png` | 已核对，窗口已复验，待审核 |
-| ## 加载天空盒 | [加载天空盒](06_cubemaps.md#加载天空盒)（H3） | `06_cubemaps` 第 1–4 页，六张照片解码与上传 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验，待审核 |
-| ## 显示天空盒 | [显示天空盒](06_cubemaps.md#显示天空盒)（H3） | `06_cubemaps` 第 1 页，完整观察矩阵与仅旋转 | `cubemaps_skybox_result.png`、`06_cubemaps.png` | 已核对，窗口已复验，待审核 |
-| ## 优化 | [优化](06_cubemaps.md#优化)（H3） | `06_cubemaps` 第 2 页，先画与后画 | z/w = 1、`sky_order.png` | 已核对，窗口已复验，待审核 |
-| # 环境映射 | [环境映射](06_cubemaps.md#环境映射)（H2） | `06_cubemaps` 第 3、4 页，箱子与导入模型 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png` | 已核对，窗口已复验，待审核 |
-| ## 反射 | [反射](06_cubemaps.md#反射)（H3） | `06_cubemaps` 第 3、4 页左侧，入射方向与法线 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、反射向量公式、`cube_glass.png` | 已核对，窗口已复验，待审核 |
-| ## 折射 | [折射](06_cubemaps.md#折射)（H3） | `06_cubemaps` 第 3、4 页右侧，单界面折射 | `cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、斯涅尔定律与折射率表、`model_glass.png` | 已核对，窗口已复验，待审核 |
+| # 立方体贴图 | [立方体贴图](06_cubemaps.md#立方体贴图)（H1） | `06_cubemaps` 第 1–4 页，方向采样 | `cubemaps_sampling.png`、`cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`、`cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、`06_cubemaps.png` | 已核对，窗口已复验 |
+| ## 创建立方体贴图 | [创建立方体贴图](06_cubemaps.md#创建立方体贴图)（H2） | `06_cubemaps` 第 1–4 页，六个目标及面顺序 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验 |
+| # 天空盒 | [天空盒](06_cubemaps.md#天空盒)（H2） | `06_cubemaps` 第 1–4 页，场景背景 | `cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png` | 已核对，窗口已复验 |
+| ## 加载天空盒 | [加载天空盒](06_cubemaps.md#加载天空盒)（H3） | `06_cubemaps` 第 1–4 页，六张照片解码与上传 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已核对，窗口已复验 |
+| ## 显示天空盒 | [显示天空盒](06_cubemaps.md#显示天空盒)（H3） | `06_cubemaps` 第 1 页，完整观察矩阵与仅旋转 | `cubemaps_skybox_result.png`、`06_cubemaps.png` | 已核对，窗口已复验 |
+| ## 优化 | [优化](06_cubemaps.md#优化)（H3） | `06_cubemaps` 第 2 页，先画与后画 | z/w = 1、`sky_order.png` | 已核对，窗口已复验 |
+| # 环境映射 | [环境映射](06_cubemaps.md#环境映射)（H2） | `06_cubemaps` 第 3、4 页，箱子与导入模型 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png` | 已核对，窗口已复验 |
+| ## 反射 | [反射](06_cubemaps.md#反射)（H3） | `06_cubemaps` 第 3、4 页左侧，入射方向与法线 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、反射向量公式、`cube_glass.png` | 已核对，窗口已复验 |
+| ## 折射 | [折射](06_cubemaps.md#折射)（H3） | `06_cubemaps` 第 3、4 页右侧，单界面折射 | `cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、斯涅尔定律与折射率表、`model_glass.png` | 已核对，窗口已复验 |
 | ## 动态环境贴图 | [动态环境贴图](06_cubemaps.md#动态环境贴图)（H3） | `06_cubemaps`：六遍捕获流程，原文概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖（概念） |
 | ## 练习 | [练习](06_cubemaps.md#练习)（H2） | `06_cubemaps`：原反射图练习；三项提示 | `cubemaps_reflection_map.png`、纳米装压缩包 | 已保留原练习 |
 
@@ -255,11 +274,11 @@
 
 底本文件：`docs/04 Advanced OpenGL/07 Advanced Data.md`。分配/子区、完整与范围映射、分块位置/颜色与推广到法线/UV、双绑定复制；偏移范围用半开区间。
 
-| 上游标题（原级别） | 本地对应 | 源码/模式与内容项 | 图示/公式 | 状态 |
+| 上游标题（原级别） | 本地对应 | 源码、页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 高级数据 | [高级数据](07_advanced_data.md#高级数据)（H1） | `07_advanced_data` 第 1、2 页，预留、子区更新与映射 | `07_advanced_data.png`、偏移半开区间 | 已核对，窗口已复验，待审核 |
-| ## 分批顶点属性 | [分批顶点属性](07_advanced_data.md#分批顶点属性)（H2） | `07_advanced_data` 第 1、2 页，交错与分块，法线和 UV 推广 | `07_advanced_data.png` | 已核对，窗口已复验，待审核 |
-| ## 复制缓冲 | [复制缓冲](07_advanced_data.md#复制缓冲)（H2） | `07_advanced_data` 第 1、2 页，两种复制源绑定，C 换色 | `data_colors.png` | 已核对，窗口已复验，待审核 |
+| # 高级数据 | [高级数据](07_advanced_data.md#高级数据)（H1） | `07_advanced_data` 第 1、2 页，预留、子区更新与映射 | `07_advanced_data.png`、偏移半开区间 | 已核对，窗口已复验 |
+| ## 分批顶点属性 | [分批顶点属性](07_advanced_data.md#分批顶点属性)（H2） | `07_advanced_data` 第 1、2 页，交错与分块，法线和 UV 推广 | `07_advanced_data.png` | 已核对，窗口已复验 |
+| ## 复制缓冲 | [复制缓冲](07_advanced_data.md#复制缓冲)（H2） | `07_advanced_data` 第 1、2 页，两种复制源绑定，C 换色 | `data_colors.png` | 已核对，窗口已复验 |
 
 图片/公式：上游无图片；本仓库新增数据流全景图。
 
@@ -272,20 +291,20 @@
 
 | 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 高级GLSL | [高级 GLSL](08_advanced_glsl.md#高级-glsl)（H1） | `08_advanced_glsl` 第 1–5 页 · 内建变量到 UBO | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png`、`advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png` | 已复核，待审核 |
-| # GLSL的内建变量 | [GLSL 的内建变量](08_advanced_glsl.md#glsl-的内建变量)（H2） | `08_advanced_glsl` 第 1–4 页 · 顶点与片段输入输出 | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已复核，待审核 |
-| ## 顶点着色器变量 | [顶点着色器变量](08_advanced_glsl.md#顶点着色器变量)（H3） | `08_advanced_glsl` 第 1 页 · 位置、大小和编号 | `advanced_glsl_pointsize.png` | 已复核，待审核 |
-| ### gl_PointSize | [gl_PointSize](08_advanced_glsl.md#gl_pointsize)（H4） | `08_advanced_glsl` 第 1 页左侧 · 裁剪空间 z | `advanced_glsl_pointsize.png` | 已复核，待审核 |
-| ### gl_VertexID | [gl_VertexID](08_advanced_glsl.md#gl_vertexid)（H4） | `08_advanced_glsl` 第 1 页右侧 · 顶点编号 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
-| ## 片段着色器变量 | [片段着色器变量](08_advanced_glsl.md#片段着色器变量)（H3） | `08_advanced_glsl` 第 2–4 页 · 坐标、朝向与深度 | `advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已复核，待审核 |
-| ### gl_FragCoord | [gl_FragCoord](08_advanced_glsl.md#gl_fragcoord)（H4） | `08_advanced_glsl` 第 2 页 · 右视口中线 | `advanced_glsl_fragcoord.png` | 已复核，待审核 |
-| ### gl_FrontFacing | [gl_FrontFacing](08_advanced_glsl.md#gl_frontfacing)（H4） | `08_advanced_glsl` 第 3 页 · 正背面两张纹理 | `advanced_glsl_frontfacing.png` | 已复核，待审核 |
-| ### gl_FragDepth | [gl_FragDepth](08_advanced_glsl.md#gl_fragdepth)（H4） | `08_advanced_glsl` 第 4 页 · 原深度与 0.5，保守深度为概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
-| # 接口块 | [接口块](08_advanced_glsl.md#接口块)（H2） | `08_advanced_glsl` 第 1–5 页 · VertexData | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
-| # Uniform缓冲对象 | [Uniform 缓冲对象](08_advanced_glsl.md#uniform-缓冲对象)（H2） | `08_advanced_glsl` 第 5 页 · 四程序共享 Matrices | `advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png` | 已复核，待审核 |
-| ## Uniform块布局 | [Uniform 块布局](08_advanced_glsl.md#uniform-块布局)（H3） | `08_advanced_glsl` 第 5 页 · std140，另算 ExampleBlock | std140 偏移表 | 已复核，待审核 |
-| ## 使用Uniform缓冲 | [使用 Uniform 缓冲](08_advanced_glsl.md#使用-uniform-缓冲)（H3） | `08_advanced_glsl` 第 5 页 · 绑定点 0，Range 为说明 | `advanced_glsl_binding_points.png` | 已复核，待审核 |
-| ## 一个简单的例子 | [一个简单的例子](08_advanced_glsl.md#一个简单的例子)（H3） | `08_advanced_glsl` 第 5 页 · 每侧四个立方体 | `advanced_glsl_uniform_buffer_objects.png` | 已复核，待审核 |
+| # 高级GLSL | [高级 GLSL](08_advanced_glsl.md#高级-glsl)（H1） | `08_advanced_glsl` 第 1–5 页 · 内建变量到 UBO | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png`、`advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png` | 已分批复核 |
+| # GLSL的内建变量 | [GLSL 的内建变量](08_advanced_glsl.md#glsl-的内建变量)（H2） | `08_advanced_glsl` 第 1–4 页 · 顶点与片段输入输出 | `advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已分批复核 |
+| ## 顶点着色器变量 | [顶点着色器变量](08_advanced_glsl.md#顶点着色器变量)（H3） | `08_advanced_glsl` 第 1 页 · 位置、大小和编号 | `advanced_glsl_pointsize.png` | 已分批复核 |
+| ### gl_PointSize | [gl_PointSize](08_advanced_glsl.md#gl_pointsize)（H4） | `08_advanced_glsl` 第 1 页左侧 · 裁剪空间 z | `advanced_glsl_pointsize.png` | 已分批复核 |
+| ### gl_VertexID | [gl_VertexID](08_advanced_glsl.md#gl_vertexid)（H4） | `08_advanced_glsl` 第 1 页右侧 · 顶点编号 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已分批复核 |
+| ## 片段着色器变量 | [片段着色器变量](08_advanced_glsl.md#片段着色器变量)（H3） | `08_advanced_glsl` 第 2–4 页 · 坐标、朝向与深度 | `advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png` | 已分批复核 |
+| ### gl_FragCoord | [gl_FragCoord](08_advanced_glsl.md#gl_fragcoord)（H4） | `08_advanced_glsl` 第 2 页 · 右视口中线 | `advanced_glsl_fragcoord.png` | 已分批复核 |
+| ### gl_FrontFacing | [gl_FrontFacing](08_advanced_glsl.md#gl_frontfacing)（H4） | `08_advanced_glsl` 第 3 页 · 正背面两张纹理 | `advanced_glsl_frontfacing.png` | 已分批复核 |
+| ### gl_FragDepth | [gl_FragDepth](08_advanced_glsl.md#gl_fragdepth)（H4） | `08_advanced_glsl` 第 4 页 · 原深度与 0.5，保守深度为概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已分批复核 |
+| # 接口块 | [接口块](08_advanced_glsl.md#接口块)（H2） | `08_advanced_glsl` 第 1–5 页 · VertexData | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已分批复核 |
+| # Uniform缓冲对象 | [Uniform 缓冲对象](08_advanced_glsl.md#uniform-缓冲对象)（H2） | `08_advanced_glsl` 第 5 页 · 四程序共享 Matrices | `advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png` | 已分批复核 |
+| ## Uniform块布局 | [Uniform 块布局](08_advanced_glsl.md#uniform-块布局)（H3） | `08_advanced_glsl` 第 5 页 · std140，另算 ExampleBlock | std140 偏移表 | 已分批复核 |
+| ## 使用Uniform缓冲 | [使用 Uniform 缓冲](08_advanced_glsl.md#使用-uniform-缓冲)（H3） | `08_advanced_glsl` 第 5 页 · 绑定点 0，Range 为说明 | `advanced_glsl_binding_points.png` | 已分批复核 |
+| ## 一个简单的例子 | [一个简单的例子](08_advanced_glsl.md#一个简单的例子)（H3） | `08_advanced_glsl` 第 5 页 · 每侧四个立方体 | `advanced_glsl_uniform_buffer_objects.png` | 已分批复核 |
 
 图片/公式：`advanced_glsl_pointsize.png`、`advanced_glsl_fragcoord.png`、`advanced_glsl_frontfacing.png`、`advanced_glsl_binding_points.png`、`advanced_glsl_uniform_buffer_objects.png`
 
@@ -298,11 +317,11 @@
 
 | 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 几何着色器 | [几何着色器](09_geometry_shader.md#几何着色器)（H1） | `09_geometry_shader` 第 1–7 页 · 输入与输出拓扑 | `geometry_shader_line_strip.png`、`geometry_shader_lines.png`、`geometry_shader_points.png`、`geometry_shader_points.png`、`geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png`、`geometry_shader_explosion_backpack.png`、`geometry_shader_normals_backpack.png` | 已复核，待审核 |
-| ## 使用几何着色器 | [使用几何着色器](09_geometry_shader.md#使用几何着色器)（H2） | `09_geometry_shader` 第 1–2 页 · 直绘、传递、线段 | `geometry_shader_points.png`、`geometry_shader_points.png` | 已复核，待审核 |
-| ## 造几个房子 | [造几个房子](09_geometry_shader.md#造几个房子)（H2） | `09_geometry_shader` 第 3–5 页 · 绿色、彩色、雪顶 | `geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png` | 已复核，待审核 |
-| # 爆破物体 | [爆破物体](09_geometry_shader.md#爆破物体)（H2） | `09_geometry_shader` 第 6 页 · 观察空间面法线位移 | `geometry_shader_explosion_backpack.png`，叉乘与正弦位移 | 已复核，待审核 |
-| # 法向量可视化 | [法向量可视化](09_geometry_shader.md#法向量可视化)（H2） | `09_geometry_shader` 第 7 页 · 两遍绘制与三条线 | `geometry_shader_normals_backpack.png`，法线端点 | 已复核，待审核 |
+| # 几何着色器 | [几何着色器](09_geometry_shader.md#几何着色器)（H1） | `09_geometry_shader` 第 1–7 页 · 输入与输出拓扑 | `geometry_shader_line_strip.png`、`geometry_shader_lines.png`、`geometry_shader_points.png`、`geometry_shader_points.png`、`geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png`、`geometry_shader_explosion_backpack.png`、`geometry_shader_normals_backpack.png` | 已分批复核 |
+| ## 使用几何着色器 | [使用几何着色器](09_geometry_shader.md#使用几何着色器)（H2） | `09_geometry_shader` 第 1–2 页 · 直绘、传递、线段 | `geometry_shader_points.png`、`geometry_shader_points.png` | 已分批复核 |
+| ## 造几个房子 | [造几个房子](09_geometry_shader.md#造几个房子)（H2） | `09_geometry_shader` 第 3–5 页 · 绿色、彩色、雪顶 | `geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png` | 已分批复核 |
+| # 爆破物体 | [爆破物体](09_geometry_shader.md#爆破物体)（H2） | `09_geometry_shader` 第 6 页 · 观察空间面法线位移 | `geometry_shader_explosion_backpack.png`，叉乘与正弦位移 | 已分批复核 |
+| # 法向量可视化 | [法向量可视化](09_geometry_shader.md#法向量可视化)（H2） | `09_geometry_shader` 第 7 页 · 两遍绘制与三条线 | `geometry_shader_normals_backpack.png`，法线端点 | 已分批复核 |
 
 图片/公式：`geometry_shader_line_strip.png`、`geometry_shader_lines.png`、`geometry_shader_points.png`、`geometry_shader_triangle_strip.png`、`geometry_shader_house.png`、`geometry_shader_houses.png`、`geometry_shader_houses_colored.png`、`geometry_shader_houses_snow.png`、`geometry_shader_explosion_backpack.png`、`geometry_shader_normals_backpack.png`
 
@@ -315,9 +334,9 @@
 
 | 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 实例化 | [实例化](10_instancing.md#实例化)（H1） | `10_instancing` 第 1 页 · 逐次提交与偏移数组 | `instancing_quads.png`、`instancing_quads.png`、`instancing_quads_arrays.png`、`instancing_asteroids.png`、`instancing_asteroids_quantity.png` | 已复核，待审核 |
-| ## 实例化数组 | [实例化数组](10_instancing.md#实例化数组)（H2） | `10_instancing` 第 2–3 页 · 属性除数与编号缩放 | `instancing_quads.png`、`instancing_quads_arrays.png` | 已复核，待审核 |
-| # 小行星带 | [小行星带](10_instancing.md#小行星带)（H2） | `10_instancing` 第 4–5 页 · 千块岩石两种提交与十万实例 | `instancing_asteroids.png`、`instancing_asteroids_quantity.png`，环形分布与调用数 | 已复核，待审核 |
+| # 实例化 | [实例化](10_instancing.md#实例化)（H1） | `10_instancing` 第 1 页 · 逐次提交与偏移数组 | `instancing_quads.png`、`instancing_quads.png`、`instancing_quads_arrays.png`、`instancing_asteroids.png`、`instancing_asteroids_quantity.png` | 已分批复核 |
+| ## 实例化数组 | [实例化数组](10_instancing.md#实例化数组)（H2） | `10_instancing` 第 2–3 页 · 属性除数与编号缩放 | `instancing_quads.png`、`instancing_quads_arrays.png` | 已分批复核 |
+| # 小行星带 | [小行星带](10_instancing.md#小行星带)（H2） | `10_instancing` 第 4–5 页 · 千块岩石两种提交与十万实例 | `instancing_asteroids.png`、`instancing_asteroids_quantity.png`，环形分布与调用数 | 已分批复核 |
 
 图片/公式：`instancing_quads.png`、`instancing_quads_arrays.png`、`instancing_asteroids.png`、`instancing_asteroids_quantity.png`
 
@@ -330,14 +349,14 @@
 
 | 上游标题（原级别） | 本地对应 | 源码 / 页码与内容项 | 图示/公式 | 状态 |
 | --- | --- | --- | --- | --- |
-| # 抗锯齿 | [抗锯齿](11_anti_aliasing.md#抗锯齿)（H1） | `11_anti_aliasing` 第 1–5 页 · 走样与抗锯齿 | `anti_aliasing_aliasing.png`、`anti_aliasing_zoomed.png`、`anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已复核，待审核 |
-| ## 多重采样 | [多重采样](11_anti_aliasing.md#多重采样)（H2） | `11_anti_aliasing` 第 1、5 页 · 覆盖示意与局部放大 | `anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png` | 已复核，待审核 |
-| ## OpenGL中的MSAA | [OpenGL 中的 MSAA](11_anti_aliasing.md#opengl-中的-msaa)（H2） | `11_anti_aliasing` 第 1 页 · 窗口提示与实际样本数 | `anti_aliasing_multisampled.png` | 已复核，待审核 |
-| ## 离屏MSAA | [离屏 MSAA](11_anti_aliasing.md#离屏-msaa)（H2） | `11_anti_aliasing` 第 2–5 页 · 两类多重采样附件 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已复核，待审核 |
-| ### 多重采样纹理附件 | [多重采样纹理附件](11_anti_aliasing.md#多重采样纹理附件)（H3） | `11_anti_aliasing` 第 3 页右侧 · RGB8 纹理与深度模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
-| ### 多重采样渲染缓冲对象 | [多重采样渲染缓冲对象](11_anti_aliasing.md#多重采样渲染缓冲对象)（H3） | `11_anti_aliasing` 第 2 页右侧、第 3 页左侧、第 4 页两侧、第 5 页右侧 · RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
-| ### 渲染到多重采样帧缓冲 | [渲染到多重采样帧缓冲](11_anti_aliasing.md#渲染到多重采样帧缓冲)（H3） | `11_anti_aliasing` 第 2–5 页 · 解析、灰度、局部放大 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已复核，待审核 |
-| ## 自定义抗锯齿算法 | [自定义抗锯齿算法](11_anti_aliasing.md#自定义抗锯齿算法)（H2） | `11_anti_aliasing` 第 3 页右侧 · sampler2DMS 逐样本平均 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已复核，待审核 |
+| # 抗锯齿 | [抗锯齿](11_anti_aliasing.md#抗锯齿)（H1） | `11_anti_aliasing` 第 1–5 页 · 走样与抗锯齿 | `anti_aliasing_aliasing.png`、`anti_aliasing_zoomed.png`、`anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已分批复核 |
+| ## 多重采样 | [多重采样](11_anti_aliasing.md#多重采样)（H2） | `11_anti_aliasing` 第 1、5 页 · 覆盖示意与局部放大 | `anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png` | 已分批复核 |
+| ## OpenGL中的MSAA | [OpenGL 中的 MSAA](11_anti_aliasing.md#opengl-中的-msaa)（H2） | `11_anti_aliasing` 第 1 页 · 窗口提示与实际样本数 | `anti_aliasing_multisampled.png` | 已分批复核 |
+| ## 离屏MSAA | [离屏 MSAA](11_anti_aliasing.md#离屏-msaa)（H2） | `11_anti_aliasing` 第 2–5 页 · 两类多重采样附件 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已分批复核 |
+| ### 多重采样纹理附件 | [多重采样纹理附件](11_anti_aliasing.md#多重采样纹理附件)（H3） | `11_anti_aliasing` 第 3 页右侧 · RGB8 纹理与深度模板 RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已分批复核 |
+| ### 多重采样渲染缓冲对象 | [多重采样渲染缓冲对象](11_anti_aliasing.md#多重采样渲染缓冲对象)（H3） | `11_anti_aliasing` 第 2 页右侧、第 3 页左侧、第 4 页两侧、第 5 页右侧 · RBO | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已分批复核 |
+| ### 渲染到多重采样帧缓冲 | [渲染到多重采样帧缓冲](11_anti_aliasing.md#渲染到多重采样帧缓冲)（H3） | `11_anti_aliasing` 第 2–5 页 · 解析、灰度、局部放大 | `anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png` | 已分批复核 |
+| ## 自定义抗锯齿算法 | [自定义抗锯齿算法](11_anti_aliasing.md#自定义抗锯齿算法)（H2） | `11_anti_aliasing` 第 3 页右侧 · sampler2DMS 逐样本平均 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已分批复核 |
 
 图片/公式：`anti_aliasing_aliasing.png`、`anti_aliasing_zoomed.png`、`anti_aliasing_rasterization.png`、`anti_aliasing_rasterization_filled.png`、`anti_aliasing_sample_points.png`、`anti_aliasing_rasterization_samples.png`、`anti_aliasing_rasterization_samples_filled.png`、`anti_aliasing_multisampled.png`、`anti_aliasing_post_processing_grayscale.png`
 

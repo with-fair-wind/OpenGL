@@ -1,6 +1,8 @@
 # 高级 OpenGL 教程（04 章）
 
-本章学习深度与模板测试、混合、面剔除、帧缓冲、立方体贴图、缓冲数据、GLSL、几何着色器、实例化和抗锯齿，共 11 个独立示例。教程参考 [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 与英文原文修订，来源版本、内容对应与验证记录见 [覆盖清单](coverage.md)。
+本章学习深度与模板测试、混合、面剔除、帧缓冲、立方体贴图、缓冲数据、GLSL、几何着色器、实例化和抗锯齿。
+
+本章有 11 篇教程、11 个主示例，共 48 页左右对照。第 8–10 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
 
 ## 篇章列表
 
@@ -58,6 +60,6 @@ flowchart LR
     E --> F[11 多重采样]
 ```
 
-第 8–10 批在 MinGW GCC Debug / GTX 1660 上分批复验了 11 个示例，共 48 页。运行记录及审核状态见[覆盖清单](coverage.md)。后视镜、反射遮罩等仍为练习，动态环境捕获仍按原文作为概念讲解。
+第 8–10 批在 MinGW GCC Debug / GTX 1660 上分批实测了全部对照页。后视镜、反射遮罩等保留为练习，动态环境捕获按原文作概念讲解。旧版模式编号见[历史记录](coverage.md#历史记录)。
 
 上一章：[模型加载](../03_model_loading/README.md) · 下一章：[高级光照](../05_advanced_lighting/README.md)。

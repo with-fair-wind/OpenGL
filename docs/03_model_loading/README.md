@@ -1,8 +1,10 @@
 # 模型加载教程（03 章）
 
-本目录是 OpenGL Lab 仓库的模型加载章节中文教程，共 3 篇，对应 [LearnOpenGL](http://learnopengl.com) 的 Model Loading 部分。
+本章对应 [LearnOpenGL](https://learnopengl.com/) 的 Model Loading 部分，依次学习场景导入、单个网格的绘制和多网格模型的加载。
 
-教程参考 [LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 与 [LearnOpenGL 英文原文](https://learnopengl.com/)，技术解释结合规范和本仓库实现修订。逐节对应和验证范围见 [覆盖清单](coverage.md)。
+本章有 3 篇教程、3 个主示例，共 7 页左右对照。第 7 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。
+
+正文以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、Assimp 与本仓库实现核校。
 
 - **修正**：修正译文中术语不准确、病句、笔误等表述问题，统一专业术语（如「渲染」而非「呈现」、Esc = 退出键）。
 - **完善**：从局部到整体的视角补充讲解——每个关键概念先给"一句话核心"，再明确职责边界（Assimp / OpenGL / 应用程序各自负责什么），配全景链路图说明概念在渲染管线中的位置，并用本仓库实际代码逐段讲解。
@@ -58,4 +60,4 @@ flowchart LR
 
 本章依赖前两章的全部积累：顶点布局与 VAO/VBO/EBO（Getting Started）、Phong 光照 + 贴图材质（Lighting）。合流之后，入门三部曲闭环。
 
-上一章：[多光源](../02_lighting/06_multiple_lights.md) · 下一章：[高级 OpenGL](../04_advanced_opengl/README.md)。
+上一章：[光照](../02_lighting/README.md) · 下一章：[高级 OpenGL](../04_advanced_opengl/README.md)。
