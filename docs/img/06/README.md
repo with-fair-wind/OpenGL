@@ -48,7 +48,7 @@
 
 ## 本仓库实测图
 
-Windows、MinGW GCC Debug、NVIDIA GTX 1660。第 02、03 篇分别是第 16、17 批直接启动后按空格翻页、R 复位的窗口客户区截图（1000×500，左右各占 500×500）。第 04 篇沿用旧版程序输出 RGB PPM 后无损转为 PNG 的图片。以下实测图与上方原理图分列。
+Windows、MinGW GCC Debug、NVIDIA GTX 1660。第 02–04 篇分别是第 16–18 批直接启动后按空格翻页、R 复位的窗口客户区截图（1000×500，左右各占 500×500）。以下实测图与上方原理图分列。
 
 | 图片 | 实际页码或模式 |
 | --- | --- |
@@ -62,7 +62,25 @@ Windows、MinGW GCC Debug、NVIDIA GTX 1660。第 02、03 篇分别是第 16、1
 | [03/local_fresnel.png](03/local_fresnel.png) | 第 03 篇 3/5，普通 Schlick 与考虑粗糙度的近似 |
 | [03/local_add_ibl.png](03/local_add_ibl.png) | 第 03 篇 4/5，直接光与加入漫反射 IBL |
 | [03/local_add_direct.png](03/local_add_direct.png) | 第 03 篇 5/5，漫反射 IBL 与加入直接光 |
-| [04/local_default.png](04/local_default.png) | 第 04 篇模式 0 |
+| [04/local_default.png](04/local_default.png) | 第 04 篇 1/12，第 0 级与 LOD 1.2 |
+| [04/local_mips.png](04/local_mips.png) | 第 04 篇 2/12，第 2 级与第 4 级 |
+| [04/local_seams.png](04/local_seams.png) | 第 04 篇 3/12，关闭与开启无缝过滤 |
+| [04/local_difference.png](04/local_difference.png) | 第 04 篇 4/12，输出第 2 级与放大 64 倍的源图采样差值 |
+| [04/local_filter.png](04/local_filter.png) | 第 04 篇 5/12，两种源图选级方法对球阵列的影响 |
+| [04/local_lut.png](04/local_lut.png) | 第 04 篇 6/12，BRDF 系数与白色环境响应 |
+| [04/local_add_specular.png](04/local_add_specular.png) | 第 04 篇 7/12，加入镜面 IBL |
+| [04/local_specular_only.png](04/local_specular_only.png) | 第 04 篇 8/12，仅镜面 IBL 与完整光照 |
+| [04/local_fresnel.png](04/local_fresnel.png) | 第 04 篇 9/12，F A + B 与 F₀ A + B |
+| [04/local_environments.png](04/local_environments.png) | 第 04 篇 10/12，双环境参数球阵列 |
+| [04/local_materials.png](04/local_materials.png) | 第 04 篇 11/12，双环境五材质球 |
+| [04/local_model.png](04/local_model.png) | 第 04 篇 12/12，双环境六部件雕塑 |
+
+### 第 04 篇旧版截图
+
+以下文件来自旧版程序输出的 RGB PPM，无损转换为 PNG 后保留备查。旧模式编号与当前页码的对应关系见[第 18 批验证记录](../../06_pbr/coverage.md#第-04-篇实现与验证)。
+
+| 图片 | 实际页码或模式 |
+| --- | --- |
 | [04/local_mode_12.png](04/local_mode_12.png) | 第 04 篇模式 12 |
 | [04/local_mode_3.png](04/local_mode_3.png) | 第 04 篇模式 3 |
 | [04/local_mode_4.png](04/local_mode_4.png) | 第 04 篇模式 4 |

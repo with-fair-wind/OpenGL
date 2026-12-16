@@ -368,13 +368,13 @@ cmake --build --preset mingw-gcc-debug --target 05_advanced_lighting__10_ssao
 
 ## PBR 示例
 
-第 06 章包含 4 篇教程与 3 个独立目标；理论篇没有独立可执行程序。沿用既有 preset 和 Conan 依赖，GLSL 内嵌在各例 main.cpp，helper 逐例复制。完整内容、页码、模式编号与验证边界见 [PBR 索引](06_pbr/README.md)及[覆盖清单](06_pbr/coverage.md)。
+第 06 章包含 4 篇教程与 3 个独立目标；理论篇没有独立可执行程序。沿用既有 preset 和 Conan 依赖，GLSL 内嵌在各例 main.cpp，helper 逐例复制。完整内容、页码与验证边界见 [PBR 索引](06_pbr/README.md)及[覆盖清单](06_pbr/coverage.md)。
 
-| 示例目录 | 目标名称 | 模式与主要观察项 |
+| 示例目录 | 目标名称 | 页数与主要观察项 |
 | --- | --- | --- |
 | `02_lighting` | `06_pbr__02_lighting` | 5 页左右对照：输出变换、环境项、金属度、粗糙度、锈铁法线 |
 | `03_diffuse_irradiance` | `06_pbr__03_diffuse_irradiance` | 5 页左右对照：HDR 全景与环境立方体、E/π 背景、菲涅尔权重、加入间接光或直接光 |
-| `04_specular_ibl` | `06_pbr__04_specular_ibl` | 13：GGX 五层预过滤、LUT、五材质、模型、双环境与采样对照 |
+| `04_specular_ibl` | `06_pbr__04_specular_ibl` | 12 页左右对照：GGX 五级预过滤、接缝与源 mip、BRDF LUT、光照组合、五材质和模型的双环境对比 |
 
 ```powershell
 cmake --preset mingw-gcc-debug
@@ -382,8 +382,8 @@ cmake --build --preset mingw-gcc-debug --target 06_pbr__02_lighting 06_pbr__03_d
 .\build\mingw-gcc-debug\apps\06_pbr\04_specular_ibl\06_pbr__04_specular_ibl.exe
 ```
 
-Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV，02、03 从第 1 页开始，空格循环翻页，R 恢复相机和 FOV 并保留当前页。03 第 1 页左侧全景图固定，右侧可从外部观察立方体。04 从模式 0 开始，空格循环切换。镜面示例在切换场景时设置相应初始视角。预过滤天空盒案例面向两个立方体面的交界，以便观察跨面过滤。模式 8/11 分别启用和禁用无缝过滤。多配置生成器在目标目录下增加 `Debug/Release` 层。
+Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV。三例都从第 1 页开始，空格循环翻页，R 恢复相机和 FOV 并保留当前页。03 第 1 页左侧全景图固定，右侧可从外部观察立方体。04 第 1–4 页面向立方体的面交界，平移不改变天空盒。第 3 页仅在绘制左侧时关闭无缝过滤。第 6 页固定显示查找表及其白色环境响应。多配置生成器在目标目录下增加 `Debug/Release` 层。
 
-03、04 在启动时计算环境 cubemap 和 E/π 卷积，04 还计算粗糙度 mip 和 BRDF LUT，第一帧前可能需要等待。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。除 02 第 1 页左侧的错误对照外，颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
+03、04 在启动时计算环境 cubemap 和 E/π 卷积，04 为两张环境图分别预过滤，并为阁楼另算一份只读源图第 0 级的结果，两张环境图共用 BRDF LUT，第一帧前可能需要等待。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。除 02 第 1 页左侧、04 第 4 页右侧差值和第 6 页查找表演示外，颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
 
 资源由 `OPENGL_LAB_ASSET_ROOT` 定位。五套材质共 25 张图片、两张 HDR 和自制模型来源见[资源记录](../assets/chapter06_resources.md)；原始材质保留上游分辨率，镜面程序同时加载五套材质。04 使用已有 Assimp 导入多部件模型，按 MTL 名称映射到明确材质集合，不假定 OBJ/MTL 自带统一 PBR 语义。帧缓冲不完整、必需 uniform 缺失、着色器或资源加载错误都会报告失败。最小化时暂停绘制，恢复后按实际帧缓冲尺寸设置视口。

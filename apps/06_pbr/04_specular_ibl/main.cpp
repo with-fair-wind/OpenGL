@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
  * @brief PBR 独立示例：04_specular_ibl。
- * @details 使用 OpenGL 3.3 Core。Esc 退出，空格切换案例。
+ * @details 使用 OpenGL 3.3 Core。空格翻页，R 复位相机，Esc 退出。
  */
 
 #include <algorithm>
@@ -16,7 +16,6 @@
 #include <map>
 #include <memory>
 #include <numbers>
-#include <random>
 #include <span>
 #include <string>
 #include <string_view>
@@ -31,10 +30,12 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+// Assimp: 只读取几何、节点变换和材质名，五贴图仍由应用关联。
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
-#include <stb_image.h>
 
 namespace {
 
@@ -52,8 +53,8 @@ void after_gl_call(const char* name, void*, int, ...) {
 #endif
 
 /** @brief 初始客户区尺寸；实际绘制使用 GLFW 报告的帧缓冲尺寸。 */
-constexpr int window_width{800};
-constexpr int window_height{600};
+constexpr int window_width{1000};
+constexpr int window_height{500};
 
 /** @brief 在有效上下文销毁前释放本示例创建的全部 GPU 对象。 */
 struct gpu_resources {
@@ -171,15 +172,6 @@ GLint uniform_location(GLuint program, const char* name) {
     return location;
 }
 
-/** @brief 按键按下边沿触发一次，避免按住时每帧来回切换。 */
-bool key_pressed(GLFWwindow* window, int key, bool& previous) {
-    // GLFW: 查询 GLFW 缓存的按键状态。
-    const bool down{glfwGetKey(window, key) == GLFW_PRESS};
-    const bool pressed{down && !previous};
-    previous = down;
-    return pressed;
-}
-
 /** @brief 检查 OpenGL 错误、展示本帧并分发事件。 */
 bool finish_frame(GLFWwindow* window) {
     bool success{!api_error};
@@ -229,6 +221,7 @@ void scroll_callback(GLFWwindow*, double, double offset) {
 
 /** @brief 以秒计的帧间隔缩放移动量；暂停后限制单帧位移。 */
 void process_input(GLFWwindow* window, float delta_time) {
+    // GLFW: 按键持续时间控制移动，翻页和复位使用独立回调。
     const float speed{3.0F * std::min(delta_time, 0.1F)};
     const glm::vec3 right{glm::normalize(glm::cross(camera_front, camera_up))};
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
@@ -437,8 +430,9 @@ GLuint load_texture(gpu_resources& resources, const std::filesystem::path& path,
     // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
     glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0, GL_RGBA,
                  GL_UNSIGNED_BYTE, pixels.get());
-    // OpenGL: 设置当前目标纹理的过滤或环绕参数。
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    // OpenGL: 五贴图在远处覆盖许多纹素，构建普通缩小层，避免小球和模型上出现闪点。
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
@@ -529,11 +523,6 @@ void setup_surface(const shader_program& program, const glm::mat4& view,
     set_float(program, "roughness", 0.5F);
     set_float(program, "ao", 1.0F);
     set_int(program, "textured", 0);
-    set_int(program, "normal_mapping", 1);
-    set_int(program, "display_mode", 0);
-    set_int(program, "ambient_mode", 1);
-    set_int(program, "direct_enabled", 1);
-    set_int(program, "emissive", 0);
     constexpr std::array<const char*, 5> samplers{"albedo_map", "normal_map", "metallic_map",
                                                   "roughness_map", "ao_map"};
     for (std::size_t index{0U}; index < samplers.size(); ++index)
@@ -595,11 +584,9 @@ uniform float metallic;
 uniform float roughness;
 uniform float ao;
 uniform int textured;
-uniform int normal_mapping;
-uniform int display_mode;
+uniform int use_roughness_fresnel;
 uniform int ambient_mode;
 uniform int direct_enabled;
-uniform int emissive;
 uniform sampler2D albedo_map;
 uniform sampler2D normal_map;
 uniform sampler2D metallic_map;
@@ -613,9 +600,11 @@ const float pi = 3.141592653589793;
 float distribution_ggx(vec3 n, vec3 h, float r) {
     float alpha = r * r;
     float alpha2 = alpha * alpha;
-    float nh = max(dot(n, h), 0.0);
-    float denominator = nh * nh * (alpha2 - 1.0) + 1.0;
-    return alpha2 / max(pi * denominator * denominator, 0.0000001);
+    // GLSL: r 至少为 0.05。保留法向入射处的窄峰，避免两个接近 1 的量相减。
+    float nh = clamp(dot(n, h), 0.0, 1.0);
+    float nh2 = nh * nh;
+    float denominator = (1.0 - nh2) + nh2 * alpha2;
+    return alpha2 / (pi * denominator * denominator);
 }
 float geometry_schlick_ggx(float nx, float k) {
     return nx / max(nx * (1.0 - k) + k, 0.000001);
@@ -633,11 +622,13 @@ vec3 fresnel_schlick_roughness(float nv, vec3 f0, float r) {
 }
 vec3 material_normal() {
     vec3 n = normalize(vertex_in.normal);
-    if (textured == 0 || normal_mapping == 0) return n;
+    if (textured == 0) return n;
     vec3 q1 = dFdx(vertex_in.position);
     vec3 q2 = dFdy(vertex_in.position);
     vec2 st1 = dFdx(vertex_in.tex_coord);
     vec2 st2 = dFdy(vertex_in.tex_coord);
+    // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
+    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
     if (abs(determinant) < 0.0000001) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
@@ -647,7 +638,6 @@ vec3 material_normal() {
     tangent = normalize(tangent);
     float sign_uv = dot(cross(n, tangent), bitangent) < 0.0 ? -1.0 : 1.0;
     bitangent = sign_uv * cross(n, tangent);
-    vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     return normalize(mat3(tangent, bitangent, n) * sampled);
 }
 uniform samplerCube irradiance_map;
@@ -664,7 +654,7 @@ void main() {
     vec3 v = normalize(camera_pos - vertex_in.position);
     vec3 f0 = mix(vec3(0.04), base_color, metal);
     vec3 outgoing = vec3(0.0);
-    for (int index = 0; index < 4; ++index) {
+    for (int index = 0; index < 4 && direct_enabled != 0; ++index) {
         vec3 delta = light_positions[index] - vertex_in.position;
         float distance2 = max(dot(delta, delta), 0.0001);
         vec3 l = delta * inversesqrt(distance2);
@@ -680,27 +670,21 @@ void main() {
         vec3 kd = (1.0 - f) * (1.0 - metal);
         outgoing += (kd * base_color / pi + specular) * incident * nl;
     }
-    if (direct_enabled == 0) outgoing = vec3(0.0);
-    vec3 ambient = ambient_mode != 0 ? 0.03 * base_color * occlusion : vec3(0.0);
     vec3 f_ambient = fresnel_schlick_roughness(max(dot(n, v), 0.0), f0, r);
     vec3 kd_ambient = (1.0 - f_ambient) * (1.0 - metal);
     vec3 diffuse = texture(irradiance_map, n).rgb * base_color;
-    ambient = ambient_mode != 0 ? kd_ambient * diffuse * occlusion : vec3(0.0);
+    vec3 ambient = ambient_mode != 0 ? kd_ambient * diffuse * occlusion : vec3(0.0);
     vec3 reflected = reflect(-v, n);
     vec3 prefiltered = textureLod(prefilter_map, reflected, r * 4.0).rgb;
     vec2 coefficients = texture(brdf_lut, vec2(max(dot(n, v), 0.0), r)).rg;
-    // GLSL: LUT 按 F0 分离推导，所以镜面项使用 F0*A+B；粗糙度 Fresnel 仅分配漫反射权重。
-    vec3 indirect_specular = prefiltered * (f0 * coefficients.x + coefficients.y);
+    // GLSL: 查找表按 F0*A+B 推导。第 9 页左侧另试用粗糙度修正的 F 代替 F0。
+    vec3 scale = use_roughness_fresnel != 0 ? f_ambient : f0;
+    vec3 indirect_specular = prefiltered * (scale * coefficients.x + coefficients.y);
     if (specular_enabled != 0) ambient += indirect_specular * occlusion;
 
-    vec3 color = emissive != 0 ? albedo : ambient + outgoing;
-    if (display_mode == 1) {
-        // GLSL: 故意省略色调映射和输出编码，作为错误对照。
-        frag_color = vec4(color, 1.0);
-    } else {
-        color = color / (color + vec3(1.0));
-        frag_color = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
-    }
+    vec3 color = ambient + outgoing;
+    color = color / (color + vec3(1.0));
+    frag_color = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
 }
 )glsl"};
 
@@ -737,7 +721,9 @@ out vec4 frag_color;
 uniform sampler2D panorama;
 void main() {
     vec3 direction = normalize(local_pos);
-    vec2 uv = vec2(atan(direction.z, direction.x) / (2.0 * 3.141592653589793),
+    // GLSL: 两极没有唯一的经度，避免计算 atan(0, 0)。
+    float longitude = dot(direction.xz, direction.xz) > 0.0 ? atan(direction.z, direction.x) : 0.0;
+    vec2 uv = vec2(longitude / (2.0 * 3.141592653589793),
                    asin(clamp(direction.y, -1.0, 1.0)) / 3.141592653589793) + 0.5;
     frag_color = vec4(texture(panorama, uv).rgb, 1.0);
 }
@@ -768,7 +754,7 @@ void main() {
             integral += textureLod(environment_map, direction, 0.0).rgb * cos(theta) * sin(theta);
         }
     }
-    // GLSL: 存储 E/pi，运行时乘 albedo；这里不再沿用有歧义的 PI/样本数近似。
+    // GLSL: 中点求积的角步长与 sin(theta) 一起给出立体角权重，除以 pi 后存储 E/pi。
     frag_color = vec4(integral * delta_phi * delta_theta / pi, 1.0);
 }
 )glsl"};
@@ -791,14 +777,27 @@ constexpr const char* screen_fragment_source{R"glsl(
 in vec2 tex_coord;
 out vec4 frag_color;
 uniform sampler2D image;
-uniform int hdr_image;
+uniform int show_response;
 void main() {
-    vec3 color = texture(image, tex_coord).rgb;
-    if (hdr_image != 0) {
-        color = color / (color + vec3(1.0));
-        color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
-    }
-    frag_color = vec4(color, 1.0);
+    vec2 ab = texture(image, tex_coord).rg;
+    // GLSL: 左侧显示 A/B 两通道，右侧显示 F0=0.04 时的白环境响应，均直接输出数值。
+    vec3 result = show_response != 0 ? vec3(0.04 * ab.x + ab.y) : vec3(ab, 0.0);
+    frag_color = vec4(result, 1.0);
+}
+)glsl"};
+
+constexpr const char* difference_fragment_source{R"glsl(
+#version 330 core
+in vec3 local_pos;
+out vec4 frag_color;
+uniform samplerCube base_only;
+uniform samplerCube filtered;
+void main() {
+    vec3 direction = normalize(local_pos);
+    vec3 a = textureLod(base_only, direction, 2.0).rgb;
+    vec3 b = textureLod(filtered, direction, 2.0).rgb;
+    // GLSL: 放大线性差值方便定位变化，不把它当作真实环境亮度。
+    frag_color = vec4(clamp(abs(a - b) * 64.0, 0.0, 1.0), 1.0);
 }
 )glsl"};
 
@@ -990,9 +989,11 @@ const float pi = 3.141592653589793;
 float distribution_ggx(vec3 n, vec3 h, float r) {
     float alpha = r * r;
     float alpha2 = alpha * alpha;
-    float nh = max(dot(n, h), 0.0);
-    float denominator = nh * nh * (alpha2 - 1.0) + 1.0;
-    return alpha2 / max(pi * denominator * denominator, 0.0000001);
+    // GLSL: r=0 在主函数单独处理。保留法向入射处的窄峰，避免两个接近 1 的量相减。
+    float nh = clamp(dot(n, h), 0.0, 1.0);
+    float nh2 = nh * nh;
+    float denominator = (1.0 - nh2) + nh2 * alpha2;
+    return alpha2 / (pi * denominator * denominator);
 }
 float radical_inverse_vdc(uint bits) {
     bits = (bits << 16u) | (bits >> 16u);
@@ -1111,7 +1112,7 @@ vec2 integrate_brdf(float nv, float r) {
         vec3 l = normalize(2.0 * dot(v, h) * h - v);
         float nl = max(l.z, 0.0);
         float nh = max(h.z, 0.0);
-        float vh = max(dot(v, h), 0.0);
+        float vh = clamp(dot(v, h), 0.0, 1.0);
         if (nl > 0.0) {
             float g = geometry_ibl(nv, r) * geometry_ibl(nl, r);
             float g_visible = g * vh / max(nh * nv, 0.000001);
@@ -1238,7 +1239,174 @@ std::vector<material_mesh> load_pbr_model(gpu_resources& resources) {
     std::cout << "PBR meshes: " << result.size() << '\n';
     return result;
 }
-/** @brief 完整分割求和 IBL：五贴图、导入模型、第二环境与预计算诊断模式。 */
+enum class comparison {
+    fine_mips,
+    coarse_mips,
+    seams,
+    difference,
+    source_filter,
+    lut,
+    add_specular,
+    specular_only,
+    fresnel,
+    environments,
+    materials,
+    sculpture
+};
+
+struct page {
+    const char* title;
+    comparison subject;
+};
+
+/** @brief 逐页隔离预过滤、BRDF 系数、光照分量与环境输入。 */
+constexpr std::array<page, 12> pages{{
+    {"1/12  Prefilter: mip 0 | LOD 1.2", comparison::fine_mips},
+    {"2/12  Prefilter: mip 2 | mip 4", comparison::coarse_mips},
+    {"3/12  Seamless: off | on (mip 4)", comparison::seams},
+    {"4/12  Mip 2: source LOD 0 | abs difference x64", comparison::difference},
+    {"5/12  Source: LOD 0 | PDF-based LOD", comparison::source_filter},
+    {"6/12  LUT: RG = A,B | 0.04 A + B", comparison::lut},
+    {"7/12  Direct + diffuse IBL | Add specular IBL", comparison::add_specular},
+    {"8/12  Specular IBL only | Full lighting", comparison::specular_only},
+    {"9/12  LUT: F A + B | F0 A + B", comparison::fresnel},
+    {"10/12  Grid: loft | studio", comparison::environments},
+    {"11/12  Materials: loft | studio", comparison::materials},
+    {"12/12  Sculpture: loft | studio", comparison::sculpture},
+}};
+std::size_t page_index{0U};
+
+/** @brief 保持同类场景的取景一致，切换到模型或天空盒时重新构图。 */
+void reset_camera() {
+    const comparison subject{pages[page_index].subject};
+    const float distance{subject == comparison::materials   ? 17.0F
+                         : subject == comparison::sculpture ? 11.0F
+                                                            : 27.0F};
+    point_camera({0.0F, 0.0F, distance}, {0.0F, 0.0F, 0.0F});
+    if (subject == comparison::fine_mips || subject == comparison::coarse_mips ||
+        subject == comparison::seams || subject == comparison::difference)
+        point_camera({0.0F, 0.0F, 0.0F}, {-1.0F, 0.0F, -1.0F});
+    field_of_view = 45.0F;
+    first_mouse = true;
+}
+
+/** @brief 标题由左到右列出两个视口的设置。 */
+void update_title(GLFWwindow* window) {
+    const std::string title{std::string{"Specular IBL  "} + pages[page_index].title +
+                            "    Space: next    R: reset    Esc: exit"};
+    // GLFW: 字符串只需在设置窗口标题期间保持有效。
+    glfwSetWindowTitle(window, title.c_str());
+}
+
+/** @brief 只处理首次按下，避免系统的按键重复事件导致连翻多页。 */
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS)
+        return;
+    if (key == GLFW_KEY_SPACE) {
+        page_index = (page_index + 1U) % pages.size();
+        reset_camera();
+        update_title(window);
+    } else if (key == GLFW_KEY_R) {
+        reset_camera();
+    } else if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 先让渲染循环退出，再按顺序释放资源与上下文。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
+
+/** @brief 绘制预计算结果；返回 false 时由调用者绘制材质场景。 */
+bool draw_preview(comparison subject, bool left, const shader_program& sky,
+                  const shader_program& difference, const shader_program& screen, const mesh& cube,
+                  const mesh& quad, const glm::mat4& view, const glm::mat4& projection,
+                  GLuint prefiltered, GLuint base_only, GLuint brdf) {
+    switch (subject) {
+        case comparison::fine_mips:
+            draw_sky(sky, cube, view, projection, prefiltered, left ? 0.0F : 1.2F);
+            break;
+        case comparison::coarse_mips:
+            draw_sky(sky, cube, view, projection, prefiltered, left ? 2.0F : 4.0F);
+            break;
+        case comparison::seams:
+            // OpenGL: 无缝过滤是上下文状态，只在左侧采样期间关闭。
+            if (left)
+                glDisable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+            draw_sky(sky, cube, view, projection, prefiltered, 4.0F);
+            if (left)
+                glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+            break;
+        case comparison::difference:
+            if (left) {
+                draw_sky(sky, cube, view, projection, base_only, 2.0F);
+            } else {
+                glUseProgram(difference.id);
+                set_mat4(difference, "view", glm::mat4{glm::mat3{view}});
+                set_mat4(difference, "projection", projection);
+                set_int(difference, "base_only", 0);
+                set_int(difference, "filtered", 1);
+                bind_texture(0, base_only, GL_TEXTURE_CUBE_MAP);
+                bind_texture(1, prefiltered, GL_TEXTURE_CUBE_MAP);
+                draw_mesh(cube);
+            }
+            break;
+        case comparison::lut:
+            glUseProgram(screen.id);
+            set_int(screen, "image", 0);
+            set_int(screen, "show_response", !left);
+            bind_texture(0, brdf);
+            draw_mesh(quad);
+            break;
+        default:
+            return false;
+    }
+    return true;
+}
+
+/** @brief 两侧共用几何与材质，只按页切换光照、查找表权重或环境。 */
+void draw_scene(comparison subject, bool left, const shader_program& program,
+                const shader_program& sky, const mesh& cube, const mesh& sphere,
+                const std::array<material_maps, 5>& materials, std::span<const material_mesh> model,
+                const glm::mat4& view, const glm::mat4& projection,
+                const std::array<environment_maps, 2>& environments, GLuint base_only,
+                GLuint brdf) {
+    const bool dual{subject == comparison::environments || subject == comparison::materials ||
+                    subject == comparison::sculpture};
+    const auto& env{environments[dual && !left ? 1U : 0U]};
+    const bool base_level{subject == comparison::source_filter && left};
+    const bool only_specular{subject == comparison::specular_only && left};
+    glUseProgram(program.id);
+    setup_surface(program, view, projection);
+    set_int(program, "irradiance_map", 5);
+    set_int(program, "prefilter_map", 6);
+    set_int(program, "brdf_lut", 8);
+    bind_texture(5, env.irradiance, GL_TEXTURE_CUBE_MAP);
+    bind_texture(6, base_level ? base_only : env.prefilter, GL_TEXTURE_CUBE_MAP);
+    bind_texture(8, brdf);
+    set_int(program, "specular_enabled", !(subject == comparison::add_specular && left));
+    set_int(program, "ambient_mode", !only_specular);
+    set_int(program, "direct_enabled", !only_specular);
+    set_int(program, "use_roughness_fresnel", subject == comparison::fresnel && left);
+    if (subject == comparison::materials) {
+        set_int(program, "textured", 1);
+        for (std::size_t i{0U}; i < materials.size(); ++i) {
+            bind_material(materials[i]);
+            draw_object(program, sphere,
+                        model_matrix({(static_cast<float>(i) - 2.0F) * 2.6F, 0.0F, 0.0F},
+                                     {1.0F, 1.0F, 1.0F}));
+        }
+    } else if (subject == comparison::sculpture) {
+        set_int(program, "textured", 1);
+        for (const auto& part : model) {
+            bind_material(materials[part.material]);
+            draw_object(program, part.geometry,
+                        model_matrix({0.0F, 0.0F, 0.0F}, {1.0F, 1.0F, 1.0F}, 0.4F));
+        }
+    } else {
+        draw_grid(program, sphere);
+    }
+    draw_sky(sky, cube, view, projection, env.environment, 0.0F);
+}
+
+/** @brief 五级预过滤与 BRDF 积分贴图在首帧之前生成，翻页不重复积分。 */
 int run(GLFWwindow* window) {
     gpu_resources resources{};
     const mesh sphere{make_sphere(resources)};
@@ -1249,9 +1417,8 @@ int run(GLFWwindow* window) {
                                               "projection",      "camera_pos",
                                               "albedo",          "metallic",
                                               "roughness",       "ao",
-                                              "textured",        "normal_mapping",
-                                              "display_mode",    "ambient_mode",
-                                              "direct_enabled",  "emissive",
+                                              "textured",        "use_roughness_fresnel",
+                                              "ambient_mode",    "direct_enabled",
                                               "albedo_map",      "normal_map",
                                               "metallic_map",    "roughness_map",
                                               "ao_map",          "light_positions[0]",
@@ -1270,13 +1437,16 @@ int run(GLFWwindow* window) {
     const shader_program sky{make_shader(resources, sky_vertex_source, sky_fragment_source,
                                          {"projection", "view", "environment_map", "lod"})};
     const shader_program screen{make_shader(resources, screen_vertex_source, screen_fragment_source,
-                                            {"image", "hdr_image"})};
+                                            {"image", "show_response"})};
+    const shader_program difference{make_shader(resources, capture_vertex_source,
+                                                difference_fragment_source,
+                                                {"projection", "view", "base_only", "filtered"})};
     const shader_program prefilter{
         make_shader(resources, capture_vertex_source, prefilter_fragment_source,
                     {"projection", "view", "environment_map", "roughness", "filtered_sampling"})};
     const shader_program lut{make_shader(resources, screen_vertex_source, lut_fragment_source, {})};
-    for (const GLuint id :
-         {program.id, convert.id, convolution.id, sky.id, screen.id, prefilter.id, lut.id})
+    for (const GLuint id : {program.id, convert.id, convolution.id, sky.id, screen.id, prefilter.id,
+                            lut.id, difference.id})
         if (id == 0U)
             return EXIT_FAILURE;
     constexpr std::array<const char*, 5> names{"rusted_iron", "gold", "grass", "plastic", "wall"};
@@ -1289,9 +1459,11 @@ int run(GLFWwindow* window) {
     const auto model{load_pbr_model(resources)};
     if (model.empty())
         return EXIT_FAILURE;
-    // OpenGL: 关闭自动编码/剔除等状态，以服从当前渲染阶段。
+    // OpenGL: 显示变换由着色器完成，预计算必须保留线性辐亮度。
     glDisable(GL_FRAMEBUFFER_SRGB);
+    // OpenGL: 捕获和窗口渲染都保留深度测试。
     glEnable(GL_DEPTH_TEST);
+    // OpenGL: 预过滤时允许跨面取样，接缝页再单独比较关闭的结果。
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
     const capture_target target{make_capture(resources)};
     std::array<environment_maps, 2> environments{};
@@ -1309,105 +1481,48 @@ int run(GLFWwindow* window) {
     const GLuint brdf{bake_lut(resources, target, lut, quad)};
     if (brdf == 0U)
         return EXIT_FAILURE;
-    GLuint unfiltered{0U};
-    int mode{0};
-    int previous_mode{-1};
-    bool previous_space{false};
-    // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // 只改源图的采样层，输出尺寸、样本序列和粗糙度均保持一致。
+    const GLuint base_only{
+        bake_specular(resources, target, cube, prefilter, environments[0].environment, false)};
+    if (base_only == 0U)
+        return EXIT_FAILURE;
+    reset_camera();
+    update_title(window);
+    // GLFW: 将预计算时间排除在相机的第一帧间隔之外。
     double last_time{glfwGetTime()};
-    // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+    // GLFW: Esc 和窗口关闭事件均会设置关闭标记。
     while (glfwWindowShouldClose(window) == GLFW_FALSE) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
         const double now{glfwGetTime()};
         process_input(window, static_cast<float>(now - last_time));
         last_time = now;
-        if (key_pressed(window, GLFW_KEY_SPACE, previous_space))
-            mode = (mode + 1) % 13;
-        if (mode != previous_mode) {
-            point_camera({0.0F, 0.0F,
-                          (mode == 3 || mode == 12) ? 12.0F
-                          : mode == 4               ? 11.0F
-                                                    : 27.0F},
-                         {0.0F, 0.0F, 0.0F});
-            if ((mode >= 6 && mode <= 8) || mode == 11)
-                point_camera({0.0F, 0.0F, 0.0F}, {-1.0F, 0.0F, -1.0F});
-            previous_mode = mode;
-        }
-        if (mode == 10 && unfiltered == 0U) {
-            unfiltered = bake_specular(resources, target, cube, prefilter,
-                                       environments[0].environment, false);
-            if (unfiltered == 0U)
-                return EXIT_FAILURE;
-        }
-        if (mode == 11)
-            glDisable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
-        else
-            glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
         int width{0};
         int height{0};
-        // GLFW: 读取窗口实际帧缓冲像素尺寸，用于恢复窗口阶段的视口。
+        // GLFW: 使用帧缓冲的实际像素数，两个视口取相同的边长。
         glfwGetFramebufferSize(window, &width, &height);
-        // GLFW: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
-        if (width <= 0 || height <= 0) {
+        if (width < 2 || height < 1) {
+            // GLFW: 无法容纳两个视口时等待窗口事件。
             glfwWaitEvents();
             continue;
         }
-        const auto& env{environments[mode == 5 || mode == 12 ? 1U : 0U]};
+        const int size{std::min(width / 2, height)};
+        const int left{(width - 2 * size) / 2};
+        const int bottom{(height - size) / 2};
         const glm::mat4 view{
             glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
         const glm::mat4 projection{
-            glm::perspective(glm::radians(field_of_view),
-                             static_cast<float>(width) / static_cast<float>(height), 0.1F, 100.0F)};
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, width, height);
-        glEnable(GL_DEPTH_TEST);
-        // OpenGL: 在当前上下文中配置或使用此阶段的资源与状态；失败由初始化检查或帧末错误检查报告。
+            glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
+        // OpenGL: 暗色背景同时覆盖视口之外的留白。
         glClearColor(0.015F, 0.02F, 0.03F, 1.0F);
+        // OpenGL: glViewport 不限制清屏范围，每帧只在第一侧绘制前清除。
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glUseProgram(program.id);
-        setup_surface(program, view, projection);
-        set_int(program, "irradiance_map", 5);
-        set_int(program, "prefilter_map", 6);
-        set_int(program, "brdf_lut", 8);
-        bind_texture(5, env.irradiance, GL_TEXTURE_CUBE_MAP);
-        bind_texture(6, mode == 10 ? unfiltered : env.prefilter, GL_TEXTURE_CUBE_MAP);
-        bind_texture(8, brdf);
-        set_int(program, "specular_enabled", mode != 1);
-        set_int(program, "ambient_mode", mode != 2);
-        set_int(program, "direct_enabled", mode != 2);
-        if (mode == 3 || mode == 12) {
-            set_int(program, "textured", 1);
-            for (std::size_t i{0U}; i < materials.size(); ++i) {
-                bind_material(materials[i]);
-                draw_object(program, sphere,
-                            model_matrix({(static_cast<float>(i) - 2.0F) * 2.6F, 0.0F, 0.0F},
-                                         {1.0F, 1.0F, 1.0F}));
-            }
-        } else if (mode == 4) {
-            set_int(program, "textured", 1);
-            for (const auto& part : model) {
-                bind_material(materials[part.material]);
-                draw_object(program, part.geometry,
-                            model_matrix({0.0F, 0.0F, 0.0F}, {1.0F, 1.0F, 1.0F}, 0.4F));
-            }
-        } else {
-            draw_grid(program, sphere);
-        }
-        const bool prefilter_view{(mode >= 6 && mode <= 8) || mode == 11};
-        if (prefilter_view) {
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            draw_sky(sky, cube, view, projection, env.prefilter,
-                     mode == 11 ? 4.0F : static_cast<float>(mode - 6) * 2.0F);
-        } else
-            draw_sky(sky, cube, view, projection, env.environment, 0.0F);
-        if (mode == 9) {
-            glDisable(GL_DEPTH_TEST);
-            glUseProgram(screen.id);
-            set_int(screen, "image", 0);
-            set_int(screen, "hdr_image", 0);
-            bind_texture(0, brdf);
-            draw_mesh(quad);
+        const comparison subject{pages[page_index].subject};
+        for (int side{0}; side < 2; ++side) {
+            glViewport(left + side * size, bottom, size, size);
+            const bool left_side{side == 0};
+            if (!draw_preview(subject, left_side, sky, difference, screen, cube, quad, view,
+                              projection, environments[0].prefilter, base_only, brdf))
+                draw_scene(subject, left_side, program, sky, cube, sphere, materials, model, view,
+                           projection, environments, base_only, brdf);
         }
         if (!finish_frame(window))
             return EXIT_FAILURE;
@@ -1460,6 +1575,8 @@ int main() {
 #endif
     // GLFW: 注册物理像素尺寸变化通知。
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    // GLFW: 短按即使发生在两帧之间，也会由回调接收。
+    glfwSetKeyCallback(window, key_callback);
     // GLFW: 注册鼠标移动回调以更新视角。
     glfwSetCursorPosCallback(window, mouse_callback);
     // GLFW: 注册滚轮回调以修改 FOV。
