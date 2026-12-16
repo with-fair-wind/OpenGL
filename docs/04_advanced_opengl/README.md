@@ -2,7 +2,7 @@
 
 本章学习深度与模板测试、混合、面剔除、帧缓冲、立方体贴图、缓冲数据、GLSL、几何着色器、实例化和抗锯齿。
 
-本章有 11 篇教程、11 个主示例，共 48 页左右对照。第 8–10 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
+本章有 11 篇教程、11 个主示例，共 48 页左右对照。第 8–10 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
 
 ## 篇章列表
 

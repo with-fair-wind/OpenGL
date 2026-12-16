@@ -143,11 +143,13 @@ void main()
 
 你可以看到，我们在顶点着色器中将 `vertex_color` 声明为 `vec3` 输出，并在片段着色器中声明了相应的输入。由于它们的名字、类型和插值限定相同，片段着色器中的 `vertex_color` 就和顶点着色器中的输出对应了。由于我们在顶点着色器中将颜色设置为暗红色，最终的片段也是暗红色。文件版会把颜色乘以亮度 `brightness`，这里的亮度为 1。
 
-假设将顶点副本保存为仓库根目录下的 `build/solid_red.vs`。使用“本仓库示例”中的构建方式生成文件版目标，再在仓库根目录运行下面的命令。
+假设将顶点着色器副本保存为仓库根目录下的 `build/solid_red.vs`。使用“本仓库示例”中的构建方式生成文件版目标，再在仓库根目录运行下面的命令。
 
 ```powershell
-.\build\mingw-gcc-debug\apps\01_getting_started\03_shaders\01_getting_started__03_shaders_files.exe .\build\solid_red.vs .\apps\01_getting_started\03_shaders\files\triangle.fs
+.\build\mingw-gcc-debug\apps\01_getting_started\03_shaders\01_getting_started__03_shaders_files.exe
 ```
+
+刚启动时，三角形的颜色在三个顶点之间渐变。从文件资源管理器把 `solid_red.vs` 拖入窗口，片段着色器仍使用默认的 `triangle.fs`。加载成功后，三个顶点输出同一种颜色，整个三角形就变成了暗红色。
 
 ![原教程的暗红色三角形](../img/01/05/shaders.png)
 
@@ -266,7 +268,7 @@ void main()
 
 uniform 对于设置一个在渲染迭代中会改变的参数是非常有用的工具，它也是一个在程序和着色器间数据交互的很好工具。但假如我们打算为每个顶点设置一个颜色的时候该怎么办？这种情况下，我们就要通过 uniform 提供一组颜色，并让着色器为每个顶点选出对应的颜色。在这一问题上更好的解决方案是在顶点属性中包含更多的数据，这是我们接下来要做的事情。
 
-> **常见误解：** 如果在一次绘制前连续给同一个颜色 uniform 写三次，绘制时会使用最后写入的值。要让三个顶点各有自己的颜色，可以在顶点属性中分别保存它们的颜色。
+> **常见误解：** 「给同一个 uniform 写三次，就能为三个顶点分别指定颜色。」如果在一次绘制前连续给同一个颜色 uniform 写三次，绘制时会使用最后写入的值。要让三个顶点各有自己的颜色，可以在顶点属性中分别保存它们的颜色。
 
 > **进阶（uniform 位置缓存）：** **链接成功后查询一次位置，绘制时复用。** 原例把查询写进循环，方便把查位置和写颜色连起来看。这里把查询提前到初始化阶段，渲染循环直接使用 `color_location`。这样反复变化的是颜色值，名称查找只做一次。若程序成功重新链接，要为新的链接结果重新取得位置，再上传绘制所需的值。
 
@@ -277,9 +279,8 @@ uniform 对于设置一个在渲染迭代中会改变的参数是非常有用的
 ```c++
     constexpr std::array<float, 18> vertices{
         // 位置坐标            // 顶点颜色
-        -0.5F, -0.5F, 0.0F, 1.0F, 0.15F, 0.15F,
-        0.5F, -0.5F, 0.0F, 0.15F, 0.90F, 0.35F,
-        0.0F, 0.5F, 0.0F, 0.20F, 0.45F, 1.0F,
+        -0.5F, -0.5F, 0.0F,  1.0F, 0.15F, 0.15F, 0.5F,  -0.5F, 0.0F,
+        0.15F, 0.90F, 0.35F, 0.0F, 0.5F,  0.0F,  0.20F, 0.45F, 1.0F,
     };
 ```
 
@@ -327,8 +328,8 @@ void main()
     glEnableVertexAttribArray(0);
 
     // OpenGL: attribute 1 解释顶点颜色，偏移 3 个 float 后读取同一份 VBO 中的数据。
-    glVertexAttribPointer(
-        1, 3, GL_FLOAT, GL_FALSE, vertex_stride, reinterpret_cast<const void*>(color_offset));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, vertex_stride,
+                          reinterpret_cast<const void*>(color_offset));
     glEnableVertexAttribArray(1);
 ```
 
@@ -386,7 +387,7 @@ public:
                    const std::filesystem::path& fragment_path);
     shader_program(const shader_program&) = delete;
     shader_program& operator=(const shader_program&) = delete;
-    `shader_program();
+    ~shader_program();
 
     void use() const;
     void set_float(const char* name, float value) const;
@@ -547,7 +548,7 @@ Uniform 的 setter 函数也很类似。它先查询位置，再查这个活动 
 
 ```c++
 std::unique_ptr<shader_program> load_shader(const std::filesystem::path& vertex_path,
-                                           const std::filesystem::path& fragment_path) {
+                                            const std::filesystem::path& fragment_path) {
     auto shader{std::make_unique<shader_program>(vertex_path, fragment_path)};
     shader->use();
     shader->set_float("brightness", 1.0F);

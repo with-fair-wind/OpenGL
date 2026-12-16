@@ -167,7 +167,7 @@ $$
 \begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix}
 $$
 
-矩阵通过 (i, j) 索引，i 是行，j 是列，所以上面的矩阵叫 2×3 矩阵（3 列 2 行），也叫做矩阵的**维度**（Dimension）。这与索引 2D 图形时的 (x, y) 相反：元素 4 的索引是 (2, 1)（第二行，第一列）。
+这里的行、列都从 1 开始编号。矩阵通过 (i, j) 索引，i 是行，j 是列，所以上面的矩阵叫 2×3 矩阵（3 列 2 行），也叫做矩阵的**维度**（Dimension）。这与索引 2D 图形时的 (x, y) 相反：元素 4 的索引是 (2, 1)（第二行，第一列）。如果同样从 1 开始编号，写成先列后行的图像坐标就是 (1, 2)。
 
 ### 矩阵的加减
 
@@ -197,7 +197,7 @@ $$
 
 ### 矩阵的数乘
 
-矩阵与标量相乘同样是每个元素分别乘以该标量。这也是「标量」（Scalar）名称的由来——它用自身的值**缩放**（Scale）矩阵的所有元素：
+矩阵与标量相乘同样是每个元素分别乘以该标量。可以把标量（Scalar）的作用理解为按相同的倍数**缩放**（Scale）矩阵的所有元素。
 
 $$
 \color{green}2 \cdot \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} = \begin{bmatrix} \color{green}2 \cdot 1 & \color{green}2 \cdot 2 \\ \color{green}2 \cdot 3 & \color{green}2 \cdot 4 \end{bmatrix} = \begin{bmatrix} 2 & 4 \\ 6 & 8 \end{bmatrix}

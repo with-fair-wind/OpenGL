@@ -2,7 +2,7 @@
 
 本章对应 [LearnOpenGL](https://learnopengl.com/) 的 Lighting 部分。从光源颜色和物体颜色出发，逐步加入材质、贴图和多种光源。
 
-本章有 7 篇教程、6 个主示例，共 22 页左右对照。末篇《复习》没有独立程序。第 5–6 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。
+本章有 7 篇教程、6 个主示例，共 22 页左右对照。末篇《复习》没有独立程序。第 5–6 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)和[待验收项](coverage.md#待验收项)。
 
 正文以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、规范及本仓库实现核校。
 

@@ -478,8 +478,10 @@ void main()
 
 ## 练习
 
+下面是本仓库为 `03_model` 补充的练习。
+
 - 在 `process_node` 中打印每个节点的 `mTransformation` 和累积变换，检查 `stage.obj` 导入后是否都为单位矩阵。
-- 给 stage 换一个会旋转的 model 矩阵（`glm::rotate(model, time, up)`），观察「地面转起来」的效果——顺便体会烘焙变换与运行时变换的等价性。
+- 选择舞台场景，把传给 `draw_model` 的第三个参数 `world` 从单位矩阵换成随时间绕 Y 轴旋转的矩阵，观察「地面转起来」的效果。再选定一个角度，比较把同一个变换预先应用到顶点和法线与绘制时使用 `world * mesh.transform` 的结果，注意别把变换应用两次。
 - 把 `stage.mtl` 里 `octa_plain` 的 `Kd` 改成别的颜色（如 `1.0 0.2 0.2`），重新运行验证回退纹理的颜色来源。
 - 在 `load_material_textures` 中打印每次查找的路径和对象名，验证包身与翻盖确实共用一张图。再试着只在资源副本中把翻盖改用 `tan.ppm`，预测上传次数和缓存命中次数会怎样变化。
 
@@ -511,4 +513,4 @@ cmake --build --preset mingw-gcc-debug
 - **局部（资源组织）**：`assets/models/<name>/` 下 OBJ + MTL + PPM 自包含；OBJ 和 MTL 可直接用文本编辑器阅读，PPM 使用二进制像素数据。
 - **整体（三章汇合）**：模型文件 → Assimp 统一数据模型 → Model/Mesh 封装 → 光照章节的冯氏光照 + 贴图材质管线 → 屏幕。至此入门三部曲（Getting Started / Lighting / Model Loading）闭环：**能开窗口、能打光照、能加载模型**。下一步的 Advanced OpenGL 章节将深入管线的更深处——深度测试、模板测试、混合、帧缓冲、实例化渲染等。
 
-下一章：[高级 OpenGL：深度测试](../04_advanced_opengl/01_depth_testing.md)。
+下一节：[高级 OpenGL：深度测试](../04_advanced_opengl/01_depth_testing.md)。

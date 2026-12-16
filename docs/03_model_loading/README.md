@@ -2,7 +2,7 @@
 
 本章对应 [LearnOpenGL](https://learnopengl.com/) 的 Model Loading 部分，依次学习场景导入、单个网格的绘制和多网格模型的加载。
 
-本章有 3 篇教程、3 个主示例，共 7 页左右对照。第 7 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。
+本章有 3 篇教程、3 个主示例，共 7 页左右对照。第 7 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)和[待验收项](coverage.md#待验收项)。
 
 正文以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、Assimp 与本仓库实现核校。
 

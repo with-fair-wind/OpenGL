@@ -32,10 +32,9 @@
 
 ## main 函数：初始化 GLFW 与上下文请求
 
-接下来我们创建 `main` 函数，并在这里初始化 GLFW，准备创建窗口：
+接下来我们创建 `main` 函数，并在这里初始化 GLFW，准备创建窗口。下面是 `int main()` 函数开头的初始化代码。
 
 ```c++
-int main() {
     // GLFW: 初始化窗口系统，成功后才能创建窗口。
     if (glfwInit() != GLFW_TRUE) {
         std::cerr << "Failed to initialize GLFW\n";
@@ -224,7 +223,6 @@ while (窗口还没有被请求关闭) {
     glfwTerminate();
 
     return EXIT_SUCCESS;
-}
 ```
 
 **一句话核心：渲染循环结束后先销毁窗口及其上下文，再终止 GLFW。**

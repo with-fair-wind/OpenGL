@@ -135,4 +135,4 @@ while (glfwWindowShouldClose(window) == GLFW_FALSE) {
 
 恭喜完成本章！去实验、去破坏、去重建，然后带着这套「数据流思维」进入光照章节吧。
 
-下一章：[02 Lighting 光照](../02_lighting/01_colors.md)
+下一节：[02 Lighting 光照](../02_lighting/01_colors.md)

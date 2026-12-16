@@ -9,7 +9,7 @@
 | 翻译 | Krasjet |
 | 校对 | [AoZhang](https://github.com/SuperAoao) |
 
-在上一节中，我们讨论了让每个物体都拥有自己独特的材质从而对光照做出不同的反应的方法。这样能够很容易在一个光照的场景中给每个物体一个独特的外观，但这仍不能对一个物体的视觉输出提供足够多的灵活性。
+在[上一节](03_materials.md)中，我们讨论了让每个物体都拥有自己独特的材质从而对光照做出不同的反应的方法。这样能够很容易在一个光照的场景中给每个物体一个独特的外观，但这仍不能对一个物体的视觉输出提供足够多的灵活性。
 
 在上一节中，我们将整个物体的材质定义为一个整体，但现实世界中的物体通常并不只包含有一种材质，而是由多种材质所组成。想想一辆汽车：它的外壳非常有光泽，车窗会部分反射周围的环境，轮胎的光泽较弱，高光也不如车身明显，轮毂非常闪亮（如果你洗车了的话）。汽车同样会有漫反射和环境光颜色，它们在整个物体上也不会是一样的。总之，这样的物体在不同的部件上都有不同的材质属性。
 
@@ -136,7 +136,7 @@ void main()
     glUniform1i(glGetUniformLocation(object_program, "material.emission"), 2);
 ```
 
-每帧绘制各个视口时，先激活纹理单元，再绑定纹理。第 1 页右侧只用漫反射贴图，镜面系数仍固定为 0.5。
+每帧绘制各个视口时，先激活纹理单元，再绑定纹理。接下来的两个 `glUniform1i` 调用分别告诉片段着色器是否使用漫反射贴图和镜面光贴图。第 1 页右侧只用漫反射贴图，镜面系数仍固定为 0.5。
 
 ```c++
             // OpenGL: 激活相应单元，再绑定这个视口使用的纹理。
@@ -147,6 +147,9 @@ void main()
             glActiveTexture(GL_TEXTURE2);
             glBindTexture(GL_TEXTURE_2D, emission_map);
             glUniform1i(glGetUniformLocation(object_program, "use_diffuse_map"),
+                        parameters.diffuse_map);
+            glUniform1i(glGetUniformLocation(object_program, "use_specular_map"),
+                        parameters.specular_map);
 ```
 
 > **本仓库示例**　按页选择使用常量还是采样值。这里是第 1 页两侧共用的片段着色器中的选择逻辑。左边用珊瑚色，右边保留上面取到的 `diffuse_sample`。
@@ -274,7 +277,7 @@ void main()
 
 通过使用漫反射和镜面贴图，我们可以给相对简单的物体添加大量的细节。我们甚至可以使用**法线/凹凸贴图**（Normal/Bump Map）或者**反射贴图**（Reflection Map）给物体添加更多的细节，但这些将会留到之后的教程中。
 
-## 练习
+### 练习
 
 - 调整光源的环境光、漫反射和镜面光向量，看看它们如何影响箱子的视觉输出。
 

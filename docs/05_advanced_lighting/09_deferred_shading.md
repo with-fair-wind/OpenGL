@@ -83,7 +83,7 @@ flowchart LR
     绘制铺屏四边形
 ```
 
-对于每一个片段我们需要储存一个**位置**向量、一个**法向量**、一个**颜色**向量和一个镜面强度值。我们可以再次使用**多渲染目标**在一次几何处理中写入多个颜色缓冲，在之前的[泛光教程](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/05%20Advanced%20Lighting/07%20Bloom.md)中我们也简单地提及了它。
+对于每一个片段我们需要储存一个**位置**向量、一个**法向量**、一个**颜色**向量和一个镜面强度值。我们可以再次使用**多渲染目标**在一次几何处理中写入多个颜色缓冲，在之前的[泛光教程](08_bloom.md)中我们也简单地提及了它。
 
 对于几何处理阶段，我们首先需要初始化一个帧缓冲对象，我们很直观地称它为 `g_buffer`。它包含多个颜色缓冲和一个单独的深度/模板渲染缓冲对象。对于位置和法线，我们希望使用高精度的纹理（每分量 16 或 32 位的浮点数），而对于反照率和镜面强度，使用每分量 8 位的无符号归一化定点数就够了。
 
@@ -334,7 +334,7 @@ void main() {
 
 你可以在以下位置找到原演示的完整[源代码](http://learnopengl.com/code_viewer.php?code=advanced-lighting/deferred)，和几何渲染阶段的[顶点](http://learnopengl.com/code_viewer.php?code=advanced-lighting/deferred_geometry&type=vertex)和[片段](http://learnopengl.com/code_viewer.php?code=advanced-lighting/deferred_geometry&type=fragment)着色器，还有光照渲染阶段的[顶点](http://learnopengl.com/code_viewer.php?code=advanced-lighting/deferred&type=vertex)和[片段](http://learnopengl.com/code_viewer.php?code=advanced-lighting/deferred&type=fragment)着色器。
 
-这种单层 G 缓冲只记录最近表面，不能直接表达一般透明[混合](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/03%20Blending.md)所需要的多个深度层；也难以用少量固定通道表达任意材质模型。可将材质编号或额外参数打包进去，但会改变存储与程序组织。常见做法是延迟处理适合的物体，再正向处理透明、特殊材质或光源标记。
+这种单层 G 缓冲只记录最近表面，不能直接表达一般透明[混合](../04_advanced_opengl/03_blending.md)所需要的多个深度层；也难以用少量固定通道表达任意材质模型。可将材质编号或额外参数打包进去，但会改变存储与程序组织。常见做法是延迟处理适合的物体，再正向处理透明、特殊材质或光源标记。
 
 为了克服这些缺点，特别是混合的问题，我们通常把渲染器分成两个部分。一个是延迟渲染的部分，另一个是专门为了混合或其他不适合这条延迟渲染管线的着色效果而设计的正向渲染部分。为了展示这是如何工作的，我们将用一个特殊的着色器把光源画成输出灯光颜色的小立方体。
 
@@ -364,7 +364,7 @@ void main() {
 
 解决方法是把几何遍留下的深度复制到正向绘制所在的目标，再启用深度测试。本仓库在两个自建目标间复制，它们都显式使用相同 D24S8 和尺寸；这样避免假设窗口默认深度格式恰好匹配。
 
-我们可以使用 `glBlitFramebuffer` 把一个帧缓冲中指定区域的内容复制到另一个帧缓冲的指定区域。还记得我们在[抗锯齿](http://learnopengl-cn.readthedocs.org/zh/latest/04%20Advanced%20OpenGL/11%20Anti%20Aliasing/)教程中用它解析多重采样帧缓冲吗？这里也是一样，我们要指定一个读帧缓冲（Read Framebuffer）和一个绘制帧缓冲（Draw Framebuffer）。下面这段代码在刚才绘制立方体的代码之前执行。
+我们可以使用 `glBlitFramebuffer` 把一个帧缓冲中指定区域的内容复制到另一个帧缓冲的指定区域。还记得我们在[抗锯齿](../04_advanced_opengl/11_anti_aliasing.md)教程中用它解析多重采样帧缓冲吗？这里也是一样，我们要指定一个读帧缓冲（Read Framebuffer）和一个绘制帧缓冲（Draw Framebuffer）。下面这段代码在刚才绘制立方体的代码之前执行。
 
 ```cpp
                 if (current != stage::no_depth) {
@@ -400,7 +400,7 @@ void main() {
 
 ### 计算一个光源的体积或半径
 
-为了得到光体积的半径，我们要选一个可以认为已经足够暗的亮度，比如 0.03。回想一下在[投光物](http://learnopengl-cn.readthedocs.org/zh/latest/02%20Lighting/05%20Light%20casters/)这一节中介绍的衰减方程。把它乘上光源强度 $I$，就得到距离 $d$ 处的强度估计。
+为了得到光体积的半径，我们要选一个可以认为已经足够暗的亮度，比如 0.03。回想一下在[投光物](../02_lighting/05_light_casters.md)这一节中介绍的衰减方程。把它乘上光源强度 $I$，就得到距离 $d$ 处的强度估计。
 
 $$F(d)=\frac{I}{K_c+K_ld+K_qd^2}.$$
 

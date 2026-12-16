@@ -2,7 +2,7 @@
 
 本章接续高级光照，按理论 → 直接光照 → 漫反射 IBL → 镜面 IBL 学习。本地沿用英文主线顺序编号为 06，对应中文底本的第 07 章。
 
-本章有 4 篇教程、3 个主示例，共 22 页左右对照。《理论》没有独立程序。第 16–18 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
+本章有 4 篇教程、3 个主示例，共 22 页左右对照。《理论》没有独立程序。第 16–18 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
 
 | 篇目 | 核心内容 | 实际目标与页码 |
 | --- | --- | --- |

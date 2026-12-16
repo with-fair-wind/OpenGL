@@ -8,10 +8,30 @@
 
 ## 待验收项
 
-- **内容**　对照底本复审状态设置顺序、帧缓冲卷积、几何着色器三组案例、小行星带和 MSAA 解析。保留后视镜、反射遮罩等练习，动态环境捕获按原文作为概念说明。
+- **内容**　[第 20 批复审](#第-20-批内容复审)待人工审核。重点看多级标题、天空盒译注和多采样解析。动态环境捕获仍是概念说明。
 - **实现**　同一版本回归 48 页，重点复核相机与缩放、无默认 MSAA 时的提示、附件分配失败处理。十万实例已有绘制记录，未做帧率基准。
 
-[第 19 批盘点](../../README.md#验证范围)核对了目录、目标、页码和本地引用。以下证据来自各自批次，整章最终验收仍待完成。
+## 第 20 批内容复审
+
+以[第 19 批](../../README.md#验证范围)提交 `f7ccb98` 为基准，按固定中文底本检查 11 篇的 74 项标题和媒体顺序。123 段源码摘录逐字匹配对应文件，73 处底本媒体引用的文件内容与固定版本一致。
+
+| 教程 | 源码摘录 | 底本媒体引用 | 复审要点与修订 |
+|---|---:|---:|---|
+| [01 深度测试](01_depth_testing.md) | 8 | 7 | 核对比较函数、深度写入、深度可视化及共面冲突。 |
+| [02 模板测试](02_stencil_testing.md) | 10 | 3 | 核对模板比较、写掩码、描边两遍绘制与状态恢复。 |
+| [03 混合](03_blending.md) | 11 | 12 | 核对草叶丢弃、透明混合、深度写入和玻璃绘制顺序。 |
+| [04 面剔除](04_face_culling.md) | 2 | 3 | 区分修改正面判定和重排顶点。顺时针重排仍是原练习。 |
+| [05 帧缓冲](05_framebuffers.md) | 13 | 7 | 核对附件、反相、灰度与卷积，修复双核公式分隔。保留后视镜和自选核练习。 |
+| [06 立方体贴图](06_cubemaps.md) | 14 | 10 | 补回并修正天空盒距离译注。核对反射、折射与反射贴图练习的三条提示。 |
+| [07 高级数据](07_advanced_data.md) | 7 | 0 | 核对数据分段、映射、复制与顶点属性偏移。 |
+| [08 高级 GLSL](08_advanced_glsl.md) | 15 | 5 | 核对内建变量、接口块和四程序共享矩阵。用源码中的 `uniform_buffer` 说明更新目标。 |
+| [09 几何着色器](09_geometry_shader.md) | 17 | 11 | 核对点到房子、模型爆破和法线可视化的输入输出及图元结束位置。 |
+| [10 实例化](10_instancing.md) | 16 | 5 | 修复开头粘连，恢复模型加载回链。核对实例编号、属性除数与小行星矩阵占用的属性位置。 |
+| [11 抗锯齿](11_anti_aliasing.md) | 10 | 10 | 补回两类附件与读写目标的说明。核对默认窗口、离屏解析、灰度及逐样本读取。 |
+
+《帧缓冲》和《立方体贴图》的练习随父标题调整为 H3。《帧缓冲》底本从 H1「后期处理」直接跳到 H3「反相」「灰度」，本地把这两节列为「后期处理」的直接子节，模糊和边缘检测仍归入「核效果」。
+
+本批只做文档和源码静态复审。下列运行与画面记录来自此前各批。
 
 ## 分批验证记录
 
@@ -240,7 +260,7 @@
 | ## 核效果 | [核效果](05_framebuffers.md#核效果)（H3） | `05_framebuffers` 第 5 页，邻域与锐化 | `framebuffers_sharpen.png`、两组 3×3 矩阵、`frame_sharpen.png` | 已核对，窗口已复验 |
 | ### 模糊 | [模糊](05_framebuffers.md#模糊)（H4） | `05_framebuffers` 第 6 页，归一化模糊核 | `framebuffers_blur.png`、权重和 16、`frame_blur.png` | 已核对，窗口已复验 |
 | ### 边缘检测 | [边缘检测](05_framebuffers.md#边缘检测)（H4） | `05_framebuffers` 第 7 页，拉普拉斯核与边缘译注 | `framebuffers_edge_detection.png`、中心 −8、`frame_edges.png` | 已核对，窗口已复验 |
-| ## 练习 | [练习](05_framebuffers.md#练习)（H2） | `05_framebuffers`：原后视镜/自选核练习 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
+| ## 练习 | [练习](05_framebuffers.md#练习)（H3） | `05_framebuffers`：原后视镜/自选核练习 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已保留原练习 |
 
 图片/公式：`container.jpg`、`framebuffers_screen_texture.png`、`framebuffers_inverse.png`、`framebuffers_grayscale.png`、`framebuffers_sharpen.png`、`framebuffers_blur.png`、`framebuffers_edge_detection.png`
 
@@ -263,7 +283,7 @@
 | ## 反射 | [反射](06_cubemaps.md#反射)（H3） | `06_cubemaps` 第 3、4 页左侧，入射方向与法线 | `cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、反射向量公式、`cube_glass.png` | 已核对，窗口已复验 |
 | ## 折射 | [折射](06_cubemaps.md#折射)（H3） | `06_cubemaps` 第 3、4 页右侧，单界面折射 | `cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、斯涅尔定律与折射率表、`model_glass.png` | 已核对，窗口已复验 |
 | ## 动态环境贴图 | [动态环境贴图](06_cubemaps.md#动态环境贴图)（H3） | `06_cubemaps`：六遍捕获流程，原文概念 | 见正文 API/状态表、代码或概念步骤；本节无独立图 | 已覆盖（概念） |
-| ## 练习 | [练习](06_cubemaps.md#练习)（H2） | `06_cubemaps`：原反射图练习；三项提示 | `cubemaps_reflection_map.png`、纳米装压缩包 | 已保留原练习 |
+| ## 练习 | [练习](06_cubemaps.md#练习)（H3） | `06_cubemaps`：原反射图练习；三项提示 | `cubemaps_reflection_map.png`、纳米装压缩包 | 已保留原练习 |
 
 图片/公式：`cubemaps_sampling.png`、`cubemaps_morrowind.jpg`、`cubemaps_skybox.png`、`cubemaps_skybox_result.png`、`cubemaps_reflection_theory.png`、`cubemaps_reflection.png`、`cubemaps_reflection_backpack.png`、`cubemaps_refraction_theory.png`、`cubemaps_refraction_backpack.png`、`cubemaps_reflection_map.png`
 

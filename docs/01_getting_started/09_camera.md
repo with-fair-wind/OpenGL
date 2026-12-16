@@ -141,7 +141,11 @@ void Camera::move_right(float distance) {
 ```c++
     // GLFW: 计时的起点设在资源准备完成后，首帧不会把加载时间算成移动时间。
     double last_frame_time{glfwGetTime()};
-    while (glfwWindowShouldClose(window) == GLFW_FALSE) {
+```
+
+进入 `while` 循环后，每帧先读取当前时间，减去上一帧的时间，再把这次读数留给下一帧。
+
+```c++
         const double current_frame_time{glfwGetTime()};
         const float delta_time{static_cast<float>(current_frame_time - last_frame_time)};
         last_frame_time = current_frame_time;
@@ -219,7 +223,7 @@ void Camera::update_camera_front() {
 
 鼠标水平移动会改变偏航角，竖直移动会改变俯仰角。每次收到位置更新时，先与上次记录比较，移动越远，角度的变化就越大。
 
-首先告诉 GLFW 捕获并隐藏光标。`GLFW_CURSOR_DISABLED` 在窗口获得输入焦点时隐藏并控制系统光标，同时继续报告虚拟光标位置，所以转头时不会被窗口边缘卡住。[GLFW 光标模式](https://www.glfw.org/docs/3.4/input_guide.html#cursor_mode)
+首先告诉 GLFW 捕获并隐藏光标。窗口获得输入焦点，意思是键盘输入会送到这个窗口。例如，在默认模式下从编辑器切回示例窗口，就能用 WASD 移动摄像机。`GLFW_CURSOR_DISABLED` 在窗口获得输入焦点时隐藏并控制系统光标，同时继续报告虚拟光标位置，所以转头时不会被窗口边缘卡住。[GLFW 光标模式](https://www.glfw.org/docs/3.4/input_guide.html#cursor_mode)
 
 默认入口把相机对象的地址关联到窗口，再注册光标与滚轮回调。切换到环绕和键盘对照案例时解除鼠标与滚轮回调，同时恢复系统光标。以下摘自 `07_camera/main.cpp`。
 ```c++

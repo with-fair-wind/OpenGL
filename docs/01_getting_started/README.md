@@ -2,7 +2,7 @@
 
 从 [LearnOpenGL](https://learnopengl.com/) 的 Getting Started 开始，先创建窗口，再把顶点、着色器、纹理和摄像机放进同一条渲染管线。
 
-本章有 10 篇教程、7 个主示例，另有 1 个文件着色器教学目标和 3 个练习目标，共 11 个可执行目标。第 1–4 批已提交，详见[当前进度](coverage.md#当前进度)和[待验收项](coverage.md#待验收项)。
+本章有 10 篇教程、7 个主示例，另有 1 个文件着色器教学目标和 3 个练习目标，共 11 个可执行目标。第 1–4 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)和[待验收项](coverage.md#待验收项)。
 
 教程以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、规范及本仓库实现核校。
 

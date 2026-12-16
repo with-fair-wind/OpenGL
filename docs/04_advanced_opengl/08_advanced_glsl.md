@@ -232,7 +232,7 @@ void main()
 
 OpenGL 为我们提供了一个叫做 **Uniform 缓冲对象**（UBO）的工具。我们可以将这些变量放在一个 uniform 块中，让不同程序中的块通过同一个绑定点访问同一份缓冲数据。
 
-因为Uniform缓冲对象仍是一个缓冲，我们可以使用`glGenBuffers`取得缓冲名称，将它绑定到`GL_UNIFORM_BUFFER`缓冲目标，并将所有相关的uniform数据存入缓冲。在Uniform缓冲对象中储存数据是有一些规则的，我们将会在之后讨论它。首先，我们将使用一个简单的顶点着色器，将`projection`和`view`矩阵存储到所谓的**Uniform块**(Uniform Block)中
+因为Uniform缓冲对象仍是一个缓冲，我们可以使用`glGenBuffers`取得缓冲名称，将它绑定到`GL_UNIFORM_BUFFER`缓冲目标，并将所有相关的uniform数据存入缓冲。在Uniform缓冲对象中储存数据是有一些规则的，我们将会在之后讨论它。首先，我们将使用一个简单的顶点着色器，将`projection`和`view`矩阵存储到所谓的**Uniform块**(Uniform Block)中。
 
 ```glsl
 layout (std140) uniform Matrices {
@@ -298,7 +298,7 @@ Uniform 块的内容是储存在一个缓冲对象中的，它实际上只是一
 
 首先，我们需要调用`glGenBuffers`，取得一个缓冲对象名称。一旦我们有了一个缓冲对象，我们需要将它绑定到`GL_UNIFORM_BUFFER`目标，并调用`glBufferData`，分配足够的内存。
 
-现在，每当我们需要对缓冲更新或者写入数据，我们都会绑定到`uboExampleBlock`，并使用`glBufferSubData`来更新它的内存。我们只需要更新这个Uniform缓冲一次，所有使用这个缓冲的着色器就都使用的是更新后的数据了。但是，如何才能让OpenGL知道哪个Uniform缓冲对应的是哪个Uniform块呢？
+现在，每当我们需要更新缓冲中的数据，我们都会把 `uniform_buffer` 绑定到 `GL_UNIFORM_BUFFER` 目标，并使用`glBufferSubData`来更新它的内存。我们只需要更新这个Uniform缓冲一次，所有使用这个缓冲的着色器就都使用的是更新后的数据了。但是，如何才能让OpenGL知道哪个Uniform缓冲对应的是哪个Uniform块呢？
 
 在 OpenGL 上下文中，定义了一些**绑定点**（Binding Point）。在创建 Uniform 缓冲之后，我们将它绑定到其中一个绑定点上，并将着色器程序中的 Uniform 块关联到相同的绑定点，把它们连接到一起。
 
