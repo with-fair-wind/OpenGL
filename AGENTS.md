@@ -6,7 +6,7 @@ OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习�
 
 第 01–06 章共 45 篇教程、40 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 44 个可执行目标。第 02–06 章合计 162 页左右对照，入门章的分组案例不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
 
-第 1–18 批已提交，六章均有按固定中文底本建立的逐节映射和分批验证记录。第 19 批盘点现状。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。
+第 1–21 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
 
 ## 架构与数据流
 
@@ -29,6 +29,7 @@ OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习�
 - `conan/` — `conanfile.py` 在仓库根（不在 conan/ 下）；`conan/profiles/` 存 7 个 Conan profile（mingw-gcc、mingw-clang、msvc-ninja、msvc-ninja-multi、clang-cl、clang-cl-ninja-multi、msvc-vs2026）。
 - `assets/textures/` 和 `assets/models/` — 入门纹理、光照贴图、木箱、舞台和背包等资源。后三章还使用天空盒、小行星、带法线材质的箱子、HDR 环境和雕塑等。纹理与模型的使用范围见[光照贴图](assets/textures/lighting/README.md)、[背包](assets/models/trail_pack/README.md)及[第 04 章](assets/chapter04_resources.md)、[第 05 章](assets/chapter05_resources.md)、[第 06 章](assets/chapter06_resources.md)资源记录。
 - `docs/<章节>/` — 分章中文教程（`01_getting_started`、`02_lighting`、`03_model_loading`、`04_advanced_opengl`、`05_advanced_lighting`、`06_pbr`），每章 README 索引 + 篇章 md；`docs/img/<NN>/<篇>/` 存章节图片（含本仓库示例截图）。
+- [第 07 章实战](docs/07_in_practice/coverage.md) — 仅盘点中文底本的 15 篇文章，对应上游 `06 In Practice`。尚未编写本地教程或示例，不计入前六章统计。
 - `docs/build.md` — 权威构建参考：完整 preset 矩阵、逐工具链命令、多配置生成器说明、运行时行为（Esc/WASD/鼠标/滚轮 FOV）。
 - `src/`、`tests/`、`include/` 当前不存在，勿假设存在。
 

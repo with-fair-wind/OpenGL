@@ -2,7 +2,7 @@
 
 从 [LearnOpenGL](https://learnopengl.com/) 的 Getting Started 开始，先创建窗口，再把顶点、着色器、纹理和摄像机放进同一条渲染管线。
 
-本章有 10 篇教程、7 个主示例，另有 1 个文件着色器教学目标和 3 个练习目标，共 11 个可执行目标。第 1–4 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[窗口回归](coverage.md#第-21-批统一回归)和[待验收项](coverage.md#待验收项)。
+本章有 10 篇教程、7 个主示例，另有 1 个文件着色器教学目标和 3 个练习目标，共 11 个可执行目标。第 1–4 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[Debug 回归](coverage.md#第-21-批统一回归)、[Release 回归](coverage.md#第-22-批-release-回归)和[待验收项](coverage.md#待验收项)。
 
 教程以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、规范及本仓库实现核校。
 
@@ -51,7 +51,7 @@ cmake --build --preset mingw-gcc-debug
 | [04 纹理](06_textures.md#本仓库示例) | 当前组内的案例 | 数字键 1–5 依次选择坐标、环绕、过滤、应用和纹理单元 |
 | [05 变换](07_transformations.md#本仓库示例) | 组合变换、旋转与缩放、偏移后自转 | T 在控制台打印平移结果 |
 | [06 坐标系统](08_coordinate_systems.md#本仓库示例) | 十个立方体、倾斜平面、关闭和开启深度测试的立方体 | — |
-| [07 摄像机](09_camera.md#本仓库示例) | 自由观察、环绕、键盘固定步幅和按时间移动 | 默认用 WASD 移动、鼠标转向、滚轮改变视野 |
+| [07 摄像机](09_camera.md#本仓库示例) | 自由观察、环绕、键盘固定步幅和按时间移动 | 默认用 WASD 移动、鼠标转向、滚轮改变视野。固定步幅模式下先轻点 W，高帧率时长按可能越过场景，按空格切换模式可复位 |
 
 在 `03_shaders` 的构建目录下，运行 `01_getting_started__03_shaders_files`，可拖入单个 `.vs` 或 `.fs` 文件，也可以同时拖入一对顶点与片段着色器文件。三个练习目标是 `01_getting_started__03_shaders_exercise1`、`01_getting_started__03_shaders_exercise2` 和 `01_getting_started__03_shaders_exercise3`。
 
