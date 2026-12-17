@@ -37,6 +37,38 @@
 
 namespace {
 
+#ifdef GLAD_DEBUG
+/** @brief 保留调试回调从错误队列读出的首个错误。 */
+GLenum api_error{GL_NO_ERROR};
+
+/** @brief 记录失败的 OpenGL 调用，供纹理初始化检查。 */
+void after_gl_call(const char* name, void*, int, ...) {
+    // OpenGL: 用原始入口读取错误，避免查询本身再次触发调试回调。
+    for (GLenum error{glad_glGetError()}; error != GL_NO_ERROR; error = glad_glGetError()) {
+        if (api_error == GL_NO_ERROR) {
+            api_error = error;
+        }
+        std::cerr << "OpenGL call failed: " << name << ": " << error << '\n';
+    }
+}
+#endif
+
+/** @brief 取出本次初始化的首个错误，避免让后续贴图重复报告同一错误。 */
+GLenum take_gl_error() {
+#ifdef GLAD_DEBUG
+    return std::exchange(api_error, GL_NO_ERROR);
+#else
+    // OpenGL: 没有调试回调时，由应用读取并清空错误标志。
+    GLenum first{GL_NO_ERROR};
+    for (GLenum error{glGetError()}; error != GL_NO_ERROR; error = glGetError()) {
+        if (first == GL_NO_ERROR) {
+            first = error;
+        }
+    }
+    return first;
+#endif
+}
+
 constexpr int window_width{1000};
 constexpr int window_height{500};
 
@@ -329,17 +361,19 @@ GLuint create_texture(const std::string& path) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    // OpenGL: 使用紧密行布局，图片已统一解码为 RGBA。
+    GLint previous_unpack_alignment{};
+    // OpenGL: 保存调用方的解包设置，只对本次上传使用单字节对齐。
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previous_unpack_alignment);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     // OpenGL: glTexImage2D 把 CPU 图片数据上传到当前绑定的 GL_TEXTURE_2D 对象。
     glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, format,
                  GL_UNSIGNED_BYTE, image_data.get());
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previous_unpack_alignment);
     // OpenGL: 根据第 0 级生成缩小时所需的完整图像链。
     glGenerateMipmap(GL_TEXTURE_2D);
     // OpenGL: 上传或生成失败时不允许带着残缺的纹理进入绘制。
-    if (glGetError() != GL_NO_ERROR) {
-        std::cerr << "Failed to upload texture: " << path << '\n';
+    if (const GLenum error{take_gl_error()}; error != GL_NO_ERROR) {
+        std::cerr << "Failed to upload texture: " << path << " (OpenGL error " << error << ")\n";
         // OpenGL: 放弃本次创建的纹理，调用方负责其它已成功的对象。
         glDeleteTextures(1, &texture);
         return 0U;
@@ -500,6 +534,10 @@ int main() {
         glfwTerminate();
         return EXIT_FAILURE;
     }
+#ifdef GLAD_DEBUG
+    // OpenGL: GLAD 调试包装层在调用后记录错误，让初始化仍能判断失败。
+    glad_set_post_callback(after_gl_call);
+#endif
 
     // OpenGL: 深度测试保留每个像素前方的表面。
     glEnable(GL_DEPTH_TEST);

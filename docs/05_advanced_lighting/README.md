@@ -2,7 +2,7 @@
 
 本章承接[高级 OpenGL](../04_advanced_opengl/README.md)，学习 Blinn-Phong、Gamma、阴影、法线与视差贴图、HDR、泛光、延迟着色和 SSAO。
 
-本章有 10 篇教程、10 个主示例，共 63 页左右对照。第 11–15 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
+本章有 10 篇教程、10 个主示例，共 63 页左右对照。第 11–15 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[窗口回归](coverage.md#第-21-批统一回归)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
 
 | 篇 | 教程 | 对照页数 |
 | --- | --- | --- |

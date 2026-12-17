@@ -29,6 +29,38 @@
 
 namespace {
 
+#ifdef GLAD_DEBUG
+/** @brief 保留调试回调从错误队列读出的首个错误。 */
+GLenum api_error{GL_NO_ERROR};
+
+/** @brief 记录失败的 OpenGL 调用，供纹理初始化检查。 */
+void after_gl_call(const char* name, void*, int, ...) {
+    // OpenGL: 用原始入口读取错误，避免查询本身再次触发调试回调。
+    for (GLenum error{glad_glGetError()}; error != GL_NO_ERROR; error = glad_glGetError()) {
+        if (api_error == GL_NO_ERROR) {
+            api_error = error;
+        }
+        std::cerr << "OpenGL call failed: " << name << ": " << error << '\n';
+    }
+}
+#endif
+
+/** @brief 取出本次初始化的首个错误，避免让后续贴图重复报告同一错误。 */
+GLenum take_gl_error() {
+#ifdef GLAD_DEBUG
+    return std::exchange(api_error, GL_NO_ERROR);
+#else
+    // OpenGL: 没有调试回调时，由应用读取并清空错误标志。
+    GLenum first{GL_NO_ERROR};
+    for (GLenum error{glGetError()}; error != GL_NO_ERROR; error = glGetError()) {
+        if (first == GL_NO_ERROR) {
+            first = error;
+        }
+    }
+    return first;
+#endif
+}
+
 constexpr int window_width{800};
 constexpr int window_height{600};
 float framebuffer_aspect{static_cast<float>(window_width) / static_cast<float>(window_height)};
@@ -334,22 +366,39 @@ GLuint create_texture() {
     GLenum format{GL_RGB};
     if (channel_count == 1) {
         format = GL_RED;
+    } else if (channel_count == 2) {
+        format = GL_RG;
     } else if (channel_count == 4) {
         format = GL_RGBA;
     }
 
-    GLuint texture{0};
+    GLuint texture{0U};
+    // OpenGL: 申请名称，绑定后再配置二维纹理。
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
 
+    // OpenGL: 重复平铺，缩小时在相邻 mip 层之间过滤。
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
+    GLint previous_unpack_alignment{};
+    // OpenGL: 保存调用方的解包设置，只对本次上传使用单字节对齐。
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previous_unpack_alignment);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    // OpenGL: 上传基础层后恢复调用前的解包对齐。
     glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(format), width, height, 0, format,
                  GL_UNSIGNED_BYTE, image_data.get());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previous_unpack_alignment);
+    // OpenGL: 缩小过滤依赖完整的 mip 链。
     glGenerateMipmap(GL_TEXTURE_2D);
+    if (const GLenum error{take_gl_error()}; error != GL_NO_ERROR) {
+        std::cerr << "Failed to upload texture: " << path << " (OpenGL error " << error << ")\n";
+        // OpenGL: 删除未完成的纹理，让调用方走初始化失败路径。
+        glDeleteTextures(1, &texture);
+        return 0U;
+    }
 
     return texture;
 }
@@ -399,6 +448,10 @@ int main() {
         glfwTerminate();
         return EXIT_FAILURE;
     }
+#ifdef GLAD_DEBUG
+    // OpenGL: GLAD 调试包装层在调用后记录错误，让初始化仍能判断失败。
+    glad_set_post_callback(after_gl_call);
+#endif
 
     int framebuffer_width{};
     int framebuffer_height{};

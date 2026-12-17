@@ -10,8 +10,29 @@
 
 ## 待验收项
 
-- **内容**　[第 20 批复审](#第-20-批内容复审)待人工审核。重点看裁剪和插值补充、九段独立示例与源码的界限。早期 Code::Blocks 和 autotools 外链的在线内容仍未确认。
-- **实现**　统一回归 11 个目标。重点复测真实文件拖放和替换失败后的画面、纹理上传异常、窗口缩放及摄像机输入。既有拖放检查使用回调注入。
+- **内容**　[第 20 批复审](#第-20-批内容复审)已提交（`6101fee`）。重点看裁剪和插值补充、九段独立示例与源码的界限。早期 Code::Blocks 和 autotools 外链的在线内容仍未确认。
+- **实现**　[第 21 批回归](#第-21-批统一回归)覆盖 11 个目标，结果待审核。实际文件管理器拖放与跨屏 DPI 切换仍未验证。
+
+## 第 21 批统一回归
+
+以 `6101fee` 和第 21 批修复为基准，使用 [Windows MinGW GCC Debug](../../README.md#验证范围) 与 GTX 1660。11 个目标均无参数启动，客户区从 800×600 缩至 649×503 后恢复，Esc 退出码均为 0，标准错误为空。
+
+| 目标后缀 | 窗口操作与画面 |
+|---|---|
+| [`01_hello_window`](../../apps/01_getting_started/01_hello_window/main.cpp) | 清屏色与黑色互换，再按空格恢复。彩色帧中心 RGB 为 (25, 36, 46)。 |
+| [`02_hello_triangle`](../../apps/01_getting_started/02_hello_triangle/main.cpp) | 三角形、索引矩形、填充与线框并排，循环回到三角形。 |
+| [`03_shaders`](../../apps/01_getting_started/03_shaders/main.cpp) | 三色插值切到动态绿色，间隔取样确认绿色分量变化。 |
+| [`03_shaders_exercise1`](../../apps/01_getting_started/03_shaders/exercise1.cpp) | 翻转 Y 后三角形尖端朝下，颜色随顶点翻转。 |
+| [`03_shaders_exercise2`](../../apps/01_getting_started/03_shaders/exercise2.cpp) | 横移 0.5 后三角形移到右侧。 |
+| [`03_shaders_exercise3`](../../apps/01_getting_started/03_shaders/exercise3.cpp) | 用位置分量着色，负值区域呈黑色，正 X、Y 方向分别出现红、绿。 |
+| [`03_shaders_files`](../../apps/01_getting_started/03_shaders/files/main.cpp) | 默认渐变。单文件替换、成对恢复和异常回退见下文。 |
+| [`04_textures`](../../apps/01_getting_started/04_textures/main.cpp) | 数字键 1–5 选组，空格逐组走完 2、2、3、2、2 个案例并回绕。核对边框、缩小、mipmap 和翻转。 |
+| [`05_transformations`](../../apps/01_getting_started/05_transformations/main.cpp) | 三种变换循环，按 T 得到 `(2, 1, 0)`。 |
+| [`06_coordinate_systems`](../../apps/01_getting_started/06_coordinate_systems/main.cpp) | 十个立方体、倾斜平面、深度测试关闭与开启。比较旋转时的遮挡。 |
+| [`07_camera`](../../apps/01_getting_started/07_camera/main.cpp) | 四种模式循环。自由观察下 W、鼠标和滚轮分别改变画面，两种键盘模式下 W 均能移动。 |
+
+- **文件着色器**　临时副本通过 Windows 的 `WM_DROPFILES` 消息进入 GLFW 文件回调。拖入教程中的 `solid_red.vs` 后中心 RGB 为 `(127, 0, 0)`。缺文件、编译错误、跨阶段同名 uniform 类型冲突导致链接失败、缺少活动 `brightness`、类型为 `vec3` 和重复顶点文件共六次失败，标题均提示保留原程序，整帧 RGB 与暗红色帧相同。之后单独换入绿色片段着色器成功，成对传回默认文件后恢复初始渐变。缺少启动文件时返回 1。
+- **纹理上传**　04 的临时副本分别使 `glTexImage2D` 与 `glGenerateMipmap` 失败，返回 1，删除失败纹理并恢复解包对齐 4。05–07 原先未检查上传结果。本批补上错误检查、双通道格式和紧密行处理。三例分别模拟读图、上传和生成 mip 链失败，均报告路径并返回 1。后两种失败还验证了纹理删除及解包对齐恢复到预设的 8。
 
 ## 第 20 批内容复审
 
@@ -32,7 +53,7 @@
 
 单列的 9 段包括对象示例、入口查询、着色器结构、属性上限查询、两段向量示例、拖入窗口的顶点着色器变体、类声明示意和复习循环。5 段 C++ 补齐头文件与调用上下文后通过 MinGW GCC 的 `-fsyntax-only` 检查。另 4 段 GLSL 包括带占位符的模板、两段向量运算和暗红色变体，本批只检查语法意图及接口，未在窗口重载。
 
-本批只做文档和源码静态复审。下列运行与画面记录来自此前各批。
+第 20 批只做文档和源码静态复审。下列运行与画面记录来自此前各批。
 
 ## 分批验证记录
 
