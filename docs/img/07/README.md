@@ -36,3 +36,22 @@
 | 5 | [text_rendering_quads.png](02/text_rendering_quads.png) | [docs/img/06/02/text_rendering_quads.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/02/text_rendering_quads.png) | `a02d81ea4e1bc62cbd3c70a33594680bd2a103e3` |
 
 本仓库另附 MinGW GCC Release 正式目标的 800 × 600 客户区截图，字体为 [Lato](../../../assets/fonts/lato/README.md)。依次为[整张图集与取样](02/lab_atlas.png)、[底边与基线对照](02/lab_baseline.png)、[开启混合](02/lab_blend.png)和[关闭混合](02/lab_quads.png)。
+
+## 03 Breakout
+
+[系列引言](../../07_in_practice/03_breakout.md)由 Joey de Vries 撰写，HHz 翻译，Krasjet 校对。两张图仅作教程说明。第一张展示 Atari 主机版，第二张展示 LearnOpenGL 教程的预期效果。
+
+| 序号 | 本地文件 | 固定底本原图 | Git blob SHA-1 |
+| ---: | --- | --- | --- |
+| 1 | [breakout2600.png](03/breakout2600.png) | [01/breakout2600.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/01/breakout2600.png) | `3d9ba04a6c7fc8cd0b432b831d98b781b609d83f` |
+| 2 | [cover.png](03/cover.png) | [01/cover.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/01/cover.png) | `35a66bb466fbf9cdc23d81e972aee99223a4c5a9` |
+
+## 04 准备工作
+
+[《准备工作》](../../07_in_practice/04_setting_up.md)由 Joey de Vries 撰写，ZMANT 翻译，Krasjet 校对。
+
+| 序号 | 本地文件 | 固定底本原图 | Git blob SHA-1 |
+| ---: | --- | --- | --- |
+| 1 | [setting-up.png](04/setting-up.png) | [02/setting-up.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/02/setting-up.png) | `12b1de82935eae1be771cd2b23422f76bcc767e1` |
+
+另附本仓库的[第 2 页实测图](04/lab_preview.png)。截图来自 MinGW GCC Release 正式目标的 800 × 600 客户区，复用[入门章木箱纹理](../../../assets/textures/getting_started/container.jpg)。

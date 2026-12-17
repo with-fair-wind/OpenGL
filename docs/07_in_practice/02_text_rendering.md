@@ -471,4 +471,4 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__02_text_renderin
 
 画一个字，先用度量值从基准线找到四边形，再用灰度位图决定每个片段的覆盖率。画一行字，还要在画完每个字形后移动笔尖，遇到空格也不能停下来。如果文字上下跳动，先核对基准线和缩放倍数。如果看到一排实心矩形，就检查采样的通道和混合状态。
 
-下一节：二维游戏 · Breakout（待编写）。
+下一节：[二维游戏 · Breakout](03_breakout.md)。

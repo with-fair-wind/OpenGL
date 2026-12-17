@@ -20,16 +20,18 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
-| [07 实战](docs/07_in_practice/README.md) | 2 | 2 | 2 | 2 | [第 23–24 批](docs/07_in_practice/coverage.md) |
-| **合计** | **47** | **42** | **46** | **164** | 第 1–23 批已提交 |
+| [07 实战](docs/07_in_practice/README.md) | 4 | 3 | 3 | 2 | [第 23–25 批](docs/07_in_practice/coverage.md) |
+| **合计** | **49** | **43** | **47** | **164** | 第 1–24 批已提交 |
 
 入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照，共计 164 页。入门章有独立的切换方式，不计入页数。
 
-第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)和[《文本渲染》](docs/07_in_practice/02_text_rendering.md)，其余 13 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
+第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)和[《准备工作》](docs/07_in_practice/04_setting_up.md)。《Breakout》是系列引言，《准备工作》的两页都是单幅画面。其余 11 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
 
 ### 验证范围
 
-**第 24 批实战**　[文本渲染示例](docs/07_in_practice/coverage.md#文本渲染验证)已用 MinGW GCC Debug 和 Release 检查图集、基线对照、混合切换和窗口缩放。教程与示例待人工审核。
+**第 25 批实战**　[二维游戏框架](docs/07_in_practice/coverage.md#准备工作验证)已用 MinGW GCC Debug 和 Release 检查起始页、资源预览、按键、边界与缩放。两篇教程与新增示例待人工审核。
+
+**第 24 批实战**　[文本渲染示例](docs/07_in_practice/coverage.md#文本渲染验证)已用 MinGW GCC Debug 和 Release 检查图集、基线对照、混合切换和窗口缩放。
 
 **第 23 批实战**　[调试示例](docs/07_in_practice/coverage.md#实现验证)已在 MinGW GCC Debug 和 Release 下验证窗口操作、调试回调、错误轮询、着色器日志和帧缓冲预览。第 19–22 批的统计与验收范围限于前六章。
 
@@ -94,7 +96,7 @@ Conan 当前管理这些库：
 |   |-- 04_advanced_opengl/   # 11 例：深度测试至离屏 MSAA
 |   |-- 05_advanced_lighting/ # 10 例：Blinn-Phong 至 SSAO
 |   |-- 06_pbr/               # 3 例：直接光照、漫反射与镜面 IBL
-|   `-- 07_in_practice/       # 2 例：调试与文本渲染
+|   `-- 07_in_practice/       # 3 例：调试、文本渲染与二维游戏框架
 |-- assets/                  # 纹理、字体与模型
 |   |-- fonts/
 |   |-- textures/
@@ -116,7 +118,7 @@ Conan 当前管理这些库：
 `-- conanfile.py             # Conan 2 依赖声明
 ```
 
-每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，从文件编译着色器的教学目标加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
+每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
 
 ## 构建
 
@@ -158,3 +160,5 @@ Conan 当前管理这些库：
 第六阶段进入 [PBR](docs/06_pbr/README.md)：微表面/辐射度量理论 → 直接光 BRDF → 漫反射环境卷积 → 镜面分割求和。三个示例均可按空格翻页，R 复位相机。直接光照比较输出变换、环境项和材质，漫反射 IBL 比较六面转换、卷积和光照组合，镜面 IBL 比较 GGX 预过滤、BRDF 查找表、镜面权重以及同一材质和模型在两种 HDR 环境中的外观。编号差异和技术纠错见[覆盖清单](docs/06_pbr/coverage.md)。
 
 第七阶段进入[实战](docs/07_in_practice/README.md)。启动调试示例后保留终端，按 D 查看错误，F 切换过滤，M 选择可用路径，C 查看编译反例。空格切换光照、法线对照和帧缓冲预览，R 切换正反面。文本渲染示例用空格依次查看图集、基线和两行文字，最后一页按 B 比较混合前后的四边形。
+
+二维游戏系列从[《Breakout》](docs/07_in_practice/03_breakout.md)开始。阅读规则后运行[《准备工作》](docs/07_in_practice/04_setting_up.md)的框架，按空格检查纹理加载，按 A、D 移动，R 复位。

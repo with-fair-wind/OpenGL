@@ -2,14 +2,49 @@
 
 ## 当前进度
 
-第 22 批（`22106f8`）完成中文底本盘点。第 23 批（[`6729c16`](https://github.com/with-fair-wind/OpenGL/commit/6729c162dc30f0828d983db96f5710b7d815f745)）新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 24 批新增[《文本渲染》](02_text_rendering.md)与 [`07_in_practice__02_text_rendering`](../../apps/07_in_practice/02_text_rendering/main.cpp)，也有 3 页，其中 1 页左右对照。实战共写 2 篇、2 个主示例、2 页左右对照。第 3–15 篇二维游戏实践待编写。
+第 22 批（`22106f8`）完成中文底本盘点。第 23 批（[`6729c16`](https://github.com/with-fair-wind/OpenGL/commit/6729c162dc30f0828d983db96f5710b7d815f745)）新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 24 批（[`6f9ae9d`](https://github.com/with-fair-wind/OpenGL/commit/6f9ae9d159c009049df8c878d5aeb6ec439fa1ca)）新增[《文本渲染》](02_text_rendering.md)与 [`07_in_practice__02_text_rendering`](../../apps/07_in_practice/02_text_rendering/main.cpp)，也有 3 页，其中 1 页左右对照。
+
+第 25 批新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。全章现有 4 篇教程、3 个主示例、2 页左右对照。第 05–15 篇待编写。
 
 ## 待验收项
 
 - **内容**　《调试》已按固定底本核对 15 个标题、4 个重要提示、2 处译注、排错练习、附加资源和 9 张原图。正文中的 20 段 C++ 和 5 段 GLSL 均逐字匹配本例源码，含 1 段故意编译失败的顶点着色器。措辞、技术修订与仓库示例的对应关系待人工审核。未逐一测试历史外链。
-- **实现**　《调试》已在 Windows MinGW GCC Debug 与 Release 上运行。普通上下文和无扩展路径另用临时副本模拟。未在仅支持 ARB 或不提供调试输出的实体显卡上复验，未实际运行 RenderDoc、CodeXL 或 Nsight。第 3–15 篇尚无本地实现。
-- **第 24 批内容**　按固定底本核对 6 个标题、1 个注意块、3 处译注、5 张原图、字形度量表和扩展阅读。第 2 页的错误排版对照是补充。底本没有独立练习，关闭混合是正文案例。正文、纠错及代码适配待人工审核。
+- **实现**　《调试》已在 Windows MinGW GCC Debug 与 Release 上运行。普通上下文和无扩展路径另用临时副本模拟。未在仅支持 ARB 或不提供调试输出的实体显卡上复验，未实际运行 RenderDoc、CodeXL 或 Nsight。
+- **第 24 批内容**　按固定底本核对 6 个标题、1 个注意块、3 处译注、5 张原图、字形度量表和扩展阅读。第 2 页的错误排版对照是补充。底本没有独立练习，关闭混合是正文案例。正文、纠错及代码适配见[第 24 批记录](#第-24-批文本渲染)。
 - **第 24 批实现**　正式目标已在 Windows MinGW GCC Debug 与 Release 验证。失败路径和缓存内部数据另用临时副本检查。未测试其他工具链或显卡。仅支持随附字体的可打印 ASCII 和正行距、256 级灰度的非空位图。复杂文字排版、批量合并绘制及距离场是延伸讨论。
+- **第 25 批内容**　已对照两篇的 6 个标题、两组各 6 项的清单、2 个提示、1 处译注、9 个代码查看器链接和 3 张原图。没有独立练习。引言中的目标画面属于系列预告，木箱预览为本仓库补充。措辞和技术修订待人工审核。
+- **第 25 批实现**　已检查 MinGW GCC Debug、Release 正式窗口，另用临时副本验证异常和缓存。未覆盖其他工具链或显卡。当前只实现准备工作，菜单和胜利状态仅作声明。精灵、关卡、碰撞等第 05–15 篇内容与实现仍待补齐。
+
+## 第 25 批二维游戏入门
+
+沿用 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，完整提交 `331560886468e28f28326429334fc48470f9c27b`。源目录是 `docs/06 In Practice/2D-Game/`。以下各节按固定 Markdown 和中文站顺序核对，图片来源及哈希见[图片记录](../img/07/README.md#03-breakout)。
+
+| 本地篇目 | 固定源文件及 Git blob | 站点对照 |
+| --- | --- | --- |
+| [03 Breakout](03_breakout.md) | [`01 Breakout.md`](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/01%20Breakout.md) · `fcd2364d37714cbf1096091bba9d388a5bddf220` | [中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/01%20Breakout/) · [英文原文](https://learnopengl.com/In-Practice/2D-Game/Breakout) |
+| [04 准备工作](04_setting_up.md) | [`02 Setting up.md`](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/02%20Setting%20up.md) · `0c5963b497261da28e41f21315621fac2a2a8938` | [中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/02%20Setting%20up/) · [英文原文](https://learnopengl.com/In-Practice/2D-Game/Setting-up) |
+
+| 底本标题 | 本地小节 | 案例、图示与核校结果 |
+| --- | --- | --- |
+| H1 Breakout | [Breakout](03_breakout.md) | 技术演示过渡到实际应用、主机版图 1、六项机制、突破砖墙和名称解释。按[美国经典街机博物馆](https://www.classicarcademuseum.org/breakout)纠正中英文将 1976 年街机版与主机版混为一谈的表述。区分左右要保留水平偏移的符号 |
+| H1 OpenGL Breakout | [OpenGL Breakout](03_breakout.md#opengl-breakout) | 单 H1 格式下保留为 H2。六项目标、预期画面图 2、入门和帧缓冲前置阅读、下一节链接。限定 GPU 负责渲染，补充一帧的流程和漏检示意。无独立源码案例 |
+| H1 准备工作 | [准备工作](04_setting_up.md) | 保留译稿尚未重写的提示和设计选择提示。`game` 声明、尺寸、动作、三个状态、初始化、输入、更新与绘制。保留原例空函数阶段及两个链接。窗口层转换动作，游戏对象不依赖 GLFW 类型 |
+| H2 工具类 | [工具类](04_setting_up.md#工具类) | 保留着色器与纹理的四个链接。`shader` 支持两段或三段源码、编译、链接和 uniform，`texture_2d` 接收 RGBA 字节和尺寸。仅实现 2D 纹理 |
+| H2 资源管理 | [资源管理](04_setting_up.md#资源管理) | 保留单一职责、文件加载译注、静态管理的取舍及两个链接。区分共享静态缓存和单例。`game` 持有 `resource_manager`，按名缓存和释放。`init` 直接使用加载返回值，第 2 页按 `test` 再取程序。两个外部着色器文件用于复现文件读取步骤 |
+| H2 程序 | [程序](04_setting_up.md#程序) | 保留[入口程序](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/program)、窗口及回调、时间差、清屏和原图 1。GLAD 替代 GLEW。第 1 页只清屏。第 2 页补充木箱预览、速度与位移计算及复位，不计作左右对照 |
+
+### 框架技术核校
+
+- [GLFW 3.4 上下文](https://www.glfw.org/docs/3.4/context_guide.html)、[键盘与时间](https://www.glfw.org/docs/3.4/input_guide.html)、[帧缓冲尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)用于核对函数加载顺序、按键重复与未知键、秒和像素。窗口可缩放，保持 800 × 600 逻辑画布。单帧上限 0.1 秒为本例选择。
+- [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)与 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)用于核对对象生命期、VAO、`gl_VertexID`、正面绕序、深度比较及混合。英文正文只提到混合，配套入口还启用了面剔除，本例保留两项。按 §4.1.5 说明相等深度在 `GL_LESS` 下的结果，避免断言一定发生深度冲突。
+- [原资源管理实现](https://github.com/JoeyDeVries/LearnOpenGL/blob/master/src/7.in_practice/3.2d_game/0.full_source/resource_manager.cpp)使用静态表和显式清理。这里利用局部游戏对象的析构顺序，避免退出窗口之后才释放 OpenGL 资源。原例的 9 个代码查看器链接均保留。直接请求返回 HTTP 406，网页检索能读取部分页面，未能逐一确认可用性。正文另附[英文仓库的完整版本](https://github.com/JoeyDeVries/LearnOpenGL/tree/master/src/7.in_practice/3.2d_game/0.full_source)备用。
+
+### 准备工作验证
+
+- **构建**　`mingw-gcc-debug`、`mingw-gcc-release` 配置及增量构建通过，各有 47 个可执行目标。此批只运行[新增目标](../../apps/07_in_practice/04_setting_up/main.cpp)。使用已有 stb、GLFW、GLAD、GLM 和入门章的 `container.jpg`，没有新增 Conan 依赖。
+- **窗口**　两个正式版本无参数启动，第 1 页客户区全黑。空格切到第 2 页，木箱居中。按住 A、D 到达左右边界，800 × 600 画面中横向范围分别为 0–255、544–799。两次 R 都恢复至 272–527。调整至 901 × 501 和 523 × 691 后保持正方形，恢复原尺寸、回绕和重新进入预览均符合预期。两配置的 11 组对应画面逐字节一致，Esc 退出码为 0，标准错误为空。[实测截图](../img/07/04/lab_preview.png)取自 Release。
+- **补充验证**　临时 Release 副本报告 OpenGL 3.3.0 NVIDIA 610.88。测试了同名资源复用、缺名查询、带几何阶段的链接、未知键及重复事件、混合与剔除启用和深度测试关闭、离开作用域后的绑定状态。缺着色器文件、编译错误、同名 uniform 类型冲突导致的链接错误、无效 uniform、缺纹理、无效上传宽度均输出对应诊断并返回失败。未向正式程序添加测试入口。
+- **文档与资源**　从 [`main.cpp`](../../apps/07_in_practice/04_setting_up/main.cpp) 摘录 15 段 C++，逐字核对缩进和注释。[顶点](../../apps/07_in_practice/04_setting_up/preview.vs)和[片段](../../apps/07_in_practice/04_setting_up/preview.fs)着色器由正式程序加载。两个 GLSL 330 阶段另经 glslang 16.7.0 编译和链接。三张底本图已逐一核对 Git blob，本地链接、锚点和图片路径检查通过。
 
 ## 第 24 批文本渲染
 

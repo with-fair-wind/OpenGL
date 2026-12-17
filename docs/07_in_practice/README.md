@@ -6,8 +6,10 @@
 | --- | --- | --- | --- |
 | 01 | [调试](01_debugging.md) | [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp) | 错误码与消息过滤、原始与映射法线、离屏附件预览 |
 | 02 | [文本渲染](02_text_rendering.md) | [`07_in_practice__02_text_rendering`](../../apps/07_in_practice/02_text_rendering/main.cpp) | 位图图集、FreeType 度量值与基线、混合前后的四边形 |
+| 03 | [Breakout](03_breakout.md) | 系列引言，无独立程序 | 挡板和球、碰撞、失球、胜利条件与系列目标 |
+| 04 | [准备工作](04_setting_up.md) | [`07_in_practice__04_setting_up`](../../apps/07_in_practice/04_setting_up/main.cpp) | 游戏状态、资源管理、输入与逐帧更新 |
 
-目前有 2 篇教程和 2 个主示例，各有 3 页，各自的第 2 页是左右对照。后续 13 篇二维游戏实践待编写。详见[覆盖清单](coverage.md)。
+目前有 4 篇教程和 3 个主示例。前两个示例各有 3 页，各自的第 2 页是左右对照。《准备工作》的两页分别展示清屏与资源预览。后续 11 篇从《渲染精灵》开始。详见[覆盖清单](coverage.md)。
 
 ## 窗口操作
 
@@ -32,3 +34,7 @@
 | 1 · [位图图集](../img/07/02/lab_atlas.png) | 上方显示整张图集，下方从中取出六个字形拼成 `OpenGL` |
 | 2 · [基线](../img/07/02/lab_baseline.png) | 左侧底边对齐，右侧按度量值排版。看 `gpq` 的下伸部与水平线的位置 |
 | 3 · [两行文本](../img/07/02/lab_blend.png) | 按 B 切换混合，查看[实际绘制的矩形](../img/07/02/lab_quads.png)。重新进入本页时恢复混合 |
+
+### 准备工作
+
+[构建并运行](04_setting_up.md#本仓库示例)后，第 1 页标题显示 `Clear only`，画面为黑色。按空格切换到第 2 页的[木箱预览](../img/07/04/lab_preview.png)。按住 A、D 分别向左、向右移动，松开停止，R 复位。再按空格回到起始页，Esc 退出。此例只演示框架，尚未加入关卡和碰撞。

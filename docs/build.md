@@ -412,3 +412,10 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__01_debugging
 ```
 
 保留终端观察日志。按 D 重放错误，C 有意编译一段无效的 GLSL，两者都保留正在绘制的程序。M 切换可用路径，F 切换消息过滤。没有调试输出扩展也可以使用错误轮询和三页画面。空格翻页，R 切换观察方向，Esc 退出。详见[窗口操作](07_in_practice/README.md#窗口操作)。
+
+[准备工作](07_in_practice/04_setting_up.md)复用已有依赖和入门章的木箱纹理。`OPENGL_LAB_SHADER_DIR` 指向示例目录，`OPENGL_LAB_ASSET_ROOT` 指向仓库资源目录。运行时要保留两个着色器文件和纹理。第 1 页只清屏，按空格切换资源预览，A、D 移动，R 复位，Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__04_setting_up
+.\build\mingw-gcc-debug\apps\07_in_practice\04_setting_up\07_in_practice__04_setting_up.exe
+```
