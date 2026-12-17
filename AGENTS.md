@@ -4,9 +4,9 @@
 
 OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习仓库，采用 C++23、CMake ≥ 3.28、Conan 2 和 OpenGL 3.3 Core。示例独立构建，直接启动，在窗口内切换案例。
 
-第 01–07 章现有 46 篇教程、41 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 45 个可执行目标。第 02–06 章共 162 页左右对照，加上第 07 章《调试》的第 2 页合计 163 页。入门章分组案例、单幅画面和角落预览不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
+第 01–07 章现有 47 篇教程、42 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 46 个可执行目标。第 02–06 章共 162 页左右对照，加上第 07 章《调试》和《文本渲染》各 1 页，合计 164 页。入门章分组案例、单幅画面和角落预览不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
 
-第 1–22 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
+第 1–23 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
 
 ## 架构与数据流
 
@@ -25,7 +25,7 @@ OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习�
 - `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 页左右对照：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。空格翻页，三维场景按 R 复位。07 按 C 同步换色。来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
 - `apps/05_advanced_lighting/` — 高级光照 10 例、63 页左右对照：Blinn-Phong、Gamma/sRGB 路径、二维与点光源阴影、Assimp 切线材质、视差/POM、HDR、MRT 泛光、G 缓冲与球形光体积、SSAO。helper 仍逐例复制，无新 Conan 包；05/09/10 使用 Assimp。空格翻页，R 复位，06 的 Q/E 调深度尺度、07/08 调曝光，07 第 2 页按 P 切换直通，10 按 K 切换 64/16 个样本。资源见 `assets/chapter05_resources.md` 与 `docs/img/05/README.md`。
 - `apps/06_pbr/` — PBR 3 例。02 的四点光源与五贴图用 5 页左右对照展示输出变换、环境项、金属度、粗糙度和锈铁法线，03 用 5 页对照展示 HDR 六面转换、E/π 卷积、环境菲涅尔权重和直接光与漫反射 IBL 的组合。04 用 12 页对照展示 GGX 预过滤、跨面过滤、源 mip 选择、RG16F BRDF LUT、镜面权重、五材质、Assimp 六部件模型和双环境。三例均为空格翻页，R 复位相机。上游 `07 PBR` 在本地按英文主线顺序编号为 06，理论篇无独立程序。helper 逐例复制，不新增包，04 使用已有 Assimp；来源见 `assets/chapter06_resources.md`、`docs/img/06/README.md`。
-- `apps/07_in_practice/` — [实战](docs/07_in_practice/README.md)已写《调试》，其余 14 篇待编写。示例请求 3.3 Core，按上下文能力加载调试输出，缺少可用入口时使用 `glGetError`。复用 Assimp 与背包几何，无新依赖。空格翻页，R 切换观察方向，D、F、M、C 演示诊断。
+- `apps/07_in_practice/` — [实战](docs/07_in_practice/README.md)已写《调试》和《文本渲染》，其余 13 篇待编写。调试示例请求 3.3 Core，按上下文能力加载调试输出，缺少可用入口时使用 `glGetError`。复用 Assimp 与背包几何。空格翻页，R 切换观察方向，D、F、M、C 演示诊断。文本渲染使用 FreeType 与[随附 Lato 字体](assets/fonts/lato/README.md)，空格切换图集、基线对照和两行文本，第 3 页按 B 切换混合。
 - `cmake/` — `OpenGLLabOptions.cmake`：公共选项、C++23 标准、警告标志、clangd compile_commands 镜像目标。
 - `conan/` — `conanfile.py` 在仓库根（不在 conan/ 下）；`conan/profiles/` 存 7 个 Conan profile（mingw-gcc、mingw-clang、msvc-ninja、msvc-ninja-multi、clang-cl、clang-cl-ninja-multi、msvc-vs2026）。
 - `assets/textures/` 和 `assets/models/` — 入门纹理、光照贴图、木箱、舞台和背包等资源。后三章还使用天空盒、小行星、带法线材质的箱子、HDR 环境和雕塑等。纹理与模型的使用范围见[光照贴图](assets/textures/lighting/README.md)、[背包](assets/models/trail_pack/README.md)及[第 04 章](assets/chapter04_resources.md)、[第 05 章](assets/chapter05_resources.md)、[第 06 章](assets/chapter06_resources.md)资源记录。
@@ -59,20 +59,20 @@ cmake --build --preset mingw-gcc-debug
 - **格式**：clang-format（Google 基础，4 空格缩进，100 列，指针/引用左对齐，include 按类分组排序）；clang-tidy 已启用 bugprone/cert/clang-analyzer/concurrency/cppcoreguidelines/modernize/performance/portability/readability 九族（18 项排除，命名约定、函数规模阈值）。改完代码用 `clang-format -i` 格式化。
 - **命名**：函数/变量/局部 struct 一律 `snake_case`；`constexpr` 常量 `snake_case`（如 `window_width`、`mouse_sensitivity{0.10F}`）；宏 `SCREAMING_SNAKE`。float 字面量带 `F` 后缀、unsigned 带 `U` 后缀、初始化一律花括号 `{}`、局部常量用 `const`。
 - **GLSL 命名**：attribute 前缀 `a_`（`a_pos`、`a_color`、`a_normal`、`a_tex_coord`）；struct PascalCase（`Material`、`PointLight`）、成员 `snake_case`。
-- **include 顺序**（固定约定）：标准库（字母序）→ 空行 → `<glad/glad.h>`（必须先于 glfw3.h，GLAD 定义 GL 类型）→ 空行 → `<GLFW/glfw3.h>` → 空行 → glm 头（`glm.hpp`、`gtc/matrix_transform.hpp`、`gtc/type_ptr.hpp`）→ 空行 → `#define STB_IMAGE_IMPLEMENTATION` + `<stb_image.h>`（纹理示例）→ 空行 → assimp 头（`Importer.hpp`、`postprocess.h`、`scene.h`，模型加载示例）→ `namespace {`。
+- **include 顺序**（固定约定）：标准库（字母序）→ 空行 → `<glad/glad.h>`（必须先于 glfw3.h，GLAD 定义 GL 类型）→ 空行 → `<GLFW/glfw3.h>` → 空行 → glm 头（`glm.hpp`、`gtc/matrix_transform.hpp`、`gtc/type_ptr.hpp`）→ 空行 → `#define STB_IMAGE_IMPLEMENTATION` + `<stb_image.h>`（纹理示例）→ 空行 → assimp 头（`Importer.hpp`、`postprocess.h`、`scene.h`，模型加载示例）→ 空行 → `<ft2build.h>` 与 `FT_FREETYPE_H`（字体示例）→ `namespace {`。
 - **Doxygen**（中文）：文件头 `/** @file ... @brief ... @details ... */`；公开函数、GLFW 回调、重要常量用 `@brief`，必要时 `@details/@param/@return/@pre/@note/@see`。解释"为什么"和前置条件，避免复述代码。可 `@ref` 交叉引用同文件函数。
 - **就近行内注释**：主题标签前缀 `// OpenGL:`、`// GLFW:`、`// GLM/OpenGL:`、`// Camera:`、`// stb_image:`，说明上下文、状态机、副作用、单位、资源生命周期或失败处理。**首次出现的 `gl*`/`glfw*`/`glad*` 调用必须注释**；自解释的普通 C++ 语句不加注释。
 - **错误处理**：初始化失败 `std::cerr` + `return EXIT_FAILURE`；uniform 位置 -1 检查（getting_started 04-07 在 setup 缓存 `GLint`，lighting 章节在循环内联 `glGetUniformLocation`——沿用所在章节模式）；纹理加载失败打印路径。
-- **CMake 叶子模式**：`add_executable(<target> main.cpp)` → `opengl_lab_apply_common_options(<target>)` → `target_link_libraries(<target> PRIVATE glad::glad glfw glm::glm-header-only)`；纹理示例追加 `stb::stb`，模型加载示例追加 `assimp::assimp`，两者均需 `target_compile_definitions(... OPENGL_LAB_ASSET_ROOT="${PROJECT_SOURCE_DIR}/assets")`。注意 **`glfw` 是非命名空间目标**（不是 `glfw::glfw`）。
+- **CMake 叶子模式**：`add_executable(<target> main.cpp)` → `opengl_lab_apply_common_options(<target>)` → `target_link_libraries(<target> PRIVATE glad::glad glfw glm::glm-header-only)`；纹理示例追加 `stb::stb`，模型加载示例追加 `assimp::assimp`，字体示例追加 `Freetype::Freetype`，读取仓库资源的目标均需 `target_compile_definitions(... OPENGL_LAB_ASSET_ROOT="${PROJECT_SOURCE_DIR}/assets")`。注意 **`glfw` 是非命名空间目标**（不是 `glfw::glfw`）。
 - **目标命名**：`<section>__<example>`（双下划线），如 `01_getting_started__04_textures`、`02_lighting__06_multiple_lights`。
 - **提交**：简短祈使式摘要，可选 conventional 前缀（`chore:`/`feat:`/`fix:`）；PR 附摘要、影响的 preset/平台、已运行的验证命令；仅视觉输出变化才附截图。
 - **Agent 专用**：不要提交 `build/`、`compile_commands.json`（镜像目标生成）、CMakeUserPresets.json 或 Conan 输出；工作区已有用户改动不要回滚，相关就先读懂再在其基础上继续。
 
 ## 重要文件
 
-- `CMakeLists.txt`（根）— `include(OpenGLLabOptions)`、`opengl_lab_setup_options()`、`opengl_lab_setup_clangd_support()`、`find_package(glfw3|glad|glm|stb|assimp CONFIG REQUIRED)`（目标来自 Conan CMakeDeps）、`OPENGL_LAB_BUILD_EXAMPLES` 时 `add_subdirectory(apps)`。
+- `CMakeLists.txt`（根）— `include(OpenGLLabOptions)`、`opengl_lab_setup_options()`、`opengl_lab_setup_clangd_support()`、`find_package(glfw3|glad|glm|stb|assimp|freetype CONFIG REQUIRED)`（目标来自 Conan CMakeDeps）、`OPENGL_LAB_BUILD_EXAMPLES` 时 `add_subdirectory(apps)`。
 - `cmake/OpenGLLabOptions.cmake` — 4 个选项：`OPENGL_LAB_BUILD_EXAMPLES`(ON)、`OPENGL_LAB_ENABLE_WARNINGS_AS_ERRORS`(OFF)、`OPENGL_LAB_WITH_QT`(OFF)、`OPENGL_LAB_WITH_OPENCV`(OFF)（后两者为 Qt/OpenCV 预留）；C++23（扩展关闭）；`-Wall -Wextra -Wpedantic`（MSVC：`/W4 /permissive-`）；`opengl_lab_mirror_compile_commands` 把 compile_commands.json 复制到源码根供 clangd。
-- `conanfile.py`（**仓库根**）— `opengl_lab` v0.1.0，依赖 glfw/3.4、glad/0.1.36、glm/1.0.1、stb/cci.20240531（`force=True` 覆盖 assimp 传递的旧版 stb）、assimp/5.4.3；CMakeDeps + CMakeToolchain、`cmake_layout`。Conan 生成的 toolchain 在 `build/<preset>/build/<config>/generators/`。
+- `conanfile.py`（**仓库根**）— `opengl_lab` v0.1.0，依赖 glfw/3.4、glad/0.1.36、glm/1.0.1、stb/cci.20240531（`force=True` 覆盖 assimp 传递的旧版 stb）、assimp/5.4.3、freetype/2.14.3；CMakeDeps + CMakeToolchain、`cmake_layout`。Conan 生成的 toolchain 在 `build/<preset>/build/<config>/generators/`。
 - `CMakePresets.json` 定义 10 个隐藏配置基项、11 个可见配置预设、14 个构建预设。`CMakeUserPresets.json` 由 Conan 生成并被 Git 忽略，本机列表可能额外出现 `conan-debug` 等预设。统计仓库配置时以受版本管理的文件为准。
 - 示例参考：`apps/01_getting_started/07_camera/main.cpp`（相机状态 + 回调模式）、`apps/02_lighting/06_multiple_lights/main.cpp`（多光源数组 uniform）。
 
@@ -81,7 +81,7 @@ cmake --build --preset mingw-gcc-debug
 - 目标平台 Windows；主开发工具链 MSYS2 MinGW GCC（UCRT64），其余 preset 需对应工具链就绪。C++23（GCC 扩展关闭），Conan profile 固定 `cppstd 23`。
 - clangd：依赖源码根 `compile_commands.json`；`.clangd` 已配严格 include 诊断、clang-tidy 覆盖、inlay hints，并移除 MSVC 的 `/Fo*`/`/Fd*`/`/FS` 标志。
 - 无 sanitizer 配置；无 CI；暂不引入仓库 QA 脚本入口。
-- 所有示例按 Esc 退出。第 02–06 章按空格翻页，移动和复位键以各章索引及窗口标题为准。Git Bash 下运行新构建 exe 若立即退出（退出码 127），检查 Git 自带 `mingw64/bin` 是否抢占运行时 DLL，可将 `ucrt64/bin` 提到 PATH 最前或改用 PowerShell。
+- 所有示例按 Esc 退出。第 02–07 章按空格翻页，移动和复位键以各章索引及窗口标题为准。Git Bash 下运行新构建 exe 若立即退出（退出码 127），检查 Git 自带 `mingw64/bin` 是否抢占运行时 DLL，可将 `ucrt64/bin` 提到 PATH 最前或改用 PowerShell。
 
 ## 测试与 QA
 

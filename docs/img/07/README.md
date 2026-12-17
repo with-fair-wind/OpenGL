@@ -22,3 +22,17 @@
 
 - 第 2 页的[正面](01/lab_normals.png)和[背面](01/lab_rear.png)，左侧原始法线，右侧映射到颜色范围。
 - 第 3 页的[附件预览](01/lab_fbo.png)，右上角显示着色器采样的法线纹理。
+
+## 02 文本渲染
+
+[《文本渲染》](../../07_in_practice/02_text_rendering.md)的 5 张教学图片按正文顺序排列，作者 Joey de Vries，翻译 Geequlim，校对 gjy_1992、BLumia。第 1 图使用 Codehead 位图字体生成器制作的图集。文件按[固定底本](../../07_in_practice/coverage.md#第-22-批底本盘点历史)的 Git blob 逐一核验。
+
+| 序号 | 本地文件 | 原图 | Git blob SHA-1 |
+| ---: | --- | --- | --- |
+| 1 | [bitmapfont.png](02/bitmapfont.png) | [docs/img/06/02/bitmapfont.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/02/bitmapfont.png) | `e029219080e839ba8771e498c3dad7529e1598f9` |
+| 2 | [glyph.png](02/glyph.png) | [docs/img/06/02/glyph.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/02/glyph.png) | `a4820897f67d2276a7788d32158d204ecfa76ab3` |
+| 3 | [glyph_offset.png](02/glyph_offset.png) | [docs/img/06/02/glyph_offset.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/02/glyph_offset.png) | `9927d23a63cb9dbad6e6737eefdb69e8809385b1` |
+| 4 | [text_rendering.png](02/text_rendering.png) | [docs/img/06/02/text_rendering.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/02/text_rendering.png) | `a808cffb9ff179d4decd1db7df9a951c579d180b` |
+| 5 | [text_rendering_quads.png](02/text_rendering_quads.png) | [docs/img/06/02/text_rendering_quads.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/02/text_rendering_quads.png) | `a02d81ea4e1bc62cbd3c70a33594680bd2a103e3` |
+
+本仓库另附 MinGW GCC Release 正式目标的 800 × 600 客户区截图，字体为 [Lato](../../../assets/fonts/lato/README.md)。依次为[整张图集与取样](02/lab_atlas.png)、[底边与基线对照](02/lab_baseline.png)、[开启混合](02/lab_blend.png)和[关闭混合](02/lab_quads.png)。

@@ -2,12 +2,41 @@
 
 ## 当前进度
 
-第 22 批（`22106f8`）完成中文底本盘点。第 23 批新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 2–15 篇待编写。
+第 22 批（`22106f8`）完成中文底本盘点。第 23 批（[`6729c16`](https://github.com/with-fair-wind/OpenGL/commit/6729c162dc30f0828d983db96f5710b7d815f745)）新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 24 批新增[《文本渲染》](02_text_rendering.md)与 [`07_in_practice__02_text_rendering`](../../apps/07_in_practice/02_text_rendering/main.cpp)，也有 3 页，其中 1 页左右对照。实战共写 2 篇、2 个主示例、2 页左右对照。第 3–15 篇二维游戏实践待编写。
 
 ## 待验收项
 
 - **内容**　《调试》已按固定底本核对 15 个标题、4 个重要提示、2 处译注、排错练习、附加资源和 9 张原图。正文中的 20 段 C++ 和 5 段 GLSL 均逐字匹配本例源码，含 1 段故意编译失败的顶点着色器。措辞、技术修订与仓库示例的对应关系待人工审核。未逐一测试历史外链。
-- **实现**　《调试》已在 Windows MinGW GCC Debug 与 Release 上运行。普通上下文和无扩展路径另用临时副本模拟。未在仅支持 ARB 或不提供调试输出的实体显卡上复验，未实际运行 RenderDoc、CodeXL 或 Nsight。文本渲染及二维游戏尚无本地实现。
+- **实现**　《调试》已在 Windows MinGW GCC Debug 与 Release 上运行。普通上下文和无扩展路径另用临时副本模拟。未在仅支持 ARB 或不提供调试输出的实体显卡上复验，未实际运行 RenderDoc、CodeXL 或 Nsight。第 3–15 篇尚无本地实现。
+- **第 24 批内容**　按固定底本核对 6 个标题、1 个注意块、3 处译注、5 张原图、字形度量表和扩展阅读。第 2 页的错误排版对照是补充。底本没有独立练习，关闭混合是正文案例。正文、纠错及代码适配待人工审核。
+- **第 24 批实现**　正式目标已在 Windows MinGW GCC Debug 与 Release 验证。失败路径和缓存内部数据另用临时副本检查。未测试其他工具链或显卡。仅支持随附字体的可打印 ASCII 和正行距、256 级灰度的非空位图。复杂文字排版、批量合并绘制及距离场是延伸讨论。
+
+## 第 24 批文本渲染
+
+固定底本为 [`new-theme` 分支的 `docs/06 In Practice/02 Text Rendering.md`](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/02%20Text%20Rendering.md)，commit `331560886468e28f28326429334fc48470f9c27b`，Git blob `b68c78d271151b3057b8861efb40f97400439250`。对照[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/02%20Text%20Rendering/)和[英文原文](https://learnopengl.com/In-Practice/Text-Rendering)。以下各页均在[同一目标](../../apps/07_in_practice/02_text_rendering/main.cpp)内按空格切换，图号按[原图清单](../img/07/README.md#02-文本渲染)排列。
+
+| 底本标题 | 本地小节 | 案例、图示与核校结果 |
+| --- | --- | --- |
+| H1 文本渲染 | [文本渲染](02_text_rendering.md) | 保留字符数量、尺寸、特殊符号、竖排与线段、网格、纹理三种思路。补充职责和全景图 |
+| H2 经典文本渲染：位图字体 | [经典文本渲染：位图字体](02_text_rendering.md#经典文本渲染位图字体) | 第 1 页，图 1。按 UV 取六个字形、混合成 OpenGL，保留生成器、效率和字符集限制。说明固定的是位图分辨率。图集在启动时生成，补充 O 的格号计算 |
+| H2 现代文本渲染：FreeType | [现代文本渲染：FreeType](02_text_rendering.md#现代文本渲染freetype) | 三页共用 `load_font`。图 2 和五项度量表。保留安装与头文件提示、加载字体面、48 像素、试载 X、下伸部译注、映射表、逐字形生成纹理、行对齐和释放步骤。保留 Arial 来源说明，改用 [Lato](../../assets/fonts/lato/README.md) 和 Conan 链接目标 |
+| H3 着色器 | [着色器](02_text_rendering.md#着色器) | `setup` 与 `render`，打包位置和 UV 的译注、采样红通道、颜色 uniform、非预乘混合、正射投影和左下角译注。动态 VBO 预留 6 × 4 个 float。补充固定画布和视口 |
+| H3 渲染一行文本 | [渲染一行文本](02_text_rendering.md#渲染一行文本) | 第 2、3 页，图 3–5。完整 `draw_quad`、`render_text` 和两行调用。按度量值生成顶点、更新 VBO、绘制、移动笔尖。补齐独列公式的缩放倍数。第 2 页补充底边和基线对照。第 3 页保留原例文本、坐标、颜色、比例，B 关闭混合，源码链接指向英文仓库 |
+| H2 更进一步 | [更进一步](02_text_rendering.md#更进一步) | 动态生成图集对应第 1 页，说明绑定与绘制次数的区别。保留放大、旋转和 Valve 论文，修正 Signed Distance Field 为有符号距离场。补充字符与字形映射的边界 |
+
+### 技术核校
+
+- [FreeType 教程](https://freetype.org/freetype2/docs/tutorial/step1.html)、[字号](https://freetype.org/freetype2/docs/reference/ft2-sizing_and_scaling.html#ft_set_pixel_sizes)和[字形度量](https://freetype.org/freetype2/docs/glyphs/glyphs-3.html)给出包含路径、名义尺寸、基线与笔尖语义。[宽度传 0](https://github.com/freetype/freetype/blob/VER-2-14-3/src/base/ftobjs.c#L3328-L3329) 时沿用高度对应的名义尺寸，实际字形宽高由光栅化决定。
+- 按[字符映射](https://freetype.org/freetype2/docs/reference/ft2-character_mapping.html#ft_get_char_index)、[字形槽](https://freetype.org/freetype2/docs/reference/ft2-glyph_retrieval.html)和[位图布局](https://freetype.org/freetype2/docs/reference/ft2-basic_types.html#ft_bitmap)处理。ASCII 0–127 中略过控制字符，检查缺字，空格只前进。`FT_LOAD_RENDER` 请求渲染，检查实际灰度格式。前进量按本例的 26.6 定点数除以 64，下一次加载前复制数据。
+- [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) §3.7.1、§3.8、§4.1.7 和 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)用于核对像素解包、纹理和混合。中英文均把默认行对齐误写为纹理大小限制。紧密单通道数据使用解包对齐 1，`GL_RED`、`GL_UNSIGNED_BYTE` 输入存到 `GL_R8`。灰度覆盖率经 `.r` 传给 alpha。关闭混合仍写入 RGB。
+- [GLM 1.0.1 正射投影](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_clip_space.inl)和 [GLFW 3.4 帧缓冲尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)用于核对窗口与画布的关系。
+
+### 文本渲染验证
+
+- **构建**　两个 MinGW GCC 预设分别重新执行 `conan install`、配置和增量构建，全工程均有 46 个可执行目标。本批只运行新增正式目标。`clang-format` 检查通过。glslang 16.7.0 单独编译并链接两段 GLSL 330 成功。
+- **正式窗口**　两个配置均无参数启动，空格循环三页。第 2 页从 800 × 600 改为 901 × 501、523 × 691 再恢复，基线画面恢复一致。第 3 页 B 关闭及恢复混合，关闭后翻页再进入时默认开启。Esc 退出码均为 0，标准错误为空。两配置的 9 组对应客户区像素一致。核看[图集](../img/07/02/lab_atlas.png)、[基线](../img/07/02/lab_baseline.png)、[文字](../img/07/02/lab_blend.png)与[矩形](../img/07/02/lab_quads.png)。
+- **临时 Release 副本**　字体路径不存在、模拟第 70 号码位缺字、上传宽度为负、查询无效 uniform 均报告对应错误并返回失败。正常上传及缺字、上传错误时，预设的解包对齐 8 均恢复为 8。缓存含 95 条记录、94 张独立纹理。空格前进 12 像素，X 位图 31 × 35，g、p、q 的高度和顶部距离分别为 33、25 像素。仅为本机随附字体实测。
+- **文档**　20 段 C++、2 段 GLSL 连同缩进及注释逐字匹配对应源码。5 张原图的 Git blob 已核对。4 张实测图取自 Release 正式目标。本地链接、锚点与图片路径检查通过。历史外链未逐一测试。
 
 ## 第 23 批调试
 

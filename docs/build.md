@@ -390,7 +390,21 @@ Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV。三例都从第 1 �
 
 ## 实战示例
 
-[调试](07_in_practice/01_debugging.md)沿用已有依赖。先在仓库根目录完成相应预设的配置，再在终端执行以下命令。
+工程新增 `freetype/2.14.3`。旧的构建目录需要重新生成 Conan 依赖文件。以 MinGW GCC Debug 为例，在仓库根目录执行以下命令。
+
+```powershell
+conan install . -of build/mingw-gcc-debug -pr:h conan/profiles/mingw-gcc -pr:b conan/profiles/mingw-gcc -s build_type=Debug --build=missing
+cmake --preset mingw-gcc-debug
+```
+
+[文本渲染](07_in_practice/02_text_rendering.md)通过 `Freetype::Freetype` 链接 FreeType，读取[仓库内的 Lato](../assets/fonts/lato/README.md)。只使用 TrueType 轮廓，关闭此包的 PNG、zlib、bzip2 和 Brotli 选项。按空格切换图集、基线对照和两行文本，第 3 页按 B 切换混合，Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__02_text_rendering
+.\build\mingw-gcc-debug\apps\07_in_practice\02_text_rendering\07_in_practice__02_text_rendering.exe
+```
+
+[调试](07_in_practice/01_debugging.md)沿用已有依赖。配置后在终端执行以下命令。
 
 ```powershell
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__01_debugging

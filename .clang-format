@@ -34,6 +34,8 @@ IncludeCategories:
     Priority: 2
   - Regex: '^<GLFW/.*>$'
     Priority: 3
+  - Regex: '^<ft2build[.]h>$'
+    Priority: 5
   - Regex: '^<.*\.h(pp)?>$'
     Priority: 4
   - Regex: '^".*"$'

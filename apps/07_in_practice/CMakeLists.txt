@@ -1,1 +1,2 @@
 add_subdirectory(01_debugging)
+add_subdirectory(02_text_rendering)
