@@ -387,3 +387,14 @@ Esc 退出，WASD 和鼠标控制相机，滚轮改变 FOV。三例都从第 1 �
 03、04 在启动时计算环境 cubemap 和 E/π 卷积，04 为两张环境图分别预过滤，并为阁楼另算一份只读源图第 0 级的结果，两张环境图共用 BRDF LUT，第一帧前可能需要等待。512² 环境普通 mip 与 128² 五层 GGX 输出有不同用途；32² 漫反射纹理存 E/π，LUT 使用 512² RG16F。除 02 第 1 页左侧、04 第 4 页右侧差值和第 6 页查找表演示外，颜色在 shader 合成后统一做 Reinhard 与近似输出编码，关闭 `GL_FRAMEBUFFER_SRGB` 避免重复编码。
 
 资源由 `OPENGL_LAB_ASSET_ROOT` 定位。五套材质共 25 张图片、两张 HDR 和自制模型来源见[资源记录](../assets/chapter06_resources.md)；原始材质保留上游分辨率，镜面程序同时加载五套材质。04 使用已有 Assimp 导入多部件模型，按 MTL 名称映射到明确材质集合，不假定 OBJ/MTL 自带统一 PBR 语义。帧缓冲不完整、必需 uniform 缺失、着色器或资源加载错误都会报告失败。最小化时暂停绘制，恢复后按实际帧缓冲尺寸设置视口。
+
+## 实战示例
+
+[调试](07_in_practice/01_debugging.md)沿用已有依赖。先在仓库根目录完成相应预设的配置，再在终端执行以下命令。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__01_debugging
+.\build\mingw-gcc-debug\apps\07_in_practice\01_debugging\07_in_practice__01_debugging.exe
+```
+
+保留终端观察日志。按 D 重放错误，C 有意编译一段无效的 GLSL，两者都保留正在绘制的程序。M 切换可用路径，F 切换消息过滤。没有调试输出扩展也可以使用错误轮询和三页画面。空格翻页，R 切换观察方向，Esc 退出。详见[窗口操作](07_in_practice/README.md#窗口操作)。

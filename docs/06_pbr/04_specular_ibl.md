@@ -883,4 +883,4 @@ GGX/Hammersley 预过滤、源环境 mip 过滤、BRDF A/B LUT 和运行时组�
 
 技术核校：[英文原文](https://learnopengl.com/PBR/IBL/Specular-IBL)、[OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30 规范](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)、[PBRT 微表面理论](https://pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)、[PBRT 积分与重要性采样](https://pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency)。
 
-下一节：第 07 章实战《调试》（教程待编写）。
+下一节：[第 07 章实战 · 调试](../07_in_practice/01_debugging.md)

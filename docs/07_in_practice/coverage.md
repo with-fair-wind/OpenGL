@@ -1,8 +1,50 @@
-# 第 07 章实战 · 中文底本盘点
+# 第 07 章实战 · 覆盖与验证记录
 
 ## 当前进度
 
-第 22 批只盘点底本。中文源码目录中实战编号为 06，PBR 编号为 07，本仓库接在[第 06 章 PBR](../06_pbr/README.md)之后。前两篇为独立专题，其余 13 篇构成连续的二维游戏案例。三篇碰撞教程分别计数。
+第 22 批（`22106f8`）完成中文底本盘点。第 23 批新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 2–15 篇待编写。
+
+## 待验收项
+
+- **内容**　《调试》已按固定底本核对 15 个标题、4 个重要提示、2 处译注、排错练习、附加资源和 9 张原图。正文中的 20 段 C++ 和 5 段 GLSL 均逐字匹配本例源码，含 1 段故意编译失败的顶点着色器。措辞、技术修订与仓库示例的对应关系待人工审核。未逐一测试历史外链。
+- **实现**　《调试》已在 Windows MinGW GCC Debug 与 Release 上运行。普通上下文和无扩展路径另用临时副本模拟。未在仅支持 ARB 或不提供调试输出的实体显卡上复验，未实际运行 RenderDoc、CodeXL 或 Nsight。文本渲染及二维游戏尚无本地实现。
+
+## 第 23 批调试
+
+底本为下表第 01 篇 `docs/06 In Practice/01 Debugging.md`，Git blob `32c0c2a99bad1d0063b23fc0dda6e205f4325b4e`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/01%20Debugging/)的讲解顺序逐节对照[英文原文](https://learnopengl.com/In-Practice/Debugging)。图号按[原图清单](../img/07/README.md)排列。操作见[章节索引](README.md#窗口操作)。
+
+| 底本标题 | 本地小节 | 案例、图示与核校结果 |
+| --- | --- | --- |
+| H1 调试 | [调试](01_debugging.md) | 保留视觉错误的引入，限定 GLSL 调试能力。全景图和职责说明为补充 |
+| H2 glGetError() | [glGetError()](01_debugging.md#glgeterror) | D，图 1。保留全表、栈下溢与检查区间两处译注、分布式提示、四次查询、宏和错误绑定。按 3.3 Core §2.5 说明读取与清除范围，区分旧栈操作。补充 GLAD 后置检查 |
+| H2 调试输出 | [调试输出](01_debugging.md#调试输出) | M。保留 4.3 与扩展提示，按能力判断，不沿用对平台支持的猜测 |
+| H3 GLFW中的调试输出 | [GLFW中的调试输出](01_debugging.md#glfw中的调试输出) | 创建前提示、失败重试、实际标志、性能提示、函数地址、回调字段和 ID。保留四个示例 ID，不对所有驱动硬编码屏蔽。纠正同步输出枚举 |
+| H3 过滤调试输出 | [过滤调试输出](01_debugging.md#过滤调试输出) | F、D，图 2。先禁用所有类别，再开启 API 高严重等级错误 |
+| H3 回溯调试错误源 | [回溯调试错误源](01_debugging.md#回溯调试错误源) | D，图 3。同步回调断点与调用栈 |
+| H3 自定义错误输出 | [自定义错误输出](01_debugging.md#自定义错误输出) | 应用插入中等级消息，区别于错误标记。保留[源程序排错练习](https://github.com/JoeyDeVries/LearnOpenGL/blob/master/src/7.in_practice/1.debugging/debugging.cpp)，D 隔离复现错误纹理目标、缺少当前程序两种故障 |
+| H2 调试着色器输出 | [调试着色器输出](01_debugging.md#调试着色器输出) | 第 2 页与 R，图 4。保留正 X、正 Z 判断。另用实测正反面两图解释负分量截断及映射公式，纠正黑色必然代表传值失败的推断 |
+| H2 OpenGL GLSL参考编译器 | [OpenGL GLSL参考编译器](01_debugging.md#opengl-glsl参考编译器) | C，图 5。保留六种后缀、命令与错误输出。纠正工具拼写与阶段版本，不按厂商判断驱动宽严 |
+| H2 帧缓冲输出 | [帧缓冲输出](01_debugging.md#帧缓冲输出) | 第 3 页，图 6 及本地预览。保留纹理附件提示、两阶段源码和助手函数。矩形一次初始化，视口控制位置，补充读写反馈和解码 |
+| H2 外部调试软件 | [外部调试软件](01_debugging.md#外部调试软件) | 保留捕获、性能与资源检查用途，避免把工具实现一概描述为注入驱动 |
+| H3 RenderDoc | [RenderDoc](01_debugging.md#renderdoc) | 图 7。启动、抓帧、管线与事件检查，补充第 3 页跟踪纹理的方法 |
+| H3 CodeXL | [CodeXL](01_debugging.md#codexl) | 图 8。保留历史使用方式，注明 AMD 已归档 |
+| H3 NVIDIA Nsight | [NVIDIA Nsight](01_debugging.md#nvidia-nsight) | 图 9。区分旧 IDE 集成与独立工具，保留 VOGL、APItrace |
+| H2 附加资源 | [附加资源](01_debugging.md#附加资源) | 黑屏排查与调试输出两条资源，更新 Vallentin 链接 |
+
+依据包括 [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)、[GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)、[KHR_debug](https://registry.khronos.org/OpenGL/extensions/KHR/KHR_debug.txt)、[ARB_debug_output](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_debug_output.txt)、[GLFW 3.4 窗口提示](https://www.glfw.org/docs/3.4/window_guide.html)与[入口加载](https://www.glfw.org/docs/3.4/context_guide.html)。工具状态见 [glslang](https://github.com/KhronosGroup/glslang)、[RenderDoc](https://github.com/baldurk/renderdoc)、[CodeXL 归档](https://github.com/GPUOpen-Archive/CodeXL)和 [Nsight Graphics](https://developer.nvidia.com/nsight-graphics)。
+
+### 实现验证
+
+- **构建与窗口**　MinGW GCC 16.2，`mingw-gcc-debug`、`mingw-gcc-release`，驱动报告 OpenGL 3.3.0 NVIDIA 610.88。两个版本均无参数启动，GLFW 调试属性与调试位均为 1。空格循环三页、R 切换正反面、1080×600 缩至 901×501 再恢复，Esc 退出码为 0。两个版本的 8 组对应客户区画面逐字节相同，编译反例后和翻页回绕后恢复的光照图与初始帧相同。
+- **错误与过滤**　D 的轮询序列为 `0, 1280, 1281, 0, 1280, 1280, 1282`。本机 KHR、ARB 的 All 各收到 5 条高严重等级 API 错误和 1 条应用消息。High 均保留 5 条 API 错误，纯轮询没有回调。初测切到 ARB 后丢失回调，修复了两套入口共用总开关时的启停逻辑并复测。消息数与 ID 不作为跨驱动保证。
+- **回溯与 GLSL**　GDB 18.1 条件断点命中 `debug::on_message`，经 GLAD 回到 `diagnose` 的错误 `glTexImage2D` 调用。C 报告第 4 行未声明的 `missing_position`。glslang 16.7.0 独立校验四段有效着色器均返回 0，反例返回 2。工具只用于本次核验，不参与工程构建。
+- **兼容与失败**　临时 Release 副本模拟首次窗口创建失败并屏蔽两种扩展，重试普通 3.3 Core 成功，GLFW 调试属性为 0。D 仍得到相同序列，三页正常切换。另模拟缺失 OBJ、检查空帧缓冲，两次分别报告路径和不完整状态 36055，均返回 1。
+
+## 第 22 批底本盘点（历史）
+
+以下为编写前的盘点，现状见[当前进度](#当前进度)。
+
+第 22 批只盘点底本。中文源码目录中实战编号为 06，PBR 编号为 07。本仓库将实战接在[第 06 章 PBR](../06_pbr/README.md)之后。前两篇为独立专题，其余 13 篇构成连续的二维游戏案例。三篇碰撞教程分别计数。
 
 - **内容待补齐**　15 篇均未编写。下表保留原标题及层级，列出后续逐节核校的讲解、案例和资源。尚未完成整章英文与规范核校。
 - **实现待补齐**　尚无本章程序、素材或运行记录。表中编号仅用于盘点，未分配本地文件、构建目标或按键。落地时逐节补入本地标题、源码与窗口操作、图示、修订依据及验证结果。

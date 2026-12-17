@@ -20,13 +20,18 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
-| **合计** | **45** | **40** | **44** | **162** | 第 1–21 批已提交 |
+| [07 实战](docs/07_in_practice/README.md) | 1 | 1 | 1 | 1 | [第 23 批](docs/07_in_practice/coverage.md) |
+| **合计** | **46** | **41** | **45** | **163** | 第 1–22 批已提交 |
 
-入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章按窗口中一对左右画面计一页。入门章有独立的切换方式，未计入 162 页。
+入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》的 3 页中仅第 2 页为左右对照，计入合计的 163 页。入门章有独立的切换方式，不计入页数。
 
-[第 07 章实战](docs/07_in_practice/coverage.md)已盘点中文底本的 15 篇文章，包括调试、文本渲染和 13 篇二维游戏实践。教程和程序待编写，未计入上表。
+第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)，其余 14 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
 
 ### 验证范围
+
+**第 23 批实战**　[调试示例](docs/07_in_practice/coverage.md#实现验证)已在 MinGW GCC Debug 和 Release 下验证窗口操作、调试回调、错误轮询、着色器日志和帧缓冲预览。第 19–22 批的统计与验收范围限于前六章。
+
+#### 前六章验证记录
 
 第 19 批（已提交为 [`f7ccb98`](https://github.com/with-fair-wind/OpenGL/commit/f7ccb98d84de25c7d04aa12ef83de2e33c7b088a)）以 [`cd3b9c3`](https://github.com/with-fair-wind/OpenGL/commit/cd3b9c3b35a340c208ca2948d91a39204317a38f) 为盘点基准。六章清单共记录 343 项[中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN)标题映射，45 篇正文有 467 处 Markdown 图片引用，包含原理图和本仓库截图，同一图片多次出现按多次计算。
 
@@ -145,3 +150,5 @@ Conan 当前管理这些库：
 第五阶段进入[高级光照](docs/05_advanced_lighting/README.md)：Blinn-Phong → Gamma → 二维/点光源阴影 → 法线/视差贴图 → HDR/泛光 → 延迟着色与 SSAO。10 个独立目标可在窗口内切换案例。[全部 10 例的窗口对照](docs/05_advanced_lighting/README.md#窗口对照)可按空格翻页、按 `R` 复位相机。教学图片、材质和验证边界见该章覆盖清单。
 
 第六阶段进入 [PBR](docs/06_pbr/README.md)：微表面/辐射度量理论 → 直接光 BRDF → 漫反射环境卷积 → 镜面分割求和。三个示例均可按空格翻页，R 复位相机。直接光照比较输出变换、环境项和材质，漫反射 IBL 比较六面转换、卷积和光照组合，镜面 IBL 比较 GGX 预过滤、BRDF 查找表、镜面权重以及同一材质和模型在两种 HDR 环境中的外观。编号差异和技术纠错见[覆盖清单](docs/06_pbr/coverage.md)。
+
+第七阶段进入[实战](docs/07_in_practice/README.md)。启动调试示例后保留终端，按 D 查看错误，F 切换过滤，M 选择可用路径，C 查看编译反例。空格切换光照、法线对照和帧缓冲预览，R 切换正反面。

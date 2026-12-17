@@ -4,9 +4,9 @@
 
 OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习仓库，采用 C++23、CMake ≥ 3.28、Conan 2 和 OpenGL 3.3 Core。示例独立构建，直接启动，在窗口内切换案例。
 
-第 01–06 章共 45 篇教程、40 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 44 个可执行目标。第 02–06 章合计 162 页左右对照，入门章的分组案例不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
+第 01–07 章现有 46 篇教程、41 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 45 个可执行目标。第 02–06 章共 162 页左右对照，加上第 07 章《调试》的第 2 页合计 163 页。入门章分组案例、单幅画面和角落预览不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
 
-第 1–21 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
+第 1–22 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
 
 ## 架构与数据流
 
@@ -25,11 +25,11 @@ OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习�
 - `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 页左右对照：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。空格翻页，三维场景按 R 复位。07 按 C 同步换色。来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
 - `apps/05_advanced_lighting/` — 高级光照 10 例、63 页左右对照：Blinn-Phong、Gamma/sRGB 路径、二维与点光源阴影、Assimp 切线材质、视差/POM、HDR、MRT 泛光、G 缓冲与球形光体积、SSAO。helper 仍逐例复制，无新 Conan 包；05/09/10 使用 Assimp。空格翻页，R 复位，06 的 Q/E 调深度尺度、07/08 调曝光，07 第 2 页按 P 切换直通，10 按 K 切换 64/16 个样本。资源见 `assets/chapter05_resources.md` 与 `docs/img/05/README.md`。
 - `apps/06_pbr/` — PBR 3 例。02 的四点光源与五贴图用 5 页左右对照展示输出变换、环境项、金属度、粗糙度和锈铁法线，03 用 5 页对照展示 HDR 六面转换、E/π 卷积、环境菲涅尔权重和直接光与漫反射 IBL 的组合。04 用 12 页对照展示 GGX 预过滤、跨面过滤、源 mip 选择、RG16F BRDF LUT、镜面权重、五材质、Assimp 六部件模型和双环境。三例均为空格翻页，R 复位相机。上游 `07 PBR` 在本地按英文主线顺序编号为 06，理论篇无独立程序。helper 逐例复制，不新增包，04 使用已有 Assimp；来源见 `assets/chapter06_resources.md`、`docs/img/06/README.md`。
+- `apps/07_in_practice/` — [实战](docs/07_in_practice/README.md)已写《调试》，其余 14 篇待编写。示例请求 3.3 Core，按上下文能力加载调试输出，缺少可用入口时使用 `glGetError`。复用 Assimp 与背包几何，无新依赖。空格翻页，R 切换观察方向，D、F、M、C 演示诊断。
 - `cmake/` — `OpenGLLabOptions.cmake`：公共选项、C++23 标准、警告标志、clangd compile_commands 镜像目标。
 - `conan/` — `conanfile.py` 在仓库根（不在 conan/ 下）；`conan/profiles/` 存 7 个 Conan profile（mingw-gcc、mingw-clang、msvc-ninja、msvc-ninja-multi、clang-cl、clang-cl-ninja-multi、msvc-vs2026）。
 - `assets/textures/` 和 `assets/models/` — 入门纹理、光照贴图、木箱、舞台和背包等资源。后三章还使用天空盒、小行星、带法线材质的箱子、HDR 环境和雕塑等。纹理与模型的使用范围见[光照贴图](assets/textures/lighting/README.md)、[背包](assets/models/trail_pack/README.md)及[第 04 章](assets/chapter04_resources.md)、[第 05 章](assets/chapter05_resources.md)、[第 06 章](assets/chapter06_resources.md)资源记录。
-- `docs/<章节>/` — 分章中文教程（`01_getting_started`、`02_lighting`、`03_model_loading`、`04_advanced_opengl`、`05_advanced_lighting`、`06_pbr`），每章 README 索引 + 篇章 md；`docs/img/<NN>/<篇>/` 存章节图片（含本仓库示例截图）。
-- [第 07 章实战](docs/07_in_practice/coverage.md) — 仅盘点中文底本的 15 篇文章，对应上游 `06 In Practice`。尚未编写本地教程或示例，不计入前六章统计。
+- `docs/<章节>/` — 分章中文教程（`01_getting_started`、`02_lighting`、`03_model_loading`、`04_advanced_opengl`、`05_advanced_lighting`、`06_pbr`、`07_in_practice`），每章 README 索引 + 篇章 md；`docs/img/<NN>/<篇>/` 存章节图片（含本仓库示例截图）。
 - `docs/build.md` — 权威构建参考：完整 preset 矩阵、逐工具链命令、多配置生成器说明、运行时行为（Esc/WASD/鼠标/滚轮 FOV）。
 - `src/`、`tests/`、`include/` 当前不存在，勿假设存在。
 
