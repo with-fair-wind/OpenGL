@@ -433,3 +433,10 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__05_rendering_spr
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__06_levels
 .\build\mingw-gcc-debug\apps\07_in_practice\06_levels\07_in_practice__06_levels.exe
 ```
+
+[球](07_in_practice/07_ball.md)加载示例目录内的 `sprite.vs`、`sprite.fs`，复用关卡文件和[球纹理](../assets/textures/in_practice/awesomeface.png)。按 A、D 移动挡板，空格发射。贴板时按 F 切换方向，飞行时按 P 暂停或继续。R 复位，1–4 选布局，Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__07_ball
+.\build\mingw-gcc-debug\apps\07_in_practice\07_ball\07_in_practice__07_ball.exe
+```

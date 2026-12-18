@@ -6,7 +6,7 @@
 
 第 25 批（[`466ef51`](https://github.com/with-fair-wind/OpenGL/commit/466ef512a66b7a4ad6bf3a7109725d2ab75df957)）新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。第 26 批（[`11b803c`](https://github.com/with-fair-wind/OpenGL/commit/11b803ceda5ddc1f0c54891b97491f29c91354e2)）新增[《渲染精灵》](05_rendering_sprites.md)和一个独立目标，共 3 页，后两页左右对照。
 
-第 27 批新增[《关卡》](06_levels.md)和 [`07_in_practice__06_levels`](../../apps/07_in_practice/06_levels/main.cpp)，共 5 页单幅画面。全章现有 6 篇教程、5 个主示例、4 页左右对照。第 07–15 篇待编写。
+第 27 批（[`0dcb306`](https://github.com/with-fair-wind/OpenGL/commit/0dcb306b3018b5c72c6ae78eccd0253ec0601b62)）新增[《关卡》](06_levels.md)和 [`07_in_practice__06_levels`](../../apps/07_in_practice/06_levels/main.cpp)，共 5 页单幅画面。第 28 批新增[《球》](07_ball.md)和 [`07_in_practice__07_ball`](../../apps/07_in_practice/07_ball/main.cpp)，四份布局均为单幅画面。全章现有 7 篇教程、6 个主示例、4 页左右对照。第 08–15 篇待编写。
 
 ## 待验收项
 
@@ -19,7 +19,35 @@
 - **第 26 批内容**　《渲染精灵》已逐节核对 6 个标题、2 个提示、3 张正文图、1 份纹理和 3 个代码查看器链接。底本没有单列练习或译注。支点和着色对照是补充。原文措辞、技术修订及源码对应关系待人工审核。
 - **第 26 批实现**　MinGW GCC Debug 和 Release 正式目标已验证三页、按键、缩放与退出。矩阵读回和失败路径使用临时副本。未验证其他工具链和显卡。
 - **第 27 批内容**　核对《关卡》的 3 个标题、1 个原注、三行六列矩阵、4 份关卡数据链接、6 个类文件链接、4 个纹理链接和 5 张原图。没有独立练习、译注或附加资源小节。自制布局、纹理与原例的对应关系和技术修订待人工审核。
-- **第 27 批实现**　MinGW GCC Debug、Release 正式目标已验证五页、移除砖块、重读、挡板边界、缩放与退出。异常输入另用临时副本检查。未验证其他显卡和工具链。球与碰撞等第 07–15 篇仍待补齐。
+- **第 27 批实现**　MinGW GCC Debug、Release 正式目标已验证五页、移除砖块、重读、挡板边界、缩放与退出。异常输入另用临时副本检查。未验证其他显卡和工具链。
+- **第 28 批内容**　《球》对照 1 个标题、开头原注和底边提示、6 组代码、2 个源码链接、1 个纹理链接及 1 段视频。底本没有下级标题、独立练习、译注或附加资源小节。措辞、技术修订和示例适配待人工审核。
+- **第 28 批实现**　MinGW GCC Debug 和 Release 正式窗口验证贴板、发射、三边反弹、穿砖、底部出界、复位和缩放。精确边界与缺纹理另用临时副本验证。未测试其他工具链或显卡。球与砖块、挡板相互穿过是本节保留的中间效果。第 08–15 篇仍待补齐。
+
+## 第 28 批球
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/05%20Collisions/01%20Ball.md)来自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/05 Collisions/01 Ball.md`，Git blob `5a319fe0563f9b9b7d288de2c6943ed5ed56aafc`。逐段对照[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/05%20Collisions/01%20Ball/)与[英文原文](https://learnopengl.com/In-Practice/2D-Game/Collisions/Ball)。下表依次列出唯一正文标题下的各段，均对应[球的示例源码](../../apps/07_in_practice/07_ball/main.cpp)。
+
+| 上游段落 | 本地位置 | 案例与操作 | 图示与计算 | 状态与修订 |
+| --- | --- | --- | --- | --- |
+| H1 球 · 开头至类声明 | [球](07_ball.md#球) | 原注、游戏目的、半径、固定状态、继承和构造 | 直径为半径的两倍 | 按正文实际输入把「任意键」改成空格。保留构造、移动和复位接口 |
+| 构造与 Move、底边提示、源码链接 | [球](07_ball.md#球) | `ball_object::move` 更新位置、检查左右和顶部、放回边界。保留重要提示和两个链接 | 位移为速度乘帧间隔，右界为画布宽减直径 | 只反转向外的法向速度分量，顶角同时检查两轴。底部不反弹 |
+| 创建球、Update | [球](07_ball.md#球) | 加载 `face`，`on_paddle` 定位，`game::update` 调用 `move` | [球纹理](../../assets/textures/in_practice/awesomeface.png)，半径 12.5，初速度 (100, −350)，左上角 (387.5, 555) | 保留贴板位置公式和更新顺序。补充球心与左上角的区别 |
+| ProcessInput、Render、结果与下一节 | [球](07_ball.md#球) | A/D 跟随、空格释放、球最后绘制、穿过砖块和挡板。下一节引出碰撞检测 | [底本原视频](../img/07/07/no_collisions.mp4) | 只销毁可破坏砖的说明留在引出下一节的段落。本节不销毁砖块 |
+| 本仓库补充 | [本仓库示例](07_ball.md#本仓库示例)、[本章整体回顾](07_ball.md#本章整体回顾) | 1–4 选布局、F 切换方向、P 暂停、R 复位、Esc 退出 | 正文流程图、[贴板](../img/07/07/lab_start.png)和[穿砖](../img/07/07/lab_bricks.png)实测 | 补充边界处剩余路程、连续输入和单次按键的区别。未引入计命或胜负判定 |
+
+### 球的修订依据
+
+- 中英文开场提到任意键，后文和代码均指定空格。保留 A/D、空格的次序，对照原[头文件](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/ball_object_collisions.h)与[实现](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/ball_object_collisions)。把「潜在地初始化」改为基类先初始化。纹理由资源管理器持有，`std::optional` 延迟构造球，不需要无纹理的默认对象或裸指针。
+- 贴板时也可以随挡板移动，只有自由飞行才按速度积分。挡板先限制到 [0, 700]，再按实际位置计算球的左上角。按 [GLFW 3.4 输入和计时](https://www.glfw.org/docs/3.4/input_guide.html)跟踪按下和松开，忽略重复，帧间隔以秒计。本例沿用上一节单帧最多计入 0.1 秒的做法。
+- 把「任何边界」「反转球的速度」分别限定为三条边和对应的速度分量。放回边界会舍去越界路程，正文只把保留余程作为进阶讨论。默认从中央发射时，落出画布前横向距离不足以碰墙。靠近右端发射可见右墙反弹，贴板时按 F 镜像水平初速度可复验左墙。
+- [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)中的 `gl_Position` 输出齐次顶点位置。[OpenGL 3.3 Core §2.19](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)规定图元裁剪。裁剪不修改 CPU 端运动状态。以左上角纵坐标达到 600 作为完全出界的标记，等待读者复位。[帧缓冲大小](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)只改变像素视口。
+
+### 球的验证
+
+- Windows 上以 `mingw-gcc-debug` 和 `mingw-gcc-release` 分别执行 `cmake --preset` 和 `cmake --build --preset` 增量构建，各有 50 个可执行目标。本批运行新目标。两份外部着色器以同内容的 `.vert`、`.frag` 副本通过 `glslang -l` 链接。
+- 每个配置采集 18 张正式窗口客户区截图，检查 1–4、A/D、F、空格、P、R、Esc。贴板时球心的横坐标为 50、400、750，纵坐标均为 567.5。按 P 暂停后移动键不改变画面。检查两侧墙和顶边反弹、穿过砖块、出界显示 `Out`、复位。901 × 501 和 523 × 691 客户区均居中留边，恢复 800 × 600 后画面与初始一致。两配置对比固定状态的像素，运动帧按轨迹判断。
+- Release 临时副本另测贴板静止、初速度、相反方向同按、发射后不再跟随、两个顶角同时反转、零时间步、穿过挡板、完全出界与复位。缺失球纹理时打印路径并返回 1。
+- 正文 9 段 C++ 逐字对照 `main.cpp`。按[媒体记录](../img/07/README.md#07-球)核对纹理与视频的 Git blob。视频以 GFM 链接保留，使用 Windows Media Foundation 解码 178 帧。两个原始源码链接均返回 HTTP 200。
 
 ## 第 27 批关卡
 

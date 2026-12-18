@@ -84,3 +84,14 @@
 本仓库另附 MinGW GCC Release 正式目标的 800 × 600 客户区截图，包括[第 5 页矩阵](06/lab_example.png)、[移除可破坏砖](06/lab_complete.png)和[第 1 页挡板](06/lab_player.png)。
 
 程序使用本仓库绘制的[夜空背景](../../../assets/textures/in_practice/background.png)、[普通砖](../../../assets/textures/in_practice/block.png)、[坚固砖](../../../assets/textures/in_practice/block_solid.png)和[挡板](../../../assets/textures/in_practice/paddle.png)，沿用上一节的笑脸纹理。正文另保留原教程相应的四个纹理链接。[关卡文件](../../../assets/levels/)中 `example.lvl` 对应正文的三行六列矩阵，`one.lvl` 至 `four.lvl` 是本仓库另行设计的四份布局。
+
+## 07 球
+
+[《球》](../../07_in_practice/07_ball.md)由 Joey de Vries 撰写，aillieo 翻译，底本标注暂未校对。以下两份文件均按[固定底本](../../07_in_practice/coverage.md#第-28-批球)的 Git blob 核对，位于原目录 `docs/img/06/Breakout/05/01/`。原教程[授权说明](https://learnopengl.com/About)见 LearnOpenGL，© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。媒体未经修改，正文按本仓库示例适配。
+
+| 用途 | 本地文件 | 固定版本 | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| 球纹理，与《渲染精灵》共用 | [awesomeface.png](../../../assets/textures/in_practice/awesomeface.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/01/awesomeface.png) | `c7bfec6614d6120050aa7c36f582f91ba8a271bc` |
+| 贴板、发射和穿过砖块 | [no_collisions.mp4](07/no_collisions.mp4) | [原视频](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/01/no_collisions.mp4) | `fbfba0d5e3dd7f91c962ce8d938813d7da518025` |
+
+[贴板](07/lab_start.png)与[穿过砖块](07/lab_bricks.png)是本仓库 MinGW GCC Release 正式目标的 800 × 600 客户区截图。背景、关卡、砖块和挡板沿用[上一节](#06-关卡)。
