@@ -112,3 +112,15 @@
 | 视频 2 · 圆形检测 | [collisions_circle.mp4](08/collisions_circle.mp4) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_circle.mp4) | `e7ae7add4aa8cd6c33933c1e9903ec2ca3996bb9` |
 
 本仓库另附 MinGW GCC Release 正式窗口的 1200 × 450 客户区截图，包括[砖角间隙](08/lab_corner.png)、[相切](08/lab_tangent.png)、[重叠](08/lab_overlap.png)和[第一关出界后的两份布局](08/lab_out.png)。关卡与纹理沿用[关卡](#06-关卡)和[球](#07-球)两节。
+
+## 09 碰撞处理
+
+[《碰撞处理》](../../07_in_practice/09_collision_resolution.md)由 Joey de Vries 撰写，aillieo 翻译，底本标注暂未校对。按[固定底本](../../07_in_practice/coverage.md#第-30-批碰撞处理)保留 `docs/img/06/Breakout/05/03/` 中的原图与两段视频。媒体未经修改。© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[英文原文](https://learnopengl.com/In-Practice/2D-Game/Collisions/Collision-resolution)，依据[授权说明](https://learnopengl.com/About)采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+| 用途 | 本地文件 | 固定版本 | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| 图 1 · 侵入量与重定位 | [collisions_aabb_circle_resolution.png](09/collisions_aabb_circle_resolution.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/03/collisions_aabb_circle_resolution.png) | `dca19e73211c515cca03ecf801bb0df83ae743f3` |
+| 视频 1 · 粘板问题 | [collisions_sticky_paddle.mp4](09/collisions_sticky_paddle.mp4) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/03/collisions_sticky_paddle.mp4) | `44b554813ad74256c483197db3c71c2d7d1cb898` |
+| 视频 2 · 碰撞处理与复位 | [collisions_complete.mp4](09/collisions_complete.mp4) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/03/collisions_complete.mp4) | `3ab6caa8f459f650e1c03148932432fd89a57589` |
+
+本仓库另附 MinGW GCC Release 正式窗口的 800 × 600 客户区截图，包括[砖块反弹](09/lab_brick.png)、[挡板接球](09/lab_caught.png)和[粘板对照](09/lab_sticky.png)。沿用[关卡](#06-关卡)和[球](#07-球)的布局和纹理。

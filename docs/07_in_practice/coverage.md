@@ -8,7 +8,9 @@
 
 第 27 批（[`0dcb306`](https://github.com/with-fair-wind/OpenGL/commit/0dcb306b3018b5c72c6ae78eccd0253ec0601b62)）新增[《关卡》](06_levels.md)和 [`07_in_practice__06_levels`](../../apps/07_in_practice/06_levels/main.cpp)，共 5 页单幅画面。第 28 批（[`37b9ecd`](https://github.com/with-fair-wind/OpenGL/commit/37b9ecd459d0f567c1c62174ee4c4afc74ba0b09)）新增[《球》](07_ball.md)和 [`07_in_practice__07_ball`](../../apps/07_in_practice/07_ball/main.cpp)，四份布局均为单幅画面。
 
-第 29 批新增[《碰撞检测》](08_collision_detection.md)和 [`07_in_practice__08_collision_detection`](../../apps/07_in_practice/08_collision_detection/main.cpp)。4 份运动布局、3 幅砖角特写各有一组左右对照。全章现有 8 篇教程、7 个主示例、11 页左右对照。第 09–15 篇待编写。
+第 29 批（[`6cb2a64`](https://github.com/with-fair-wind/OpenGL/commit/6cb2a64d3b7f746ede44acca2fb9b8c8645f6ae5)）新增[《碰撞检测》](08_collision_detection.md)和 [`07_in_practice__08_collision_detection`](../../apps/07_in_practice/08_collision_detection/main.cpp)。4 份运动布局、3 幅砖角特写各有一组左右对照。
+
+第 30 批新增[《碰撞处理》](09_collision_resolution.md)和 [`07_in_practice__09_collision_resolution`](../../apps/07_in_practice/09_collision_resolution/main.cpp)。完整模式与仅处理砖块的模式为单幅画面，粘板对照计 1 页。全章现有 9 篇教程、8 个主示例、12 页左右对照。第 10–15 篇待编写。
 
 ## 待验收项
 
@@ -25,7 +27,39 @@
 - **第 28 批内容**　《球》对照 1 个标题、开头原注和底边提示、6 组代码、2 个源码链接、1 个纹理链接及 1 段视频。底本没有下级标题、独立练习、译注或附加资源小节。措辞、技术修订和示例适配待人工审核。
 - **第 28 批实现**　MinGW GCC Debug 和 Release 正式窗口验证贴板、发射、三边反弹、穿砖、底部出界、复位和缩放。精确边界与缺纹理另用临时副本验证。未测试其他工具链或显卡。球与砖块、挡板相互穿过是本节保留的中间效果。
 - **第 29 批内容**　核对 1 个 H1、2 个 H2、原注、限制运算提示、5 组 C++ 示例及提示中的标量函数、6 张图和 2 段视频。没有独立练习、译注或附加资源小节。原文措辞、技术修订和本例左右对照待人工审核。
-- **第 29 批实现**　MinGW GCC Debug 和 Release 均已验证两种检测、四份布局、三幅特写、暂停、恢复、重置、缩放和退出。另用临时副本检查算法与错误输入。未测其他显卡或工具链。只销毁可破坏砖，碰到砖块或挡板时球继续穿过。第 09–15 篇待补齐。
+- **第 29 批实现**　MinGW GCC Debug 和 Release 均已验证两种检测、四份布局、三幅特写、暂停、恢复、重置、缩放和退出。另用临时副本检查算法与错误输入。未测其他显卡或工具链。只销毁可破坏砖，碰到砖块或挡板时球继续穿过。
+- **第 30 批内容**　按固定底本核对 8 个标题、1 个原注、8 组源码、2 条反弹规则、3 项局限、1 张原图、2 段视频、2 个源码链接和 Box2D 资源。无独立练习或另列译注。原文措辞、修订依据与案例适配待人工审核。
+- **第 30 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的砖块反弹、挡板接球、粘板对照、底部复位、布局切换、单步和缩放。临时副本另测边界和缺图。沿用离散检测和按轴推出，仍有高速穿透、同时接触和角点选轴局限。未测其他工具链或显卡。第 10–15 篇待补齐。
+
+## 第 30 批碰撞处理
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/05%20Collisions/03%20Collision%20resolution.md)来自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/05 Collisions/03 Collision resolution.md`，Git blob `ed94435bb979d5fa513d6562de3aed463a82a8ee`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/05%20Collisions/03%20Collision%20resolution/)原顺序逐段对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Collisions/Collision-resolution)，保留从 H1 直接进入 H3 的结构。下表均对应[本例源码](../../apps/07_in_practice/09_collision_resolution/main.cpp)和[媒体记录](../img/07/README.md#09-碰撞处理)。
+
+| 上游小节 | 本地位置 | 案例与操作 | 图示与计算 | 状态与修订 |
+| --- | --- | --- | --- | --- |
+| H1 碰撞处理 | [碰撞处理](09_collision_resolution.md#碰撞处理) | 从上一节的穿砖现象引出重新定位与改变速度 | 两项响应目标 | 保留原注及引入顺序 |
+| H3 碰撞重定位 | [碰撞重定位](09_collision_resolution.md#碰撞重定位) | 由球心、最近点求侵入量 | 原图 1，半径 12.5 与距离 10 | 将差向量、侵入长度和移出向量分开 |
+| H3 碰撞方向 | [碰撞方向](09_collision_resolution.md#碰撞方向) | 两条反弹规则、四个边框的备选方案、`vector_direction` 和枚举 | 四个单位方向的点积比较，保留《变换》链接 | 点积给出夹角余弦。方向定义为向外，画布 y 轴向下 |
+| H3 AABB - 圆碰撞检测 | [AABB - 圆碰撞检测](09_collision_resolution.md#aabb---圆碰撞检测) | 元组、最近点、检测、遍历与轴向响应。B 后按空格看球落出场景 | 轴向侵入量、角点与盒内特例 | 用 `using` 与结构化绑定代替 `typedef` 和按序号读取。坚固砖保留并反弹 |
+| H2 玩家 - 球碰撞 | [玩家 - 球碰撞](09_collision_resolution.md#玩家---球碰撞) | 1 后发射，D 移动挡板接球。`bounce_on_paddle` 计算有符号比例和候选速度 | 半宽 50，强度 2，保存旧速率并归一化 | 修正「正交化」，区分速度与速率，限制边缘偏移 |
+| H3 粘板 | [粘板](09_collision_resolution.md#粘板) | C 进入对照，N 单步或空格播放。左侧 `reverse`，右侧 `separate` | 原视频 1，复现球心进入挡板后的反复翻转 | 负 y 向上，修正后推回上沿并限制再次响应 |
+| H3 底部边界 | [底部边界](09_collision_resolution.md#底部边界) | 完整模式失球后 `reset_level`、`reset_player`，保留原 Game 头文件及实现链接 | 原视频 2，比较 y = 575 和 y = 600 | 整球出界才复位，从内存中的初始布局恢复砖块 |
+| H2 一些注意事项 | [一些注意事项](09_collision_resolution.md#一些注意事项) | 高速穿透、同时碰撞与角点误判，分离轴定理与 Box2D | 离散步长和碰撞时刻 | 同一分量翻转两次才会抵消，区分静态相交与连续检测 |
+| 本仓库补充 | [本仓库示例](09_collision_resolution.md#本仓库示例)、[整体回顾](09_collision_resolution.md#本章整体回顾) | 四份已有布局，三种演示，P 暂停、N 单步、R 复位 | 流程图、3 张实测截图 | 粘板对照从相同嵌入状态开始，只计一页 |
+
+### 碰撞处理修订依据
+
+- 参考 [GLM 1.0.1 几何函数](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/func_geometric.inl)核对点积、长度和归一化。元组中的差向量为最近点减圆心，取反后选移出方向。球心在盒外时，沿两点连线的侵入长度为半径减距离，按轴推出时使用对应分量的绝对值。球心位于盒内或边界时选择最近的面，补上球心到面的距离，不归一化零向量。
+- 本篇按中英文碰撞处理代码把相切纳入检测，上节的圆形检测用严格小于。示例对仍在接近的速度分量做反转。挡板响应以初始水平速度乘 [−1, 1] 内的触球比例和强度，再恢复原速率。中英文的“正 y”均与代码负号冲突。这里按左上角原点采用负 y，额外移到挡板上方，避免向上运动时重复反弹。
+- 按英文[头文件](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/game_collisions.h)和[实现](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/game_collisions)核对方向、砖块销毁、挡板和重置流程。底边判断使用外接矩形左上角。完整模式按当前布局的已加载副本复位，B 模式单独保留未加入挡板响应和自动复位的中间案例。
+- 依据[分离轴定理的适用范围](https://textbooks.cs.ksu.edu/cis580/04-collisions/04-separating-axis-theorem/index.html)、[Box2D 模拟](https://box2d.org/documentation/md_simulation.html)和[碰撞时刻](https://box2d.org/documentation/md_collision.html)修正“几乎所有场景”和“与时间步无关”的说法。Box2D 仅作延伸阅读。按 [GLFW 3.4](https://www.glfw.org/docs/3.4/input_guide.html)计时，单帧计入最多 0.1 秒，球按 1/120 秒推进。[OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)的视口变换不改变逻辑画布中的碰撞坐标。
+
+### 碰撞处理验证
+
+- Windows 下以 `mingw-gcc-debug`、`mingw-gcc-release` 执行 `cmake --preset` 和 `cmake --build --preset` 增量构建。两配置各 52 个可执行目标，本批运行新增目标。着色器同内容副本通过 `glslang -l` 链接。
+- 每个配置采集 22 张正式窗口客户区截图。核对 1–4、A/D、F、空格、B、C、P、N、R、Esc。B 模式第一关处理一次砖块碰撞后落出画布。完整模式保持挡板不动时失球并恢复初始画面，向右移动挡板能接到第一次反弹。粘板对照 60 步后左边响应 60 次、右边 1 次。两配置 14 组固定状态逐像素一致。901 × 501、523 × 691 客户区居中留边，恢复 800 × 600 后画面一致。
+- Release 临时副本验证四面反弹、相切后分离、角点并列、圆心在边上和盒内、坚固砖保留、七处触板偏移的方向及速率、贴板不反弹和整球出界。模拟 30、60、144 帧/秒均能失球复位。缺失球纹理时打印路径并返回 1。
+- 11 段 C++ 逐字匹配 `main.cpp`。原图、视频核对固定版本 Git blob。两段 MP4 保留为本地 GFM 链接，Windows Media Foundation 分别解码 137 和 297 帧。原例两个代码查看器链接均返回 HTTP 200。73 份 Markdown 的 2,240 个本地引用（含 494 个锚点）检查通过。
 
 ## 第 29 批碰撞检测
 
