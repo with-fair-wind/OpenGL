@@ -4,7 +4,7 @@
 
 第 22 批（`22106f8`）完成中文底本盘点。第 23 批（[`6729c16`](https://github.com/with-fair-wind/OpenGL/commit/6729c162dc30f0828d983db96f5710b7d815f745)）新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 24 批（[`6f9ae9d`](https://github.com/with-fair-wind/OpenGL/commit/6f9ae9d159c009049df8c878d5aeb6ec439fa1ca)）新增[《文本渲染》](02_text_rendering.md)与 [`07_in_practice__02_text_rendering`](../../apps/07_in_practice/02_text_rendering/main.cpp)，也有 3 页，其中 1 页左右对照。
 
-第 25 批新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。全章现有 4 篇教程、3 个主示例、2 页左右对照。第 05–15 篇待编写。
+第 25 批（[`466ef51`](https://github.com/with-fair-wind/OpenGL/commit/466ef512a66b7a4ad6bf3a7109725d2ab75df957)）新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。第 26 批新增[《渲染精灵》](05_rendering_sprites.md)和一个独立目标，共 3 页，后两页左右对照。全章现有 5 篇教程、4 个主示例、4 页左右对照。第 06–15 篇待编写。
 
 ## 待验收项
 
@@ -12,8 +12,36 @@
 - **实现**　《调试》已在 Windows MinGW GCC Debug 与 Release 上运行。普通上下文和无扩展路径另用临时副本模拟。未在仅支持 ARB 或不提供调试输出的实体显卡上复验，未实际运行 RenderDoc、CodeXL 或 Nsight。
 - **第 24 批内容**　按固定底本核对 6 个标题、1 个注意块、3 处译注、5 张原图、字形度量表和扩展阅读。第 2 页的错误排版对照是补充。底本没有独立练习，关闭混合是正文案例。正文、纠错及代码适配见[第 24 批记录](#第-24-批文本渲染)。
 - **第 24 批实现**　正式目标已在 Windows MinGW GCC Debug 与 Release 验证。失败路径和缓存内部数据另用临时副本检查。未测试其他工具链或显卡。仅支持随附字体的可打印 ASCII 和正行距、256 级灰度的非空位图。复杂文字排版、批量合并绘制及距离场是延伸讨论。
-- **第 25 批内容**　已对照两篇的 6 个标题、两组各 6 项的清单、2 个提示、1 处译注、9 个代码查看器链接和 3 张原图。没有独立练习。引言中的目标画面属于系列预告，木箱预览为本仓库补充。措辞和技术修订待人工审核。
-- **第 25 批实现**　已检查 MinGW GCC Debug、Release 正式窗口，另用临时副本验证异常和缓存。未覆盖其他工具链或显卡。当前只实现准备工作，菜单和胜利状态仅作声明。精灵、关卡、碰撞等第 05–15 篇内容与实现仍待补齐。
+- **第 25 批内容**　已对照两篇的 6 个标题、两组各 6 项的清单、2 个提示、1 处译注、9 个代码查看器链接和 3 张原图。没有独立练习。引言中的目标画面属于系列预告，木箱预览为本仓库补充。措辞和技术修订见[第 25 批记录](#第-25-批二维游戏入门)。
+- **第 25 批实现**　已检查 MinGW GCC Debug、Release 正式窗口，另用临时副本验证异常和缓存。未覆盖其他工具链或显卡。《准备工作》中的菜单和胜利状态仅作声明。
+- **第 26 批内容**　《渲染精灵》已逐节核对 6 个标题、2 个提示、3 张正文图、1 份纹理和 3 个代码查看器链接。底本没有单列练习或译注。支点和着色对照是补充。原文措辞、技术修订及源码对应关系待人工审核。
+- **第 26 批实现**　MinGW GCC Debug 和 Release 正式目标已验证三页、按键、缩放与退出。矩阵读回和失败路径使用临时副本。未验证其他工具链和显卡。关卡、碰撞等第 06–15 篇内容与实现仍待补齐。
+
+## 第 26 批渲染精灵
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/03%20Rendering%20Sprites.md)为 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/03 Rendering Sprites.md`，Git blob `573cfb481c7eca38546fe3acffb316ed1edca4c3`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/03%20Rendering%20Sprites/)的顺序对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Rendering-Sprites)。各页均在 [`07_in_practice__05_rendering_sprites`](../../apps/07_in_practice/05_rendering_sprites/main.cpp) 内切换。图号按[原图及纹理清单](../img/07/README.md#05-渲染精灵)排列。
+
+| 底本标题 | 本地小节 | 案例、图示与核校结果 |
+| --- | --- | --- |
+| H1 渲染精灵 | [渲染精灵](05_rendering_sprites.md) | 保留译稿提示、精灵定义、手工设置形状的局限与抽象渲染类的动机。修正原作者姓名拼写 |
+| H2 2D投影矩阵 | [2D投影矩阵](05_rendering_sprites.md#2d投影矩阵) | 图 1，三页共用 `game::init`。保留六参数正射投影、左上角原点与像素对应关系。补充 x、y 映射式、三个坐标点和视口缩放说明 |
+| H2 渲染精灵 | [渲染精灵](05_rendering_sprites.md#渲染精灵-1) | 固定视角提示、两个着色阶段、单个 vec4 属性、颜色乘数、渲染器声明与默认参数。保留前一篇从文件加载资源的步骤，渲染器持有程序引用。第 3 页补充白色与绿色乘数的对照 |
+| H3 初始化 | [初始化](05_rendering_sprites.md#初始化) | `init_render_data` 上传六个位置与 UV，三个页面共享 VAO 和 VBO。保留左上角定位和缩放说明，补充绕序、纹理方向、属性引用和释放时机 |
+| H3 渲染 | [渲染](05_rendering_sprites.md#渲染) | 图 2，`draw_sprite` 完整变换及绘制，保留头文件与实现链接。分解半尺寸平移、旋转和逆平移，补充矩阵公式。第 2 页用支点 (0,0) 和 (0.5,0.5) 比较，灰框标初始矩形，青色十字标固定点 |
+| H2 你好，精灵 | [你好，精灵](05_rendering_sprites.md#你好精灵) | 图 3 与独立笑脸纹理链接。保留加载、采样器、投影、渲染器构造、RGBA 纹理和游戏类链接。第 1 页沿用 (200,200)、300 × 400、45°、绿色。用 `std::optional` 管理渲染器的构造和销毁，说明旋转前左上角与旋转后顶点的区别 |
+
+### 精灵技术核校
+
+- 按 [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) 的裁剪、坐标变换、顶点数组、面剔除和混合规则，以及 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 的向量乘法规则核校。投影输出为裁剪坐标，本例 w 为 1。y 从 0 到 600 对应 NDC 从 +1 到 −1。投影翻转绕序后保留默认逆时针正面。固定视角下可省去单位观察矩阵。
+- [GLM 1.0.1 投影实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_clip_space.inl)、[矩阵变换实现](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.inl)及[角度参数](https://github.com/g-truc/glm/blob/1.0.1/glm/ext/matrix_transform.hpp)用于核对矩阵乘法顺序、单位矩阵和角度转弧度。按 [GLFW 3.4](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize) 的帧缓冲像素尺寸设置视口。
+- 原例的 3 个查看器链接均保留。精灵渲染器实现页本次未能直接读取，已另附[英文仓库实现](https://github.com/JoeyDeVries/LearnOpenGL/blob/master/src/7.in_practice/3.2d_game/0.full_source/sprite_renderer.cpp)对照。底本纹理和入门章同名图片的 alpha 数据不同，另存到实战纹理目录，未改动前面章节。
+
+### 渲染精灵验证
+
+- **构建与文档**　`mingw-gcc-debug`、`mingw-gcc-release` 配置及增量构建通过，各有 48 个可执行目标。本批只运行新增目标。核对 9 段 C++ 与 [`main.cpp`](../../apps/07_in_practice/05_rendering_sprites/main.cpp)、2 段 GLSL 与实际读取的 [`sprite.vs`](../../apps/07_in_practice/05_rendering_sprites/sprite.vs)、[`sprite.fs`](../../apps/07_in_practice/05_rendering_sprites/sprite.fs)。glslang 独立编译、链接通过。3 张原图和 1 张纹理按 Git blob 验证。本地链接、图片与锚点检查通过，`clang-format` 和 `git diff --check` 无错误。
+- **正式窗口**　两种配置均无参数启动，空格循环三页，A、D 调至 0° 与 90°，继续按键不越界，R 恢复 45°。第 1 页从 800 × 600 调到 901 × 501、523 × 691 再恢复。两配置对应的 10 组画面逐字节一致，回绕、复位和恢复尺寸均还原原画面。Esc 退出码为 0，标准错误为空。
+- **视觉**　核看[原例](../img/07/05/lab_sprite.png)、[支点对照](../img/07/05/lab_pivot.png)和[颜色对照](../img/07/05/lab_color.png)。0°、45°、90° 时两个十字分别固定在 (194,204) 和 (600,300)。第 3 页对应位置的 RGB 从 (254,222,87) 变为 (0,222,0)，透明角落的浅、深灰格颜色保持一致。
+- **临时 Release 副本**　OpenGL 3.3.0 NVIDIA 610.88。读回 uniform，画布两角投影为 (−1,1)、(1,−1)，第 1 页模型变换后的中心为 (350,400)，原左上角顶点约为 (385.355,152.513)。确认背面剔除、混合开启，深度测试关闭。模拟缺着色器、编译失败、链接失败、无效 uniform、缺纹理、纹理上传错误及 VBO 分配参数错误，均有相应诊断并返回失败。未增加正式测试入口。
 
 ## 第 25 批二维游戏入门
 

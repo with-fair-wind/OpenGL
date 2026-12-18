@@ -419,3 +419,10 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__01_debugging
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__04_setting_up
 .\build\mingw-gcc-debug\apps\07_in_practice\04_setting_up\07_in_practice__04_setting_up.exe
 ```
+
+[渲染精灵](07_in_practice/05_rendering_sprites.md)沿用上一例的资源路径约定，读取示例目录内的 `sprite.vs`、`sprite.fs` 和[本节的 RGBA 纹理](../assets/textures/in_practice/awesomeface.png)。按空格切换原例、旋转支点和颜色对照。第 2 页按 A、D 调角度，R 复位。Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__05_rendering_sprites
+.\build\mingw-gcc-debug\apps\07_in_practice\05_rendering_sprites\07_in_practice__05_rendering_sprites.exe
+```

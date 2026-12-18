@@ -1,3 +1,4 @@
 add_subdirectory(01_debugging)
 add_subdirectory(02_text_rendering)
 add_subdirectory(04_setting_up)
+add_subdirectory(05_rendering_sprites)

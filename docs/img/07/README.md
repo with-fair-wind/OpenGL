@@ -55,3 +55,16 @@
 | 1 | [setting-up.png](04/setting-up.png) | [02/setting-up.png](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/02/setting-up.png) | `12b1de82935eae1be771cd2b23422f76bcc767e1` |
 
 另附本仓库的[第 2 页实测图](04/lab_preview.png)。截图来自 MinGW GCC Release 正式目标的 800 × 600 客户区，复用[入门章木箱纹理](../../../assets/textures/getting_started/container.jpg)。
+
+## 05 渲染精灵
+
+[《渲染精灵》](../../07_in_practice/05_rendering_sprites.md)由 Joey de Vries 撰写，ZMANT 翻译，Krasjet 校对。按固定底本保留三张正文图及一条纹理链接。原始路径为 `docs/img/06/Breakout/03/`。
+
+| 用途 | 本地文件 | 固定底本 | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| 图 1 · 坐标映射 | [projection.png](05/projection.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/03/projection.png) | `512f87b0aa0ab066dc4567f1fb3116fb2b50c234` |
+| 图 2 · 旋转支点 | [rotation-origin.png](05/rotation-origin.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/03/rotation-origin.png) | `602f8e326f0785fccf7cccabf8f5c8d365e7e07e` |
+| 纹理 · 透明笑脸 | [awesomeface.png](../../../assets/textures/in_practice/awesomeface.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/03/awesomeface.png) | `c7bfec6614d6120050aa7c36f582f91ba8a271bc` |
+| 图 3 · 绿色精灵 | [rendering-sprites.png](05/rendering-sprites.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/03/rendering-sprites.png) | `89a38beb84325fdc736ea220efc978b28503c89b` |
+
+本节 512 × 512 的笑脸纹理与入门章同名文件的透明通道有差异。程序和教程链接共用 `assets/textures/in_practice/` 下的底本原文件。另附本仓库 MinGW GCC Release 正式目标的 800 × 600 客户区截图，包括[原例](05/lab_sprite.png)、[旋转原点](05/lab_pivot.png)和[颜色与透明度](05/lab_color.png)。
