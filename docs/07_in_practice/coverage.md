@@ -4,7 +4,9 @@
 
 第 22 批（`22106f8`）完成中文底本盘点。第 23 批（[`6729c16`](https://github.com/with-fair-wind/OpenGL/commit/6729c162dc30f0828d983db96f5710b7d815f745)）新增[《调试》](01_debugging.md)与 [`07_in_practice__01_debugging`](../../apps/07_in_practice/01_debugging/main.cpp)，共 3 页，其中 1 页左右对照。第 24 批（[`6f9ae9d`](https://github.com/with-fair-wind/OpenGL/commit/6f9ae9d159c009049df8c878d5aeb6ec439fa1ca)）新增[《文本渲染》](02_text_rendering.md)与 [`07_in_practice__02_text_rendering`](../../apps/07_in_practice/02_text_rendering/main.cpp)，也有 3 页，其中 1 页左右对照。
 
-第 25 批（[`466ef51`](https://github.com/with-fair-wind/OpenGL/commit/466ef512a66b7a4ad6bf3a7109725d2ab75df957)）新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。第 26 批新增[《渲染精灵》](05_rendering_sprites.md)和一个独立目标，共 3 页，后两页左右对照。全章现有 5 篇教程、4 个主示例、4 页左右对照。第 06–15 篇待编写。
+第 25 批（[`466ef51`](https://github.com/with-fair-wind/OpenGL/commit/466ef512a66b7a4ad6bf3a7109725d2ab75df957)）新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。第 26 批（[`11b803c`](https://github.com/with-fair-wind/OpenGL/commit/11b803ceda5ddc1f0c54891b97491f29c91354e2)）新增[《渲染精灵》](05_rendering_sprites.md)和一个独立目标，共 3 页，后两页左右对照。
+
+第 27 批新增[《关卡》](06_levels.md)和 [`07_in_practice__06_levels`](../../apps/07_in_practice/06_levels/main.cpp)，共 5 页单幅画面。全章现有 6 篇教程、5 个主示例、4 页左右对照。第 07–15 篇待编写。
 
 ## 待验收项
 
@@ -15,7 +17,37 @@
 - **第 25 批内容**　已对照两篇的 6 个标题、两组各 6 项的清单、2 个提示、1 处译注、9 个代码查看器链接和 3 张原图。没有独立练习。引言中的目标画面属于系列预告，木箱预览为本仓库补充。措辞和技术修订见[第 25 批记录](#第-25-批二维游戏入门)。
 - **第 25 批实现**　已检查 MinGW GCC Debug、Release 正式窗口，另用临时副本验证异常和缓存。未覆盖其他工具链或显卡。《准备工作》中的菜单和胜利状态仅作声明。
 - **第 26 批内容**　《渲染精灵》已逐节核对 6 个标题、2 个提示、3 张正文图、1 份纹理和 3 个代码查看器链接。底本没有单列练习或译注。支点和着色对照是补充。原文措辞、技术修订及源码对应关系待人工审核。
-- **第 26 批实现**　MinGW GCC Debug 和 Release 正式目标已验证三页、按键、缩放与退出。矩阵读回和失败路径使用临时副本。未验证其他工具链和显卡。关卡、碰撞等第 06–15 篇内容与实现仍待补齐。
+- **第 26 批实现**　MinGW GCC Debug 和 Release 正式目标已验证三页、按键、缩放与退出。矩阵读回和失败路径使用临时副本。未验证其他工具链和显卡。
+- **第 27 批内容**　核对《关卡》的 3 个标题、1 个原注、三行六列矩阵、4 份关卡数据链接、6 个类文件链接、4 个纹理链接和 5 张原图。没有独立练习、译注或附加资源小节。自制布局、纹理与原例的对应关系和技术修订待人工审核。
+- **第 27 批实现**　MinGW GCC Debug、Release 正式目标已验证五页、移除砖块、重读、挡板边界、缩放与退出。异常输入另用临时副本检查。未验证其他显卡和工具链。球与碰撞等第 07–15 篇仍待补齐。
+
+## 第 27 批关卡
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/04%20Levels.md)为 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/04 Levels.md`，Git blob `5e79f0e93f7162134dc8c88ba2c936d94d385f5d`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/04%20Levels/)原顺序对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Levels)。以下各项共用[关卡目标](../../apps/07_in_practice/06_levels/main.cpp)。[图片记录](../img/07/README.md#06-关卡)区分原图、自制纹理及窗口实测。
+
+| 上游小节 | 本地位置 | 案例与操作 | 图示与计算 | 状态与修订 |
+| --- | --- | --- | --- | --- |
+| H1 关卡 · 开头至矩阵示例 | [关卡](06_levels.md#关卡) | 原注、四项设计要求、`game_object` 与 `game_level`、0 / 1 / 大于 1 的含义。按 5 读取 [example.lvl](../../assets/levels/example.lvl) | 图 1，3 行 6 列，中排两处空位 | 矩阵逐格一致。速度是向量，精灵引用资源管理器中的纹理 |
+| H1 关卡 · 加载到自定义关卡 | [关卡](06_levels.md#关卡) | `load` 逐行读取，`init` 按行列定位，区分坚固砖、四色普通砖和白色乘数。`draw` 跳过已销毁的砖，`is_completed` 检查剩余可破坏砖 | 图 2，格宽、格高、位置及灰度乘色 | 修正整数除法、空位和行列含义。X/C、R 与完成状态实测图为补充 |
+| H2 在游戏中 | [在游戏中](06_levels.md#在游戏中) | `levels` 和 `current`，按 1–4 选关，`game::init` 加载背景、笑脸与两种砖。第一关按 P 显示无挡板场景 | 图 3，关卡占上半幅，背景铺满画布 | 保留 Standard、A few small gaps、Space invader、Bounce galore 数据链接和背景署名。索引从 0 开始 |
+| H2 玩家挡板 | [玩家挡板](06_levels.md#玩家挡板) | 创建挡板并最后绘制。按 1 后连按两次 P 固定挡板，再按 P 以 A/D 移动 | 图 4、5，100 × 20，初始 (350, 580)，速率 500 单位/秒 | 保留静态与可移动两个阶段，先求位移再限制横坐标 |
+| 本仓库补充 | [本仓库示例](06_levels.md#本仓库示例)、[整体回顾](06_levels.md#本章整体回顾) | 按空格循环，R 重读文件。正文就近补充重读失败、按键状态与帧间隔 | 流程图、3 张窗口截图 | 单幅画面均不计入左右对照 |
+
+### 关卡修订依据
+
+- 保留开场原注、类文件链接、矩阵、四关、背景与挡板的讲解顺序。改正「他们」、重复的「首先…先」等字句。类名和函数名在源码说明中换成本例拼写。`GameObject` 的速度用二维向量，挡板的速率用标量。纹理按引用共享，挡板初始坐标在 `init` 前算好。
+- 格子尺寸取决于列数和行数，包含空位。中英文代码的高度除法两侧均为整数，按 [C++ 除法规则](https://eel.is/c++draft/expr.mul)会截断。本例先转换类型。用 [`from_chars`](https://eel.is/c++draft/charconv.from.chars) 检查错误码和结束位置，完整读取后才替换原有砖块。
+- 中文示例的 `Level = 1` 指向第二关，英文示例从 0 开始。保留四个原数据入口，另对照[英文仓库中的关卡文件](https://github.com/JoeyDeVries/LearnOpenGL/tree/master/resources/levels)。四个代码查看器的关卡页面未能直接打开，未逐一确认其他历史外链。程序采用[自制布局](../../assets/levels/)和夜空、灰度砖块、挡板纹理，保留四类布局的加载与呈现步骤。按顺序各有 8 × 15、8 × 15、9 × 13、6 × 13 格（行 × 列）。第五页另用原矩阵。
+- [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 的同维向量乘法逐分量计算。[片段着色器](../../apps/07_in_practice/06_levels/sprite.fs)给颜色乘数的 alpha 取 1，保留纹理透明度。[OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) 的混合规则决定透明边缘与背景的合成。示例关闭深度测试并按顺序提交精灵。
+- 原程序只在移动前检查边界，仍可能走出画面。按 [GLFW 3.4 输入与计时](https://www.glfw.org/docs/3.4/input_guide.html)记录按下和释放，以秒计时，移动后限制到 [0, 700]。单帧最多计入 0.1 秒是示例选择。[帧缓冲像素尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)用于调整视口，逻辑画布固定为 800 × 600。
+
+### 关卡验证
+
+- 在 Windows 下分别用 `mingw-gcc-debug`、`mingw-gcc-release` 执行 `cmake --preset` 与 `cmake --build --preset` 增量构建。两个配置均生成 49 个可执行目标。本批只运行新目标。`glslang -l` 另对同内容的 `.vert` 和 `.frag` 副本做链接检查。
+- 两个配置各采集 18 张正式目标客户区图像，同一操作的像素逐一相同。两个配置各逐格核对五份矩阵共 453 个格子的中心像素，空位、坚固砖和四种颜色与编号相符。检查 1–5、空格从第 5 页回到第 1 页、P 隐藏和固定、A/D 移动、X/C、R、切页保留进度及 Esc 正常退出。第 5 页非空格中心计数 16 → 15 → 6，完成后只剩第一行，重读恢复 16 块。
+- 与隐藏挡板画面对比，挡板在画布底部第 580–599 行，左端、居中、右端分别占第 0–99、350–449、700–799 列。901 × 501 与 523 × 691 客户区按 4∶3 居中留黑边，恢复 800 × 600 后像素与初始画面相同。
+- Release 临时副本使用独立关卡路径。启动缺文件时返回 1 并打印路径。重读空文件、空行、列数不齐、负数、无符号整数溢出、数字夹字符、纯空白行、小数均报告失败并保留已销毁砖块的状态。另检查全空位、全坚固砖、混合空白符、编号 6 默认白色和 A/D 同按抵消。
+- 正文 14 段 C++ 逐字匹配 `main.cpp`。5 张原图与底本 Git blob 一致。核对本地链接、锚点、图片和代码块格式。
 
 ## 第 26 批渲染精灵
 

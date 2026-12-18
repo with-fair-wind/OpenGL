@@ -4,15 +4,15 @@
 
 OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习仓库，采用 C++23、CMake ≥ 3.28、Conan 2 和 OpenGL 3.3 Core。示例独立构建，直接启动，在窗口内切换案例。
 
-第 01–07 章现有 50 篇教程、44 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 48 个可执行目标。第 02–06 章共 162 页左右对照，加上第 07 章《调试》和《文本渲染》各 1 页、《渲染精灵》2 页，合计 166 页。入门章分组案例、单幅画面和角落预览不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
+第 01–07 章现有 51 篇教程、45 个主示例。入门章另有 1 个文件着色器教学目标和 3 个练习目标，共 49 个可执行目标。第 02–06 章共 162 页左右对照，加上第 07 章《调试》和《文本渲染》各 1 页、《渲染精灵》2 页，合计 166 页。入门章分组案例、单幅画面和角落预览不计入页数。各章数量和清单入口见 [README 的进度表](README.md#当前进度与教程入口)。
 
-第 1–25 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
+第 1–26 批已提交。第 19 批盘点六章，第 20 批复审教程与源码，第 21 批验证 MinGW GCC Debug。第 22 批补测 Release，窗口交互使用正式目标，画面用临时副本在交换缓冲前读回。六章均有按固定中文底本建立的逐节映射。整章内容与实现仍待分别验收，已提交的批次、已有的构建产物和历史截图都不能单独证明整章通过。详见[验证范围](README.md#验证范围)和各章覆盖清单。
 
 ## 架构与数据流
 
 - **无共享库或公共头文件**　每个主示例目录都有 `main.cpp` 和 `CMakeLists.txt`。文件着色器和三个练习由 `03_shaders/CMakeLists.txt` 另建目标。GLFW/GLAD 初始化、着色器编译与链接、纹理 RAII 等辅助代码按教学需要放在各文件的匿名命名空间内。新增示例沿用这一组织方式，除非用户明确要求，否则不要抽取到 `src/`。
 - **典型渲染循环**　处理输入 → 清屏 → 选择着色器程序 → 设置 uniform 与纹理 → 绑定 VAO → `glDrawArrays` 或 `glDrawElements` → 交换缓冲 → 轮询事件。空窗口只演示清屏和事件循环。坐标系统示例比较深度测试开关。后续示例按场景安排多个视口、离屏渲染或多遍绘制。
-- **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入。专讲从文件读取的 `03_shaders/files` 教学目标使用 `std::ifstream` 加载独立的 `.vs` 与 `.fs`。可将一个或一对不同阶段的着色器文件拖入窗口，校验通过后才替换正在绘制的程序。实战章的 `04_setting_up` 和 `05_rendering_sprites` 延续文件加载案例，分别使用示例目录内的 `preview.vs` / `preview.fs` 和 `sprite.vs` / `sprite.fs`。
+- **Shader 内嵌**：GLSL 以 `constexpr const char* ..._source{R"glsl(#version 330 core ...)glsl"}` 原始字符串嵌入。专讲从文件读取的 `03_shaders/files` 教学目标使用 `std::ifstream` 加载独立的 `.vs` 与 `.fs`。可将一个或一对不同阶段的着色器文件拖入窗口，校验通过后才替换正在绘制的程序。实战章的 `04_setting_up` 从示例目录加载 `preview.vs` / `preview.fs`，`05_rendering_sprites` 和 `06_levels` 分别读取各自目录中的 `sprite.vs` / `sprite.fs`。
 - **纹理**：stb_image（`#define STB_IMAGE_IMPLEMENTATION` + `<stb_image.h>`），路径由编译期宏 `OPENGL_LAB_ASSET_ROOT`（指向 `assets/`，未定义时回退 `"."`）经 `std::filesystem` 拼接，`stbi_image_free` 由 `stbi_image_deleter` + `std::unique_ptr` RAII 管理。
 - **矩阵**：GLM 列主序，`glm::value_ptr` + `glUniformMatrix4fv(..., GL_FALSE, ...)`；`glm::lookAt/perspective/rotate/scale/radians`。
 - **数据流**：CPU 顶点数据 → VBO/VAO(EBO) → vertex shader → fragment shader → 帧缓冲 → 窗口。
@@ -25,7 +25,7 @@ OpenGL Lab 是面向 Windows 的 [LearnOpenGL](https://learnopengl.com/) 学习�
 - `apps/04_advanced_opengl/` — 高级 OpenGL 11 例、48 页左右对照：深度测试、双物体模板轮廓、RGBA 草/玻璃、面剔除、完整卷积后处理、照片天空盒/模型环境映射、高级缓冲数据、内建变量/四程序 UBO、几何房子/模型爆破/法线、矩阵实例化小行星、默认与离屏 MSAA/逐样本解析。helper 仍复制在匿名命名空间；复用已有 stb/Assimp 包，不新增 Conan 包。空格翻页，三维场景按 R 复位。07 按 C 同步换色。来源见 `docs/img/04/README.md` 与 `assets/chapter04_resources.md`。
 - `apps/05_advanced_lighting/` — 高级光照 10 例、63 页左右对照：Blinn-Phong、Gamma/sRGB 路径、二维与点光源阴影、Assimp 切线材质、视差/POM、HDR、MRT 泛光、G 缓冲与球形光体积、SSAO。helper 仍逐例复制，无新 Conan 包；05/09/10 使用 Assimp。空格翻页，R 复位，06 的 Q/E 调深度尺度、07/08 调曝光，07 第 2 页按 P 切换直通，10 按 K 切换 64/16 个样本。资源见 `assets/chapter05_resources.md` 与 `docs/img/05/README.md`。
 - `apps/06_pbr/` — PBR 3 例。02 的四点光源与五贴图用 5 页左右对照展示输出变换、环境项、金属度、粗糙度和锈铁法线，03 用 5 页对照展示 HDR 六面转换、E/π 卷积、环境菲涅尔权重和直接光与漫反射 IBL 的组合。04 用 12 页对照展示 GGX 预过滤、跨面过滤、源 mip 选择、RG16F BRDF LUT、镜面权重、五材质、Assimp 六部件模型和双环境。三例均为空格翻页，R 复位相机。上游 `07 PBR` 在本地按英文主线顺序编号为 06，理论篇无独立程序。helper 逐例复制，不新增包，04 使用已有 Assimp；来源见 `assets/chapter06_resources.md`、`docs/img/06/README.md`。
-- `apps/07_in_practice/` — [实战](docs/07_in_practice/README.md)已有 5 篇教程、4 个主示例，其余 10 篇待编写。调试示例请求 3.3 Core，按上下文能力加载调试输出，缺少可用入口时使用 `glGetError`。复用 Assimp 与背包几何。空格翻页，R 切换观察方向，D、F、M、C 演示诊断。文本渲染使用 FreeType 与[随附 Lato 字体](assets/fonts/lato/README.md)，空格切换图集、基线对照和两行文本，第 3 页按 B 切换混合。《Breakout》是系列引言，无独立目标。《准备工作》演示游戏循环和资源管理，空格切换清屏和木箱预览，A/D 移动，R 复位。《渲染精灵》用空格切换绿色笑脸、旋转支点及颜色对照。第 2 页按 A/D 调角度，R 复位。纹理来源见[实战图片记录](docs/img/07/README.md#05-渲染精灵)。
+- `apps/07_in_practice/` — [实战](docs/07_in_practice/README.md)已有 6 篇教程、5 个主示例，其余 9 篇待编写。调试示例请求 3.3 Core，按上下文能力加载调试输出，缺少可用入口时使用 `glGetError`。复用 Assimp 与背包几何。空格翻页，R 切换观察方向，D、F、M、C 演示诊断。文本渲染使用 FreeType 与[随附 Lato 字体](assets/fonts/lato/README.md)，空格切换图集、基线对照和两行文本，第 3 页按 B 切换混合。《Breakout》是系列引言，无独立目标。《准备工作》演示游戏循环和资源管理，空格切换清屏和木箱预览，A/D 移动，R 复位。《渲染精灵》用空格切换绿色笑脸、旋转支点及颜色对照。第 2 页按 A/D 调角度，R 复位。《关卡》读取 `assets/levels/` 的文本矩阵，按 1–5 选页或空格翻页。前四页按 P 切换挡板状态，A/D 移动。X/C 移除一块或全部可破坏砖，R 重读当前文件。纹理来源见[实战图片记录](docs/img/07/README.md#05-渲染精灵)和[关卡资源](docs/img/07/README.md#06-关卡)。
 - `cmake/` — `OpenGLLabOptions.cmake`：公共选项、C++23 标准、警告标志、clangd compile_commands 镜像目标。
 - `conan/` — `conanfile.py` 在仓库根（不在 conan/ 下）；`conan/profiles/` 存 7 个 Conan profile（mingw-gcc、mingw-clang、msvc-ninja、msvc-ninja-multi、clang-cl、clang-cl-ninja-multi、msvc-vs2026）。
 - `assets/textures/` 和 `assets/models/` — 入门纹理、光照贴图、木箱、舞台和背包等资源。后三章还使用天空盒、小行星、带法线材质的箱子、HDR 环境和雕塑等。纹理与模型的使用范围见[光照贴图](assets/textures/lighting/README.md)、[背包](assets/models/trail_pack/README.md)及[第 04 章](assets/chapter04_resources.md)、[第 05 章](assets/chapter05_resources.md)、[第 06 章](assets/chapter06_resources.md)资源记录。

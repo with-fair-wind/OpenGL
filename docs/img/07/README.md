@@ -68,3 +68,19 @@
 | 图 3 · 绿色精灵 | [rendering-sprites.png](05/rendering-sprites.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/03/rendering-sprites.png) | `89a38beb84325fdc736ea220efc978b28503c89b` |
 
 本节 512 × 512 的笑脸纹理与入门章同名文件的透明通道有差异。程序和教程链接共用 `assets/textures/in_practice/` 下的底本原文件。另附本仓库 MinGW GCC Release 正式目标的 800 × 600 客户区截图，包括[原例](05/lab_sprite.png)、[旋转原点](05/lab_pivot.png)和[颜色与透明度](05/lab_color.png)。
+
+## 06 关卡
+
+[《关卡》](../../07_in_practice/06_levels.md)由 Joey de Vries 撰写，包纸翻译，底本未列校对者。图 1–5 按[固定底本](../../07_in_practice/coverage.md#第-27-批关卡)顺序保留，原始目录为 `docs/img/06/Breakout/04/`。英文原文将场景背景署名给 Tenha。教程内容与图示的[授权说明](https://learnopengl.com/About)见 LearnOpenGL，© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。原图未改动，中文说明和代码按本仓库实现调整。
+
+| 序号与内容 | 本地文件 | 原图 | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| 1 · 矩阵示例 | [levels-example.png](06/levels-example.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/04/levels-example.png) | `baf16d237aa2cc70d87bcfc8aad4d84ec80a0c30` |
+| 2 · 两张砖块纹理 | [block-textures.png](06/block-textures.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/04/block-textures.png) | `03a455b6ee4652484601f29bee48b2b1cfadeebc` |
+| 3 · 背景与关卡 | [levels.png](06/levels.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/04/levels.png) | `cfbb130bb33f55d0ecda441e0348845c931c2619` |
+| 4 · 挡板纹理 | [paddle.png](06/paddle.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/04/paddle.png) | `9281f44a3a42430fba5fca24c56093f4393dc1e4` |
+| 5 · 玩家挡板 | [levels-player.png](06/levels-player.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/04/levels-player.png) | `572b794166b464e05600437d62b978e817e710ca` |
+
+本仓库另附 MinGW GCC Release 正式目标的 800 × 600 客户区截图，包括[第 5 页矩阵](06/lab_example.png)、[移除可破坏砖](06/lab_complete.png)和[第 1 页挡板](06/lab_player.png)。
+
+程序使用本仓库绘制的[夜空背景](../../../assets/textures/in_practice/background.png)、[普通砖](../../../assets/textures/in_practice/block.png)、[坚固砖](../../../assets/textures/in_practice/block_solid.png)和[挡板](../../../assets/textures/in_practice/paddle.png)，沿用上一节的笑脸纹理。正文另保留原教程相应的四个纹理链接。[关卡文件](../../../assets/levels/)中 `example.lvl` 对应正文的三行六列矩阵，`one.lvl` 至 `four.lvl` 是本仓库另行设计的四份布局。

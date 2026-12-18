@@ -426,3 +426,10 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__04_setting_up
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__05_rendering_sprites
 .\build\mingw-gcc-debug\apps\07_in_practice\05_rendering_sprites\07_in_practice__05_rendering_sprites.exe
 ```
+
+[关卡](07_in_practice/06_levels.md)读取示例目录内的 `sprite.vs`、`sprite.fs`、[关卡文件](../assets/levels/)与[实战纹理](../assets/textures/in_practice/)。按 1–5 选页或空格翻页，前四页用 P 切换挡板状态，按住 A、D 左右移动。X、C 移除一块或全部可破坏砖，R 重读当前关卡，Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__06_levels
+.\build\mingw-gcc-debug\apps\07_in_practice\06_levels\07_in_practice__06_levels.exe
+```
