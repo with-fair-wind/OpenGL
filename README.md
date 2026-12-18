@@ -20,16 +20,18 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
-| [07 实战](docs/07_in_practice/README.md) | 7 | 6 | 6 | 4 | [第 23–28 批](docs/07_in_practice/coverage.md) |
-| **合计** | **52** | **46** | **50** | **166** | 第 1–27 批已提交 |
+| [07 实战](docs/07_in_practice/README.md) | 8 | 7 | 7 | 11 | [第 23–29 批](docs/07_in_practice/coverage.md) |
+| **合计** | **53** | **47** | **51** | **173** | 第 1–28 批已提交 |
 
-入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照。《渲染精灵》的第 2、3 页也是左右对照，合计 166 页。入门章有独立的切换方式，不计入页数。
+入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照。《渲染精灵》的第 2、3 页也是左右对照。《碰撞检测》的四份布局和三幅砖角特写各计一页，合计 173 页。入门章有独立的切换方式，不计入页数。
 
-第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)和[《球》](docs/07_in_practice/07_ball.md)。《Breakout》是系列引言，《准备工作》《关卡》和《球》均为单幅画面。其余 8 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
+第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)和[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)。《Breakout》是系列引言，《准备工作》《关卡》和《球》均为单幅画面。其余 7 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
 
 ### 验证范围
 
-**第 28 批实战**　[球](docs/07_in_practice/coverage.md#球的验证)已用 MinGW GCC Debug 和 Release 核对贴板、发射、三边反弹、穿过砖块、出界与复位。教程与实现待人工审核。
+**第 29 批实战**　[碰撞检测](docs/07_in_practice/coverage.md#碰撞检测验证)已用 MinGW GCC Debug 和 Release 对照同一球路下的两种检测，核对砖角间隙、相切、重叠和砖块销毁结果。教程与实现待人工审核。
+
+**第 28 批实战**　[球](docs/07_in_practice/coverage.md#球的验证)已用 MinGW GCC Debug 和 Release 核对贴板、发射、三边反弹、穿过砖块、出界与复位。
 
 **第 27 批实战**　[关卡](docs/07_in_practice/coverage.md#关卡验证)已用 MinGW GCC Debug 和 Release 核对五页画面、挡板边界、通关与重载。错误输入另用临时副本验证。
 
@@ -124,7 +126,7 @@ Conan 当前管理这些库：
 `-- conanfile.py             # Conan 2 依赖声明
 ```
 
-每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理、精灵、关卡和球示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
+每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理、精灵、关卡、球和碰撞检测示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
 
 ## 构建
 
@@ -170,3 +172,5 @@ Conan 当前管理这些库：
 二维游戏系列从[《Breakout》](docs/07_in_practice/03_breakout.md)开始。阅读规则后运行[《准备工作》](docs/07_in_practice/04_setting_up.md)的框架，按空格检查纹理加载，按 A、D 移动，R 复位。接着运行[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)的示例，比较绕左上角与中心旋转的区别。运行[《关卡》](docs/07_in_practice/06_levels.md)时，按 1–5 选页或空格翻页，前四页用 P 切换挡板状态，A/D 移动。按 X/C 移除一块或全部可破坏砖，R 重读当前文件。
 
 [《球》](docs/07_in_practice/07_ball.md)用 A/D 移动挡板，空格发射。贴板时按 F 切换发射方向，飞行时按 P 暂停或继续，R 复位，1–4 选择布局。此时只处理左右墙和顶边的反弹。
+
+[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)沿用《球》的操作。直接按空格发射，比较左右两边消失的砖块。按 C 查看砖角特写，对照外接矩形与圆形的检测结果。

@@ -6,7 +6,9 @@
 
 第 25 批（[`466ef51`](https://github.com/with-fair-wind/OpenGL/commit/466ef512a66b7a4ad6bf3a7109725d2ab75df957)）新增[《Breakout》](03_breakout.md)和[《准备工作》](04_setting_up.md)。前者是系列引言，后者有一个独立目标、两页单幅画面。第 26 批（[`11b803c`](https://github.com/with-fair-wind/OpenGL/commit/11b803ceda5ddc1f0c54891b97491f29c91354e2)）新增[《渲染精灵》](05_rendering_sprites.md)和一个独立目标，共 3 页，后两页左右对照。
 
-第 27 批（[`0dcb306`](https://github.com/with-fair-wind/OpenGL/commit/0dcb306b3018b5c72c6ae78eccd0253ec0601b62)）新增[《关卡》](06_levels.md)和 [`07_in_practice__06_levels`](../../apps/07_in_practice/06_levels/main.cpp)，共 5 页单幅画面。第 28 批新增[《球》](07_ball.md)和 [`07_in_practice__07_ball`](../../apps/07_in_practice/07_ball/main.cpp)，四份布局均为单幅画面。全章现有 7 篇教程、6 个主示例、4 页左右对照。第 08–15 篇待编写。
+第 27 批（[`0dcb306`](https://github.com/with-fair-wind/OpenGL/commit/0dcb306b3018b5c72c6ae78eccd0253ec0601b62)）新增[《关卡》](06_levels.md)和 [`07_in_practice__06_levels`](../../apps/07_in_practice/06_levels/main.cpp)，共 5 页单幅画面。第 28 批（[`37b9ecd`](https://github.com/with-fair-wind/OpenGL/commit/37b9ecd459d0f567c1c62174ee4c4afc74ba0b09)）新增[《球》](07_ball.md)和 [`07_in_practice__07_ball`](../../apps/07_in_practice/07_ball/main.cpp)，四份布局均为单幅画面。
+
+第 29 批新增[《碰撞检测》](08_collision_detection.md)和 [`07_in_practice__08_collision_detection`](../../apps/07_in_practice/08_collision_detection/main.cpp)。4 份运动布局、3 幅砖角特写各有一组左右对照。全章现有 8 篇教程、7 个主示例、11 页左右对照。第 09–15 篇待编写。
 
 ## 待验收项
 
@@ -21,7 +23,37 @@
 - **第 27 批内容**　核对《关卡》的 3 个标题、1 个原注、三行六列矩阵、4 份关卡数据链接、6 个类文件链接、4 个纹理链接和 5 张原图。没有独立练习、译注或附加资源小节。自制布局、纹理与原例的对应关系和技术修订待人工审核。
 - **第 27 批实现**　MinGW GCC Debug、Release 正式目标已验证五页、移除砖块、重读、挡板边界、缩放与退出。异常输入另用临时副本检查。未验证其他显卡和工具链。
 - **第 28 批内容**　《球》对照 1 个标题、开头原注和底边提示、6 组代码、2 个源码链接、1 个纹理链接及 1 段视频。底本没有下级标题、独立练习、译注或附加资源小节。措辞、技术修订和示例适配待人工审核。
-- **第 28 批实现**　MinGW GCC Debug 和 Release 正式窗口验证贴板、发射、三边反弹、穿砖、底部出界、复位和缩放。精确边界与缺纹理另用临时副本验证。未测试其他工具链或显卡。球与砖块、挡板相互穿过是本节保留的中间效果。第 08–15 篇仍待补齐。
+- **第 28 批实现**　MinGW GCC Debug 和 Release 正式窗口验证贴板、发射、三边反弹、穿砖、底部出界、复位和缩放。精确边界与缺纹理另用临时副本验证。未测试其他工具链或显卡。球与砖块、挡板相互穿过是本节保留的中间效果。
+- **第 29 批内容**　核对 1 个 H1、2 个 H2、原注、限制运算提示、5 组 C++ 示例及提示中的标量函数、6 张图和 2 段视频。没有独立练习、译注或附加资源小节。原文措辞、技术修订和本例左右对照待人工审核。
+- **第 29 批实现**　MinGW GCC Debug 和 Release 均已验证两种检测、四份布局、三幅特写、暂停、恢复、重置、缩放和退出。另用临时副本检查算法与错误输入。未测其他显卡或工具链。只销毁可破坏砖，碰到砖块或挡板时球继续穿过。第 09–15 篇待补齐。
+
+## 第 29 批碰撞检测
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/05%20Collisions/02%20Collision%20detection.md)为 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/05 Collisions/02 Collision detection.md`，Git blob `447ecce4b5b46aaa22ba2ddb77a137cf238926cf`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/05%20Collisions/02%20Collision%20detection/)的顺序对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Collisions/Collision-detection)。下表使用[本例源码](../../apps/07_in_practice/08_collision_detection/main.cpp)和[媒体编号](../img/07/README.md#08-碰撞检测)。
+
+| 上游段落 | 本地位置 | 案例与操作 | 图示与计算 | 状态与修订 |
+| --- | --- | --- | --- | --- |
+| H1 碰撞检测 | [碰撞检测](08_collision_detection.md#碰撞检测) | 原注、顶点数据与简单碰撞外形、近似带来的误判 | 补充硬币和正方形的类比 | 区分能包住物体与能贴合轮廓 |
+| H2 AABB - AABB 碰撞 · 包围盒和投影 | [AABB - AABB 碰撞](08_collision_detection.md#aabb---aabb-碰撞) | 左侧用基类引用调用矩形重载。保留在纸上画矩形验证的建议 | 图 1、2，左上角加尺寸得到右下角，两轴区间分别比较 | 用轴对齐包围盒，区分单轴重叠和双轴重叠。`>=` 包含接触 |
+| 同节 · 组织检测和更新 | [左侧运动画面](08_collision_detection.md#aabb---aabb-碰撞) | `do_collisions` 声明及左侧循环，`update` 每步先移动再检测。1 后按空格 | 视频 1，矩形检测销毁砖块 | 跳过已销毁砖，坚固砖仍保留，引出擦角误判 |
+| H2 AABB - 圆碰撞检测 · 最近点 | [AABB - 圆碰撞检测](08_collision_detection.md#aabb---圆碰撞检测) | C 查看角部误判、相切和重叠。保留重要提示、标量伪代码、42 与 4.20 两例和分量限制 | 图 3–6，圆心、半径、中心差、半边长、最近点和距离 | 修正限制范围及相对偏移，补回盒中心，说明圆心在盒内的情况 |
+| 同节 · 重载及结果 | [右侧运动画面](08_collision_detection.md#aabb---圆碰撞检测) | `closest_point`、圆形重载与右侧循环，按空格比较同一球路 | 视频 2，比较距离和半径 | `<` 排除相切。检测不改变球速，保留下一节碰撞响应引导 |
+| 本仓库补充 | [本仓库示例](08_collision_detection.md#本仓库示例)、[整体回顾](08_collision_detection.md#本章整体回顾) | 左右同时显示，两份关卡的销毁状态独立。C 暂停运动查看几何关系 | 流程图、4 张截图、砖角数值推导 | 补充固定步长与漏检限制。标题数字只计可破坏砖 |
+
+### 碰撞检测修订依据
+
+- 中英文说明中的“大于”按矩形代码改为“大于或等于”。包围盒的轴对齐指边与坐标轴平行。球的外接正方形可完全包住圆，却把四角的空白也算在内。`solid` 沿用《关卡》的不可破坏属性。
+- 以 [GLM 1.0.1 的 clamp](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/func_common.inl) 和 [length](https://github.com/g-truc/glm/blob/1.0.1/glm/detail/func_geometric.inl) 核对分量限制和长度。标量限制区间按英文示例改为 [3, 6]。`clamped` 为相对偏移，`closest = aabb_center + clamped` 才是画布上的点。圆心在盒内时最近点为圆心。差矢量方向取最近点减圆心，与代码一致。
+- 底本注释与返回式对相切的处理不同，采用中英文返回式 `length < radius`。采用何种接触判据由应用决定。按 [C++ 重载决议](https://eel.is/c++draft/over.ics.rank)说明两次调用的静态类型，修正“重载变量”。碰撞后的位置和速度调整称为碰撞响应。
+- [GLFW 3.4](https://www.glfw.org/docs/3.4/input_guide.html)提供按键和计时，按[帧缓冲尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)设置两个视口。[OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)的视口变换用于绘制，碰撞由 CPU 在相同的逻辑坐标中计算。初始球心从上一节的 400 左移到 396，保留初速度。每帧最多累计 0.1 秒，每 1/120 秒移动并检测一次，仍可能错过两次采样间的接触。
+
+### 碰撞检测验证
+
+- Windows 上以 `mingw-gcc-debug` 和 `mingw-gcc-release` 执行 `cmake --preset`、`cmake --build --preset` 增量构建。两个配置各有 51 个可执行目标，本批只运行新目标。`glslang -l` 对同内容的 `.vert`、`.frag` 副本链接通过。
+- 两个配置各采集 18 张正式客户区截图。检查 1–4、A/D、F、空格、P、C、R、Esc，1091 × 351 和 523 × 691 时两个 4∶3 画面居中留边，恢复 1200 × 450 后与初始画面一致。暂停进入三幅特写再返回，原画面逐像素不变。两个配置对比了 13 组固定状态的图像，像素一致。
+- 按 1 后直接发射，分别比较第一关两侧起止画面的 120 个格子中心。左侧消失 18 块，右侧消失 14 块，坚固砖保留。放大特写半径为 100，最近点为 (360, 310)，三次距离约为 113.14、100、89.44。左侧均命中，右侧只在第三次命中。
+- Release 临时副本用 20,000 个圆心位置与独立的轴向距离及距离平方判据交叉核对。覆盖边相切、角相切、圆心在盒内、重复检测、坚固砖、复位。模拟 30、60、144 帧/秒均得到 18 和 14。缺球纹理时打印路径并返回 1。
+- 6 段 C++ 对应源码，限制函数以概念伪代码和等价公式保留。六图两视频逐个核对底本 Git blob。两段 MP4 以 GFM 本地链接保留，Windows Media Foundation 分别解码 142 和 425 帧。72 份 Markdown 中的 2,187 个本地引用（含 477 个锚点）均可解析。
 
 ## 第 28 批球
 

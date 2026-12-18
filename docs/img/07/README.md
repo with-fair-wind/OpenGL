@@ -95,3 +95,20 @@
 | 贴板、发射和穿过砖块 | [no_collisions.mp4](07/no_collisions.mp4) | [原视频](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/01/no_collisions.mp4) | `fbfba0d5e3dd7f91c962ce8d938813d7da518025` |
 
 [贴板](07/lab_start.png)与[穿过砖块](07/lab_bricks.png)是本仓库 MinGW GCC Release 正式目标的 800 × 600 客户区截图。背景、关卡、砖块和挡板沿用[上一节](#06-关卡)。
+
+## 08 碰撞检测
+
+[《碰撞检测》](../../07_in_practice/08_collision_detection.md)由 Joey de Vries 撰写，aillieo 翻译，底本标注暂未校对。按[固定底本](../../07_in_practice/coverage.md#第-29-批碰撞检测)的顺序保留 `docs/img/06/Breakout/05/02/` 中的六张图和两段视频。媒体未经修改。© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[英文原文](https://learnopengl.com/In-Practice/2D-Game/Collisions/Collision-detection)，依据[授权说明](https://learnopengl.com/About)采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+| 用途 | 本地文件 | 固定版本 | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| 图 1 · 球的包围盒 | [collisions_ball_aabb.png](08/collisions_ball_aabb.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_ball_aabb.png) | `74d53dd9b50b70e67b6798712394d4c672e50d5b` |
+| 图 2 · 投影重叠 | [collisions_overlap.png](08/collisions_overlap.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_overlap.png) | `67043f63175b439a8da233007f2d046adf758b28` |
+| 视频 1 · 矩形检测 | [collisions.mp4](08/collisions.mp4) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions.mp4) | `f8af93ba904fddea476b25f14e2620892d5b194f` |
+| 图 3 · 砖角误判 | [collisions_ball_aabb_touch.png](08/collisions_ball_aabb_touch.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_ball_aabb_touch.png) | `602dc6830422b9c59f23fb101619d319ac2fc2c8` |
+| 图 4 · 圆心和半径 | [collisions_circle.png](08/collisions_circle.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_circle.png) | `8977ef2c42beb3bb6f99a88adc0e35b01be37015` |
+| 图 5 · 限制中心差矢量 | [collisions_aabb_circle.png](08/collisions_aabb_circle.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_aabb_circle.png) | `b57284b36d4256628b86c918cbfcfb8dfc023bf8` |
+| 图 6 · 比较距离和半径 | [collisions_aabb_circle_radius_compare.png](08/collisions_aabb_circle_radius_compare.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_aabb_circle_radius_compare.png) | `51291b8d204298d7055ee01be6d2ca48c8fc7b79` |
+| 视频 2 · 圆形检测 | [collisions_circle.mp4](08/collisions_circle.mp4) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/05/02/collisions_circle.mp4) | `e7ae7add4aa8cd6c33933c1e9903ec2ca3996bb9` |
+
+本仓库另附 MinGW GCC Release 正式窗口的 1200 × 450 客户区截图，包括[砖角间隙](08/lab_corner.png)、[相切](08/lab_tangent.png)、[重叠](08/lab_overlap.png)和[第一关出界后的两份布局](08/lab_out.png)。关卡与纹理沿用[关卡](#06-关卡)和[球](#07-球)两节。

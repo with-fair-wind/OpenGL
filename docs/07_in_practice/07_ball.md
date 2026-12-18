@@ -244,4 +244,4 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__07_ball
 
 贴板时，球的下缘与挡板上缘相切。按空格后，球根据速度和帧间隔更新位置。碰到左右墙就反转水平分量，碰到顶边就反转竖直分量。现在球能穿过砖块和挡板，接下来就要判断它们什么时候相碰。
 
-下一节：碰撞检测（待编写）。
+下一节：[碰撞检测](08_collision_detection.md)。

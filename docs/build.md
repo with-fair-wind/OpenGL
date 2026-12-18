@@ -440,3 +440,10 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__06_levels
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__07_ball
 .\build\mingw-gcc-debug\apps\07_in_practice\07_ball\07_in_practice__07_ball.exe
 ```
+
+[碰撞检测](07_in_practice/08_collision_detection.md)加载本例目录内的 `sprite.vs`、`sprite.fs`，与上一节共用纹理和关卡文件。1–4 选布局，A/D 移动，F 切换发射方向，空格发射，P 暂停或继续。按 C 循环查看砖角间隙、相切、重叠并返回，R 复位，Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__08_collision_detection
+.\build\mingw-gcc-debug\apps\07_in_practice\08_collision_detection\07_in_practice__08_collision_detection.exe
+```
