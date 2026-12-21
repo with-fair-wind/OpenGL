@@ -10,7 +10,9 @@
 
 第 29 批（[`6cb2a64`](https://github.com/with-fair-wind/OpenGL/commit/6cb2a64d3b7f746ede44acca2fb9b8c8645f6ae5)）新增[《碰撞检测》](08_collision_detection.md)和 [`07_in_practice__08_collision_detection`](../../apps/07_in_practice/08_collision_detection/main.cpp)。4 份运动布局、3 幅砖角特写各有一组左右对照。
 
-第 30 批新增[《碰撞处理》](09_collision_resolution.md)和 [`07_in_practice__09_collision_resolution`](../../apps/07_in_practice/09_collision_resolution/main.cpp)。完整模式与仅处理砖块的模式为单幅画面，粘板对照计 1 页。全章现有 9 篇教程、8 个主示例、12 页左右对照。第 10–15 篇待编写。
+第 30 批（[`e59abde`](https://github.com/with-fair-wind/OpenGL/commit/e59abde2131071d85e3a5127294a93eeaddecc4b)）新增[《碰撞处理》](09_collision_resolution.md)和 [`07_in_practice__09_collision_resolution`](../../apps/07_in_practice/09_collision_resolution/main.cpp)。完整模式与仅处理砖块的模式为单幅画面，粘板对照计 1 页。
+
+第 31 批新增[《粒子》](10_particles.md)和 [`07_in_practice__10_particles`](../../apps/07_in_practice/10_particles/main.cpp)。混合切换使用单幅画面。全章现有 10 篇教程、9 个主示例、12 页左右对照。第 11–15 篇待编写。
 
 ## 待验收项
 
@@ -29,7 +31,40 @@
 - **第 29 批内容**　核对 1 个 H1、2 个 H2、原注、限制运算提示、5 组 C++ 示例及提示中的标量函数、6 张图和 2 段视频。没有独立练习、译注或附加资源小节。原文措辞、技术修订和本例左右对照待人工审核。
 - **第 29 批实现**　MinGW GCC Debug 和 Release 均已验证两种检测、四份布局、三幅特写、暂停、恢复、重置、缩放和退出。另用临时副本检查算法与错误输入。未测其他显卡或工具链。只销毁可破坏砖，碰到砖块或挡板时球继续穿过。
 - **第 30 批内容**　按固定底本核对 8 个标题、1 个原注、8 组源码、2 条反弹规则、3 项局限、1 张原图、2 段视频、2 个源码链接和 Box2D 资源。无独立练习或另列译注。原文措辞、修订依据与案例适配待人工审核。
-- **第 30 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的砖块反弹、挡板接球、粘板对照、底部复位、布局切换、单步和缩放。临时副本另测边界和缺图。沿用离散检测和按轴推出，仍有高速穿透、同时接触和角点选轴局限。未测其他工具链或显卡。第 10–15 篇待补齐。
+- **第 30 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的砖块反弹、挡板接球、粘板对照、底部复位、布局切换、单步和缩放。临时副本另测边界和缺图。沿用离散检测和按轴推出，仍有高速穿透、同时接触和角点选轴局限。未测其他工具链或显卡。
+- **第 31 批内容**　按底本顺序核对 1 个 H1、开篇原注、11 组代码、1 张图、1 段视频、1 个纹理链接和 3 个源码链接。没有下级标题、单列练习、译注或附加资源小节。保留结尾自由实验。原文措辞、技术修订和示例适配待人工审核。
+- **第 31 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的拖尾、混合切换、隐藏与恢复、暂停、单步、失球、复位和缩放。临时副本另测粒子池、时间步、混合状态和失败路径。未测其他工具链或显卡。第 11–15 篇待补齐。
+
+## 第 31 批粒子
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/06%20Particles.md)来自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/06 Particles.md`，Git blob `8f828e9a8ea5be7b7aea36e2cc6460a05ae36542`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/06%20Particles/)的单标题顺序逐段核对[英文原文](https://learnopengl.com/In-Practice/2D-Game/Particles)。下表以底本行号定位，均对应[本例源码](../../apps/07_in_practice/10_particles/main.cpp)和[媒体记录](../img/07/README.md#10-粒子)。
+
+| 底本位置 | 本地位置 | 案例与实现 | 图示、公式与资源 | 修订或补充 |
+| --- | --- | --- | --- | --- |
+| H1 粒子，1–19 | [粒子](10_particles.md#粒子)开篇 | 透明精灵、发射器和火焰，生命值与回收 | 原图 `particles_example.jpg` | 保留作者、译者、校对情况及原注。统一“粒子”，补回英文中的发光条件 |
+| 21–38 | `particle` 与火焰、球的例子 | 位置、速度、颜色、寿命，三个区域的上升速度与亮度，其他特效和跟随小球 | $y$ 轴方向、原视频 `particles.mp4` | 明确向上为正的假设与本例左上角原点的差别。火焰是分析插图，运行案例是拖尾 |
+| 40–78 | 顶点和片段着色器 | [particle.vs](../../apps/07_in_practice/10_particles/particle.vs)、[particle.fs](../../apps/07_in_practice/10_particles/particle.fs)，保留可按粒子改变缩放量的建议 | 单位角点乘 10 再加 `offset`，采样结果乘 `color` | 将“缩小了 10 倍”改为放大，区分顶点属性与每次绘制的 uniform |
+| 80–115 | 数组与两轮更新 | `particle_generator::update` 先重生再衰减，避免无限追加 | 500 个默认构造的槽位，每步 2 个 | 以定长数组代替逐个追加，纠正 `nr_partiles`。保留原例每帧发射的说明 |
+| 117–141 | `first_unused_particle` | 上次位置到末尾、绕回开头、满池覆盖 0，寿命与容量的取舍 | 每秒 240 个，寿命 3 秒约需 720 个 | 下一个空位很可能在附近，没有顺序保证。索引由每个生成器自己保存 |
+| 143–159 | `respawn_particle` 与第二轮更新 | 物体位置、随机偏移、随机灰度、寿命、速度与淡出 | 速度向量的 0.1 倍，更新位置时相减。寿命 1 秒，alpha 每秒减 2.5 | 亮度下限含 0.5。横纵独立扰动，alpha 限制为非负，区分不可见与可复用 |
+| 161–184 | `draw`、`draw_quad` 与生成器封装 | B 切换目标因子，逐粒设置位置与颜色，绘制后恢复。保留火焰中心叠加的解释 | 两条 RGB 公式，生成器头文件和实现链接 | 共用纹理在循环前绑定一次，复用精灵 VAO，跳过完全透明的粒子。纠正 `offse` 与初始混合状态 |
+| 186–218 | `game::init`、`game::advance` | 加载程序与纹理，构造生成器，随球更新 | 原链接 `particle.png`，运行用 `glow.png`。球心到左上角的换算为 $12.5-5=7.5$ | 说明原例半径一半的近似。`update` 分步调用 `advance`，飞行时发射。纠正 `Updata` |
+| 220–238 | `game::render` 与结尾 | 挡板后、球前绘制，保留原例游戏类实现链接与自由实验 | 对照开篇拖尾视频 | 完整保留渲染次序，失球时清空粒子 |
+| 本仓库补充 | [本仓库示例](10_particles.md#本仓库示例)、[整体回顾](10_particles.md#本章整体回顾) | 暂停后 B 切换混合、T 隐藏或显示、N 单步 | 两张同帧截图、流程图 | 进阶讨论容量、亮度叠加与固定时间步。隐藏时模拟继续 |
+
+### 粒子修订依据
+
+- [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 的运算符与 `gl_Position` 说明适用于本例。先缩放单位四边形，再平移并投影。片段着色器中的两个 `vec4` 按 RGBA 分量相乘。`scale` 是画布单位，窗口缩放后未必对应 10 个物理像素。
+- [OpenGL 3.3 Core §4.1.7](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) 规定混合初始关闭，初始方程为 `GL_FUNC_ADD`，初始因子为 `GL_ONE`、`GL_ZERO`。中英文所说的默认目标因子是前面精灵案例的设置。公式只比较 RGB，未将颜色方程套到 alpha 上。
+- [GLFW 3.4 输入指南](https://www.glfw.org/docs/3.4/input_guide.html)中计时器以秒为单位。沿用上节每帧最多计入 0.1 秒、按 1/120 秒推进的做法。在同样的模拟时间内，发射次数不随显示帧数变化。重置时使用同一个随机种子。
+- 固定底本链接的 500 × 500 纹理在中心 (250, 250) 的 RGBA 为 (0, 31, 68, 0)，左边缘 (0, 250) 为 (0, 31, 68, 255)。保留原文件供查阅，程序用自制白色渐隐纹理表现亮色拖尾，仍从文件解码、上传、采样，并用粒子颜色调制。
+
+### 粒子验证
+
+- 固定正文、原图、视频与纹理分别核对 Git blob。Windows Media Foundation 将 MP4 解码为 549 帧，与采样表一致。三个源码查看器链接均返回对应实现或声明。核对 12 段 C++ 与两份完整 GLSL 的逐字引用，以及章节导航和本地资源。
+- 在 Windows 上用 `cmake --preset mingw-gcc-debug`、`cmake --build --preset mingw-gcc-debug` 及对应 Release 预设增量构建。两对 GLSL 330 着色器另用 `glslang -l` 配对检查，`main.cpp` 通过 `clang-format --dry-run --Werror`。
+- 正式窗口检查 1–4、A/D、F、空格、P、B、T、N、R 和 Esc。四种布局互异。暂停时三种显示效果可区分，切回原设置的画面逐像素一致，隐藏后切换混合画面不变。单步后画面改变并保持静止。继续后撞砖、失球，自动复位与手动复位均恢复初始画面。901 × 501 和 523 × 691 下检查 4:3 视口及留边，恢复原尺寸后画面一致。两种构建均正常退出，标准错误为空。
+- 临时 Release 副本检查 500 个槽位初始化、查找回绕、满池回退、首次发射、反向位移、透明先于回收、暂停及失球清空。以 30、60、144 次/秒传入时间间隔，半秒后均有 120 个存活粒子。另用固定物体连续发射 2,400 步，索引回绕 9 次，结束时有 240 个存活粒子。两种模式绘制后读回 RGB 混合因子均为 `GL_SRC_ALPHA` 和 `GL_ONE_MINUS_SRC_ALPHA`。分别模拟缺光点纹理、缺片段着色器、无效 `offset` 名称，均报告对应路径或名称并以 1 退出。未向正式目标增加测试入口。
 
 ## 第 30 批碰撞处理
 

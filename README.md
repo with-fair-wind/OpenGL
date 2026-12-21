@@ -20,16 +20,18 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
-| [07 实战](docs/07_in_practice/README.md) | 9 | 8 | 8 | 12 | [第 23–30 批](docs/07_in_practice/coverage.md) |
-| **合计** | **54** | **48** | **52** | **174** | 第 1–29 批已提交 |
+| [07 实战](docs/07_in_practice/README.md) | 10 | 9 | 9 | 12 | [第 23–31 批](docs/07_in_practice/coverage.md) |
+| **合计** | **55** | **49** | **53** | **174** | 第 1–30 批已提交 |
 
 入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照。《渲染精灵》的第 2、3 页也是左右对照。《碰撞检测》的四份布局和三幅砖角特写各计一页，《碰撞处理》的粘板对照计一页，合计 174 页。入门章有独立的切换方式，不计入页数。
 
-第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)和[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)。《Breakout》是系列引言，《准备工作》《关卡》和《球》均为单幅画面。其余 6 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
+第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)、[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)和[《粒子》](docs/07_in_practice/10_particles.md)。《Breakout》是系列引言，《准备工作》《关卡》《球》和《粒子》均为单幅画面。其余 5 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
 
 ### 验证范围
 
-**第 30 批实战**　[碰撞处理](docs/07_in_practice/coverage.md#碰撞处理验证)已在 MinGW GCC Debug 和 Release 核对砖块反弹、挡板接球、粘板对照和失球复位。教程与实现待人工审核。
+**第 31 批实战**　[粒子](docs/07_in_practice/coverage.md#粒子验证)已在 MinGW GCC Debug 和 Release 核对拖尾、混合切换、暂停单步和清空轨迹。教程与实现待人工审核。
+
+**第 30 批实战**　[碰撞处理](docs/07_in_practice/coverage.md#碰撞处理验证)已在 MinGW GCC Debug 和 Release 核对砖块反弹、挡板接球、粘板对照和失球复位。
 
 **第 29 批实战**　[碰撞检测](docs/07_in_practice/coverage.md#碰撞检测验证)已用 MinGW GCC Debug 和 Release 对照同一球路下的两种检测，核对砖角间隙、相切、重叠和砖块销毁结果。
 
@@ -106,7 +108,7 @@ Conan 当前管理这些库：
 |   |-- 04_advanced_opengl/   # 11 例：深度测试至离屏 MSAA
 |   |-- 05_advanced_lighting/ # 10 例：Blinn-Phong 至 SSAO
 |   |-- 06_pbr/               # 3 例：直接光照、漫反射与镜面 IBL
-|   `-- 07_in_practice/       # 4 例：调试、文本渲染、二维游戏框架与精灵
+|   `-- 07_in_practice/       # 9 例：调试、文本渲染和二维游戏框架至粒子
 |-- assets/                  # 纹理、字体与模型
 |   |-- fonts/
 |   |-- textures/
@@ -128,7 +130,7 @@ Conan 当前管理这些库：
 `-- conanfile.py             # Conan 2 依赖声明
 ```
 
-每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理、精灵、关卡、球、碰撞检测和碰撞处理示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
+每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理、精灵、关卡、球、碰撞检测、碰撞处理和粒子示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
 
 ## 构建
 
@@ -178,3 +180,5 @@ Conan 当前管理这些库：
 [《碰撞检测》](docs/07_in_practice/08_collision_detection.md)沿用《球》的操作。直接按空格发射，比较左右两边消失的砖块。按 C 查看砖角特写，对照外接矩形与圆形的检测结果。
 
 [《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)按 B 查看只处理砖块的反弹，按 1–4 切回完整模式，学习挡板接球和失球复位。按 C 进入粘板对照，N 单步或空格播放。
+
+[《粒子》](docs/07_in_practice/10_particles.md)按空格发射，P 暂停后用 B 对照加法与普通混合，T 隐藏或显示拖尾，N 单步。

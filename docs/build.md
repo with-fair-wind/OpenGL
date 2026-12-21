@@ -450,6 +450,8 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__08_collision_det
 
 [碰撞处理](07_in_practice/09_collision_resolution.md)从示例目录加载 `sprite.vs`、`sprite.fs`，复用关卡文件和实战纹理。1–4 选择完整模式的布局，A/D 移动，F 切换发射方向，空格发射。B 切换仅处理砖块的模式，C 切换粘板对照，空格播放对照。P 暂停或继续，N 单步，R 复位，Esc 退出。
 
+[粒子](07_in_practice/10_particles.md)从示例目录加载 `sprite.vs`、`sprite.fs`、`particle.vs` 和 `particle.fs`，使用 `assets/textures/in_practice/glow.png`。1–4 选布局，A/D 移动，贴板时 F 换向，空格发射。P 暂停或继续，N 单步，B 切换混合方式，T 隐藏或显示拖尾，R 复位，Esc 退出。
+
 ```powershell
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__09_collision_resolution
 .\build\mingw-gcc-debug\apps\07_in_practice\09_collision_resolution\07_in_practice__09_collision_resolution.exe
