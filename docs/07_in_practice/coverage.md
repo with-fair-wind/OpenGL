@@ -14,7 +14,9 @@
 
 第 31 批（[`81189bb`](https://github.com/with-fair-wind/OpenGL/commit/81189bb6c38b691451316c9d2fea8b157321defe)）新增[《粒子》](10_particles.md)和 [`07_in_practice__10_particles`](../../apps/07_in_practice/10_particles/main.cpp)。混合切换使用单幅画面。
 
-第 32 批新增[《后期处理》](11_postprocessing.md)和 [`07_in_practice__11_postprocessing`](../../apps/07_in_practice/11_postprocessing/main.cpp)。三种特效在单幅画面中切换。全章现有 11 篇教程、10 个主示例、12 页左右对照。第 12–15 篇待编写。
+第 32 批（[`e8f673c`](https://github.com/with-fair-wind/OpenGL/commit/e8f673c63a8b82ee98bda98bd242a6867a26c531)）新增[《后期处理》](11_postprocessing.md)和 [`07_in_practice__11_postprocessing`](../../apps/07_in_practice/11_postprocessing/main.cpp)。三种特效在单幅画面中切换。
+
+第 33 批新增[《道具》](12_powerups.md)和 [`07_in_practice__12_powerups`](../../apps/07_in_practice/12_powerups/main.cpp)。随机与指定掉落共用单幅画面。全章现有 12 篇教程、11 个主示例、12 页左右对照。第 13–15 篇待编写。
 
 ## 待验收项
 
@@ -37,7 +39,42 @@
 - **第 31 批内容**　按底本顺序核对 1 个 H1、开篇原注、11 组代码、1 张图、1 段视频、1 个纹理链接和 3 个源码链接。没有下级标题、单列练习、译注或附加资源小节。保留结尾自由实验。原文措辞、技术修订和示例适配待人工审核。
 - **第 31 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的拖尾、混合切换、隐藏与恢复、暂停、单步、失球、复位和缩放。临时副本另测粒子池、时间步、混合状态和失败路径。未测其他工具链或显卡。
 - **第 32 批内容**　按固定底本核对 H1、H2、2 个提示、1 处译注、6 步流程、3 项特效、6 组代码、原图、视频及 3 个源码链接。无单列练习或附加资源小节。正文措辞、技术纠错和示例适配待人工审核。
-- **第 32 批实现**　已在 Windows MinGW GCC Debug 与 Release 正式窗口核对各特效、叠加、撞击、逐步恢复和窗口缩放。另用临时副本检查多重采样解析、卷积输出、状态及错误路径。未验证其他显卡和工具链。第 12–15 篇待补齐。
+- **第 32 批实现**　已在 Windows MinGW GCC Debug 与 Release 正式窗口核对各特效、叠加、撞击、逐步恢复和窗口缩放。另用临时副本检查多重采样解析、卷积输出、状态及错误路径。未验证其他显卡和工具链。
+- **第 33 批内容**　按固定底本核对 1 个 H1、3 个 H2、2 个提示、1 处译注、10 组代码、6 种道具、原图、视频、6 个纹理链接和 5 个源码链接。无单列练习或附加资源小节。措辞、技术修订和示例适配待人工审核。
+- **第 33 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查定向掉落、接取与漏接、粘球、穿透、互斥、暂停、单步、失球复位与缩放。另用临时副本核对随机判定、计时、清理、边界和缺文件路径。未测其他工具链和显卡。第 13–15 篇待补齐。
+
+## 第 33 批道具
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/08%20Powerups.md)来自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/08 Powerups.md`，Git blob `bded52442fe936dd0fa9b0b7c9d7469f6e48775e`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/08%20Powerups/)的顺序逐段对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Powerups)。以下按底本行号定位，对应[本例源码](../../apps/07_in_practice/12_powerups/main.cpp)与[媒体记录](../img/07/README.md#12-道具)。
+
+| 底本位置 | 本地小节 | 案例与实现 | 图示、数值与资源 | 修订或补充 |
+| --- | --- | --- | --- | --- |
+| H1 道具，1–39 | [道具](12_powerups.md#道具)开篇 | 摧毁砖块、掉落、接触与效果。`power_up` 继承 `game_object` | 60 × 20，速度 (0, 150)，原 PowerUp 头文件 | 保留原注与译注，按语境将“充电”改为“道具”，纠正“道具快”。类型改用枚举 |
+| 41–56 | 六种效果与灰度纹理 | 加速、粘球、穿透、加宽、反色倒转、混沌。`game::init` 解码上传，[sprite.fs](../../apps/07_in_practice/12_powerups/sprite.fs) 着色 | 原图 `powerups.png` 和六个纹理链接 | 用自制灰度标签区分编号与效果，保留乘色过程。挡板宽度按逻辑画布计算 |
+| 58–71 | 容器和两个管理函数 | `game` 保存动态数组，生成与更新职责分开 | 类型、持续时间、激活状态 | 区分同类共享配置和每次掉落的独立计时 |
+| H2 SpawnPowerUps，73–112 | [SpawnPowerUps](12_powerups.md#spawnpowerups) | `power_specs`、`should_spawn`、`spawn_power_ups`。普通砖销毁后按原顺序逐种判定 | 逐种概率 1/75、1/15，时长依次 0、20、10、0、15、15 秒，保留原颜色、位置和纹理映射 | 修正原例括号和取模偏差。0 表示本轮直接改动，不保持无限长的活动记录 |
+| H2 激活道具，114–155 | [激活道具](12_powerups.md#激活道具) | `hit_bricks`、矩形接触、`do_collisions`。掉落、漏接、拾取与隐藏 | 挡板与道具两个轴同时相交，上边缘到 600 时整块出界 | 出界后跳过碰撞。贴板时继续检测拾取 |
+| 157–198 | 激活分支与球对象 | `activate_power_up` 的六个分支，速度乘 1.2、宽度加 50、挡板与小球变色、两种后期效果互斥 | 原 BallObject 头文件与实现 | 纠正链接文字 GameObject。被互斥规则拒绝的道具不开始计时。重复拾取设上限 |
+| 200–230 | Sticky 与 Pass-Through | 2 后 V 查看贴板，空格释放。3 后 V 穿透，L 到第二份布局再接 3 后斜向发射看坚固砖 | 保留方向、差向量与按轴响应说明 | 纠正 Stikcy。贴板状态和粘性能力分离。只跳过普通砖的碰撞响应，检测、销毁和掉落保留 |
+| H2 更新道具，232–296 | [更新道具](12_powerups.md#更新道具) | `update_power_ups` 移动、扣除步数、关闭效果、恢复颜色、移除记录 | 120 步/秒，`remove_if` 和 `erase` 提示 | 纠正小于零、lambda 拼写和尾段含义。仅在效果已经结束且道具已销毁时清理 |
+| 298–313 | 同类效果叠加 | `is_other_power_up_active` 排除当前已到期项，再检查同类 | 0 秒与 12 秒拾取粘性道具，分别在 20 和 32 秒到期 | 独立计时，最后一份到期才恢复 |
+| 315–337 | 绘制与复位 | 遍历未销毁道具，合成到上一节的场景中。失球、R 或 L 恢复状态 | 原视频 `powerups.mp4` 和 Game 头文件、实现 | 保留结尾游戏代码链接。清空未落地和已激活的记录，恢复球速、尺寸、颜色和后期效果 |
+| 本仓库补充 | [本仓库示例](12_powerups.md#本仓库示例)、[整体回顾](12_powerups.md#本章整体回顾) | 1–6 在挡板上方生成，G 同时放出，V 竖直发射，L 换布局，P 暂停，N 单步 | 5 张实测截图、道具生命周期流程图 | 仅控制演示的生成类型、位置或发射方向，不绕过拾取。自然随机掉落仍有效 |
+
+### 道具修订依据
+
+- [英文原文](https://learnopengl.com/In-Practice/2D-Game/Powerups)和[游戏实现](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/game_powerups)逐种判断，允许同一块砖掉落多种道具。按 [uniform_int_distribution](https://eel.is/c++draft/rand.dist.uni.int) 在闭区间上均匀抽取。本例在普通运行时用 `std::random_device` 播种，指定掉落不消耗随机序列。
+- 两版教程把 `remove_if` 描述为将待删项移到尾部。按 C++ 标准草案 [alg.remove](https://eel.is/c++draft/alg.remove) 和 [vector.modifiers](https://eel.is/c++draft/vector.modifiers)，它稳定地压紧保留项并返回新的逻辑末尾，尾段的值未指定，再由 `erase` 缩短容器。用 `std::reference_wrapper` 保存纹理引用，让道具满足移动赋值要求，纹理仍由资源管理器持有。
+- 对照 [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 的向量乘法、[OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) 的二维纹理采样与 §4.1.7 混合。片段着色器将采样 RGB 逐分量乘以道具色，保留纹理 alpha。两种负面效果沿用[后期处理](11_postprocessing.md)的屏幕绘制。按 [GLFW 3.4 输入指南](https://www.glfw.org/docs/3.4/input_guide.html)区分持续移动与单次按下。
+- 计时在模拟步开头更新，刚拾取的效果从下一步扣时。进入粘球时小球回到挡板中心，粘性过期不强制发球。速度与宽度保留到本轮结束。考虑键盘可连续生成，速率限制在每秒 1,500 个画布单位，宽度限制在 800，减少高速穿透和越界风险。仍为离散碰撞检测，未引入连续碰撞算法。
+
+### 道具验证
+
+- 固定正文与原图核对 Git blob。视频从底本外链获取，SHA-256 见媒体记录。Windows Media Foundation 解码 1,080 帧，与采样表一致。五个源码链接均返回对应声明或实现，六个外链纹理均返回 PNG。核对 16 段 C++ 和 1 段完整 GLSL 的逐字引用、本地链接、图片及章节导航。
+- 在 Windows 用 `cmake --preset mingw-gcc-debug`、`cmake --build --preset mingw-gcc-debug` 及对应 Release 预设增量构建，三对着色器用 `glslang -l` 配对检查。`main.cpp` 通过 `clang-format --dry-run --Werror`。
+- 正式窗口检查 L、1–6、G、A/D、F、空格、V、P、N、R、Esc。对比六种标签、接取与漏接、加速后标题 364 → 437、加宽 100 → 150、粘球后释放、连续穿砖、两种后期效果和失球复位。暂停与单步后各自重复截图一致。两种构建的反色倒转均与原图中心对称位置的 RGB 分量互补。901 × 501 和 523 × 691 下检查 4:3 视口及留边。均正常退出，标准错误为空。
+- 跨构建比对四份初始布局、横竖缩放、失球与尺寸复位、六种掉落、单步和加宽共 11 组。仅布局 3、4 分别有 47、8 个 RGB 分量相差 1 级。随机掉落与实际按键时刻会影响球路截图，未要求飞行画面逐像素相同。
+- 临时 Release 副本用固定种子 33 调用生成逻辑 75,000 次，按表中顺序出现 980、1,031、1,019、976、4,843、4,942 次，其中 871 次判定产生多种道具。此记录只描述这组样本。另验四类限时效果错开 117 步拾取后的独立到期、双向互斥、漏接出界、拾取边界、速率与宽度上限、贴板时计时、穿透仍掉落、坚固砖反弹和失球清空。模拟缺少精灵片段着色器和加速纹理，均报告具体路径并以 1 退出。正式目标没有额外的测试入口。
 
 ## 第 32 批后期处理
 

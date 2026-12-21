@@ -147,3 +147,16 @@
 | 视频 · 坚固砖撞击 | [postprocessing_shake.mp4](11/postprocessing_shake.mp4) | [底本引用的英文站视频](https://learnopengl.com/video/in-practice/breakout/postprocessing_shake.mp4) | SHA-256 `0759d37d32f3aca45973cb1f93c8045d3ccf507ef28e431fdaf3372d3811cfa0` |
 
 本仓库另附 MinGW GCC Release 正式窗口的 800 × 600 客户区截图。第一组在同一暂停时刻切换[原图](11/lab_normal.png)、[晃动](11/lab_shake.png)、[反色倒转](11/lab_confuse.png)与[混沌](11/lab_chaos.png)。第二组按 I 后对比[撞击当步](11/lab_impact.png)和[六步后](11/lab_expired.png)。示例沿用[粒子](#10-粒子)及此前的布局和纹理。
+
+## 12 道具
+
+[《道具》](../../07_in_practice/12_powerups.md)由 Joey de Vries 撰写，[包纸](https://github.com/ShirokoSama) 翻译，底本未列校对者。按[固定底本](../../07_in_practice/coverage.md#第-33-批道具)保留原图和外链视频，文件未经修改。© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[英文原文](https://learnopengl.com/In-Practice/2D-Game/Powerups)。按[授权说明](https://learnopengl.com/About)，图片和视频采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，英文原例代码采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)。本例用 C++23 改写，增加定向演示、按模拟步计时和重复拾取的边界处理。
+
+| 用途 | 本地文件 | 来源 | 校验值 |
+| --- | --- | --- | --- |
+| 六种道具原图 | [powerups.png](12/powerups.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/08/powerups.png) | Git blob `ff56be040e3e9d13ecbb3d20ff9bacf1377241cb` |
+| 掉落和拾取视频 | [powerups.mp4](12/powerups.mp4) | [底本引用的英文站视频](https://learnopengl.com/video/in-practice/breakout/powerups.mp4) | SHA-256 `3b4e7a78ff32b6c5f2d205b489f81df834bbaeac05d657bedccf71de34ba238e` |
+
+正文保留六个纹理下载链接。运行示例使用本仓库自制的 60 × 20 RGBA 灰度标签，按键编号和像素字形直接绘制在带透明切角的底板上。六张标签依次为 [1 FAST](../../../assets/textures/in_practice/powerups/speed.png)、[2 HOLD](../../../assets/textures/in_practice/powerups/sticky.png)、[3 PASS](../../../assets/textures/in_practice/powerups/pass.png)、[4 WIDE](../../../assets/textures/in_practice/powerups/wide.png)、[5 FLIP](../../../assets/textures/in_practice/powerups/confuse.png) 和 [6 EDGE](../../../assets/textures/in_practice/powerups/chaos.png)。颜色由精灵程序设置，场景资源沿用[上一节](#11-后期处理)。
+
+本仓库截图均来自 MinGW GCC Release 正式窗口的 800 × 600 客户区，分别展示[六种掉落](12/lab_gallery.png)、[加宽与粘球](12/lab_held.png)、[穿透](12/lab_pass.png)、[反色倒转](12/lab_confuse.png)和[混沌](12/lab_chaos.png)。

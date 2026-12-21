@@ -454,6 +454,8 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__08_collision_det
 
 [后期处理](07_in_practice/11_postprocessing.md)从示例目录加载精灵、粒子以及 `postprocessing.vs`、`postprocessing.fs` 三对着色器。沿用粒子示例的发射、移动和暂停操作。S 预览晃动，C 反色倒转，H 混沌，I 从第二份布局发射并在撞击时暂停，N 单步。R 复位并关闭预览，Esc 退出。
 
+[道具](07_in_practice/12_powerups.md)从示例目录加载精灵、粒子和后期处理三对着色器，另读 `assets/textures/in_practice/powerups/` 下六张灰度纹理。A/D 移动，贴板时 F 换向、空格发射、V 竖直发射。1–6 指定掉落，G 展示全部，L 换布局。P 暂停或继续，N 单步，R 复位，Esc 退出。
+
 ```powershell
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__09_collision_resolution
 .\build\mingw-gcc-debug\apps\07_in_practice\09_collision_resolution\07_in_practice__09_collision_resolution.exe
