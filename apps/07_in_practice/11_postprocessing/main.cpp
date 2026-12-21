@@ -1,0 +1,1334 @@
+/**
+ * @file main.cpp
+ * @brief 第 07 章 · 后期处理。把多重采样场景解析到纹理，再绘制屏幕四边形。
+ * @details S 预览晃动，C 反色倒转，H 混沌，I 在首次撞击坚固砖时暂停，N 单步。
+ */
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <random>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <system_error>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#include <glad/glad.h>
+
+#include <GLFW/glfw3.h>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+#ifndef OPENGL_LAB_ASSET_ROOT
+#define OPENGL_LAB_ASSET_ROOT "."
+#endif
+#ifndef OPENGL_LAB_SHADER_DIR
+#define OPENGL_LAB_SHADER_DIR "."
+#endif
+
+namespace {
+/** @brief 缩放只改变像素视口，所有模式共用逻辑画布。 */
+constexpr int window_width{800};
+constexpr int window_height{600};
+
+#ifdef GLAD_DEBUG
+/** @brief 保留错误供资源上传和主循环检查。 */
+void leave_errors_pending(const char*, void*, int, ...) {}
+#endif
+
+/** @brief 保留 GLSL 行边界，以便编译日志中的行号能定位到源文件。 */
+std::string read_source(const std::filesystem::path& path) {
+    std::ifstream input{path};
+    if (!input.is_open()) {
+        throw std::runtime_error{"Cannot open shader: " + path.string()};
+    }
+    std::ostringstream source;
+    std::string line;
+    while (std::getline(input, line)) {
+        source << line << '\n';
+    }
+    if (input.bad() || !input.eof() || !source) {
+        throw std::runtime_error{"Cannot read shader: " + path.string()};
+    }
+    return source.str();
+}
+
+/** @brief 管理链接后的程序。输入是已读入内存的着色器源码。 */
+class shader {
+public:
+    shader(const std::string& vertex, const std::string& fragment, const char* geometry) {
+        // OpenGL: 先创建程序，任一阶段编译失败时连同已附加的阶段一并释放。
+        program = glCreateProgram();
+        if (!program)
+            throw std::runtime_error{"Cannot create program"};
+        try {
+            attach(GL_VERTEX_SHADER, vertex.c_str());
+            attach(GL_FRAGMENT_SHADER, fragment.c_str());
+            if (geometry)
+                attach(GL_GEOMETRY_SHADER, geometry);
+            // OpenGL: 链接时检查各阶段之间的接口。
+            glLinkProgram(program);
+            GLint linked{};
+            // OpenGL: 链接失败需要单独查询状态和日志。
+            glGetProgramiv(program, GL_LINK_STATUS, &linked);
+            if (linked != GL_TRUE) {
+                std::array<char, 2048> log{};
+                // OpenGL: 提供链接器的诊断信息。
+                glGetProgramInfoLog(program, static_cast<GLsizei>(log.size()), nullptr, log.data());
+                throw std::runtime_error{std::string{"Link failed: "} + log.data()};
+            }
+        } catch (...) {
+            // OpenGL: 构造失败时不会调用本对象的析构函数。
+            glDeleteProgram(program);
+            throw;
+        }
+    }
+
+    shader(const shader&) = delete;
+    shader& operator=(const shader&) = delete;
+    ~shader() {
+        glDeleteProgram(program);
+    }
+
+    /** @brief 后续的 glUniform 和绘制使用该程序。 */
+    void use() const {
+        // OpenGL: 选择当前上下文的活动程序。
+        glUseProgram(program);
+    }
+
+    /** @brief 链接成功后取得活动 uniform 位置，避免静默忽略错误的名称。 */
+    GLint location(const char* name) const {
+        // OpenGL: 位置只对这个程序的本次链接结果有效。
+        const GLint value{glGetUniformLocation(program, name)};
+        if (value == -1)
+            throw std::runtime_error{std::string{"Inactive uniform: "} + name};
+        return value;
+    }
+
+    /** @brief 设置采样器使用的纹理单元。调用前需要 use()。 */
+    void set_integer(GLint position, int value) const {
+        // OpenGL: 采样器保存单元编号，而非纹理对象名称。
+        glUniform1i(position, value);
+    }
+
+    /** @brief 将 GLM 的列主序矩阵上传给当前程序。 */
+    void set_matrix(GLint position, const glm::mat4& matrix) const {
+        // GLM/OpenGL: GL_FALSE 表示不转置，矩阵在本次调用中被复制。
+        glUniformMatrix4fv(position, 1, GL_FALSE, glm::value_ptr(matrix));
+    }
+
+    /** @brief 改变 RGB 乘数，透明度仍由纹理决定。 */
+    void set_color(GLint position, const glm::vec3& color) const {
+        // GLM/OpenGL: 上传一组连续的 RGB 分量。
+        glUniform3fv(position, 1, glm::value_ptr(color));
+    }
+
+private:
+    GLuint program{};
+
+    void attach(GLenum stage, const char* source) const {
+        // OpenGL: 每个着色阶段有独立的编译结果。
+        const GLuint object{glCreateShader(stage)};
+        if (!object)
+            throw std::runtime_error{"Cannot create shader"};
+        // OpenGL: 从以零结尾的字符串复制源码并请求编译。
+        glShaderSource(object, 1, &source, nullptr);
+        glCompileShader(object);
+        GLint compiled{};
+        // OpenGL: 编译状态与程序链接状态分开检查。
+        glGetShaderiv(object, GL_COMPILE_STATUS, &compiled);
+        if (compiled != GL_TRUE) {
+            std::array<char, 2048> log{};
+            // OpenGL: 先取出编译日志，再释放失败的阶段对象。
+            glGetShaderInfoLog(object, static_cast<GLsizei>(log.size()), nullptr, log.data());
+            glDeleteShader(object);
+            throw std::runtime_error{"Compile failed at stage " + std::to_string(stage) + ": " +
+                                     log.data()};
+        }
+        // OpenGL: 附加后标记删除，程序仍持有这个阶段直至解除附加。
+        glAttachShader(program, object);
+        glDeleteShader(object);
+    }
+};
+
+/** @brief 独占二维纹理。传入的 RGBA 数据只需在构造期间有效。 */
+class texture_2d {
+public:
+    texture_2d(int width, int height, const unsigned char* pixels) {
+        // OpenGL: 创建纹理并将后续操作指向它。
+        glGenTextures(1, &id);
+        bind();
+        // OpenGL: 每像素四字节，与本例的默认解包对齐一致。
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                     pixels);
+        // OpenGL: 只使用第 0 级，在图像边缘停止重复。
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        // OpenGL: 上传失败时回收名称，阻止资源进入缓存。
+        if (glGetError() != GL_NO_ERROR || !id) {
+            glDeleteTextures(1, &id);
+            throw std::runtime_error{"Texture upload failed"};
+        }
+    }
+
+    texture_2d(const texture_2d&) = delete;
+    texture_2d& operator=(const texture_2d&) = delete;
+    ~texture_2d() {
+        glDeleteTextures(1, &id);
+    }
+
+    /** @brief 将二维纹理绑定到当前活动纹理单元。 */
+    void bind() const {
+        // OpenGL: 纹理目标与采样器类型要匹配。
+        glBindTexture(GL_TEXTURE_2D, id);
+    }
+
+private:
+    GLuint id{};
+};
+
+struct stbi_image_deleter {
+    void operator()(stbi_uc* pixels) const {
+        // stb_image: 上传完成或异常退出时归还解码缓冲。
+        stbi_image_free(pixels);
+    }
+};
+
+/** @brief 按名字缓存资源。生命周期限定在本次游戏及其当前上下文中。 */
+class resource_manager {
+public:
+    /** @brief 首次请求时读文件、编译和链接。传入空指针可省略几何阶段。 */
+    const shader& load_shader(const std::filesystem::path& vertex,
+                              const std::filesystem::path& fragment,
+                              const std::filesystem::path* geometry, const std::string& name) {
+        if (const auto it{shaders.find(name)}; it != shaders.end())
+            return it->second;
+        const auto vs{read_source(vertex)};
+        const auto fs{read_source(fragment)};
+        const std::string gs{geometry ? read_source(*geometry) : ""};
+        try {
+            return shaders.try_emplace(name, vs, fs, geometry ? gs.c_str() : nullptr).first->second;
+        } catch (const std::exception& error) {
+            std::cerr << "Shader " << name << ": " << vertex << ", " << fragment;
+            if (geometry)
+                std::cerr << ", " << *geometry;
+            std::cerr << '\n';
+            throw;
+        }
+    }
+
+    /** @brief 只读取已有程序，避免拼错名字时默认插入空对象。 */
+    const shader& get_shader(const std::string& name) const {
+        return shaders.at(name);
+    }
+
+    /** @brief 解码到统一的 RGBA 布局，同名纹理只上传一次。 */
+    const texture_2d& load_texture(const std::filesystem::path& path, const std::string& name) {
+        if (const auto it{textures.find(name)}; it != textures.end())
+            return it->second;
+        int width{}, height{};
+        // stb_image: 统一输出四通道，保留精灵的透明边缘。
+        const std::unique_ptr<stbi_uc, stbi_image_deleter> pixels{
+            stbi_load(path.string().c_str(), &width, &height, nullptr, STBI_rgb_alpha)};
+        if (!pixels)
+            throw std::runtime_error{"Cannot decode texture: " + path.string()};
+        try {
+            return textures.try_emplace(name, width, height, pixels.get()).first->second;
+        } catch (const std::exception& error) {
+            throw std::runtime_error{path.string() + ": " + error.what()};
+        }
+    }
+
+    /** @brief 取回已上传的纹理。 */
+    const texture_2d& get_texture(const std::string& name) const {
+        return textures.at(name);
+    }
+
+private:
+    std::map<std::string, shader> shaders;
+    std::map<std::string, texture_2d> textures;
+};
+
+/** @brief 精灵共享一套单位四边形和程序，每次绘制单独设置模型矩阵和颜色。 */
+class sprite_renderer {
+public:
+    /** @brief 缓存 uniform 位置。资源管理器中的程序必须比渲染器活得久。 */
+    explicit sprite_renderer(const shader& program);
+    sprite_renderer(const sprite_renderer&) = delete;
+    sprite_renderer& operator=(const sprite_renderer&) = delete;
+    ~sprite_renderer();
+
+    /**
+     * @brief position 是旋转前的左上角。角度以度为单位，正角在画布上顺时针旋转。
+     * @param pivot 相对于未旋转四边形的比例坐标，默认在中心。
+     */
+    void draw_sprite(const texture_2d& texture, glm::vec2 position, glm::vec2 size = {10.0F, 10.0F},
+                     float degrees = 0.0F, glm::vec3 color = glm::vec3{1.0F},
+                     glm::vec2 pivot = {0.5F, 0.5F}) const;
+
+    /** @brief 精灵、粒子和后期处理共用属性 0。调用者先选好程序，设置 uniform 并绑定纹理。 */
+    void draw_quad() const;
+
+private:
+    void init_render_data();
+
+    const shader& program;
+    const GLint model_location;
+    const GLint color_location;
+    GLuint quad_vao{};
+    GLuint vbo{};
+};
+
+sprite_renderer::sprite_renderer(const shader& program)
+    : program{program},
+      model_location{program.location("model")},
+      color_location{program.location("sprite_color")} {
+    init_render_data();
+}
+
+sprite_renderer::~sprite_renderer() {
+    // OpenGL: 先删除记录属性的 VAO，再释放它引用的顶点缓冲。
+    glDeleteVertexArrays(1, &quad_vao);
+    glDeleteBuffers(1, &vbo);
+}
+
+void sprite_renderer::init_render_data() {
+    // OpenGL: 位置 xy 与纹理坐标 uv 共用属性 0，图片第一行对应左上方。
+    // clang-format off
+    constexpr std::array<float, 24> vertices{
+        // x     y     u     v
+        0.0F, 1.0F, 0.0F, 1.0F,
+        1.0F, 0.0F, 1.0F, 0.0F,
+        0.0F, 0.0F, 0.0F, 0.0F,
+
+        0.0F, 1.0F, 0.0F, 1.0F,
+        1.0F, 1.0F, 1.0F, 1.0F,
+        1.0F, 0.0F, 1.0F, 0.0F,
+    };
+    // clang-format on
+
+    // OpenGL: 创建本渲染器唯一的顶点数组和缓冲。
+    glGenVertexArrays(1, &quad_vao);
+    glGenBuffers(1, &vbo);
+    // OpenGL: 单位四边形只上传一次，位置、大小和旋转由模型矩阵决定。
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices.data(), GL_STATIC_DRAW);
+    // OpenGL: 在这个 VAO 中启用属性 0，记录它的格式和当前 VBO。
+    glBindVertexArray(quad_vao);
+    glEnableVertexAttribArray(0U);
+    glVertexAttribPointer(0U, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
+    glBindBuffer(GL_ARRAY_BUFFER, 0U);
+    glBindVertexArray(0U);
+    if (glGetError() != GL_NO_ERROR || !quad_vao || !vbo) {
+        // OpenGL: 构造尚未完成，失败时需要就地清理。
+        glDeleteVertexArrays(1, &quad_vao);
+        glDeleteBuffers(1, &vbo);
+        throw std::runtime_error{"Cannot initialize sprite vertex data"};
+    }
+}
+
+void sprite_renderer::draw_sprite(const texture_2d& texture, glm::vec2 position, glm::vec2 size,
+                                  float degrees, glm::vec3 color, glm::vec2 pivot) const {
+    program.use();
+    // GLM/OpenGL: 对列向量而言，最右侧的矩阵先作用。先缩放，再围绕指定点旋转，最后定位。
+    const glm::vec2 origin{pivot * size};
+    glm::mat4 model{1.0F};
+    model = glm::translate(model, glm::vec3{position, 0.0F});
+    model = glm::translate(model, glm::vec3{origin, 0.0F});
+    model = glm::rotate(model, glm::radians(degrees), glm::vec3{0.0F, 0.0F, 1.0F});
+    model = glm::translate(model, glm::vec3{-origin, 0.0F});
+    model = glm::scale(model, glm::vec3{size, 1.0F});
+    program.set_matrix(model_location, model);
+    program.set_color(color_location, color);
+
+    // OpenGL: image 采样器在初始化时已指向纹理单元 0。
+    glActiveTexture(GL_TEXTURE0);
+    texture.bind();
+    draw_quad();
+}
+
+void sprite_renderer::draw_quad() const {
+    glBindVertexArray(quad_vao);
+    // OpenGL: 复用同样的六个顶点绘制两个三角形。
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glBindVertexArray(0U);
+}
+
+/** @brief 两种纹理坐标变换互斥。晃动独立作用于顶点位置。 */
+enum class screen_effect { normal, confuse, chaos };
+
+/** @brief 先把整个场景画进多重采样颜色附件，再解析到可采样的二维纹理。 */
+class post_processor {
+public:
+    explicit post_processor(const shader& program)
+        : program{program},
+          time_location{program.location("time")},
+          shake_location{program.location("shake")},
+          confuse_location{program.location("confuse")},
+          chaos_location{program.location("chaos")} {}
+    post_processor(const post_processor&) = delete;
+    post_processor& operator=(const post_processor&) = delete;
+    ~post_processor() {
+        // OpenGL: 上下文仍为当前上下文，先删除引用附件的帧缓冲。未生成的名称为 0。
+        glDeleteFramebuffers(1, &ms_fbo);
+        glDeleteFramebuffers(1, &resolve_fbo);
+        glDeleteRenderbuffers(1, &ms_color);
+        glDeleteTextures(1, &scene_texture);
+    }
+
+    /** @brief 在对象构造完成后分配附件，中途失败也能由析构函数回收。 */
+    void init() {
+        GLint maximum{};
+        // OpenGL: 原例请求 8 个样本，先查询当前实现的渲染缓冲上限。
+        glGetIntegerv(GL_MAX_SAMPLES, &maximum);
+        if (maximum < 2)
+            throw std::runtime_error{"Multisample color storage unavailable"};
+
+        // OpenGL: GL_FRAMEBUFFER 同时设置读、写目标。二维场景不使用深度和模板。
+        glGenFramebuffers(1, &ms_fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, ms_fbo);
+        // OpenGL: 颜色存储由渲染缓冲提供，两个附件使用相同的尺寸和格式。
+        glGenRenderbuffers(1, &ms_color);
+        glBindRenderbuffer(GL_RENDERBUFFER, ms_color);
+        glRenderbufferStorageMultisample(GL_RENDERBUFFER, std::min(8, maximum), GL_RGBA8,
+                                         window_width, window_height);
+        // OpenGL: 驱动可选用更大的受支持样本数，标题显示实际值。
+        glGetRenderbufferParameteriv(GL_RENDERBUFFER, GL_RENDERBUFFER_SAMPLES, &samples);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, ms_color);
+        check_framebuffer("MSAA");
+        glBindRenderbuffer(GL_RENDERBUFFER, 0U);
+
+        glGenFramebuffers(1, &resolve_fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, resolve_fbo);
+        glGenTextures(1, &scene_texture);
+        glBindTexture(GL_TEXTURE_2D, scene_texture);
+        // OpenGL: 只分配第 0 级，第一次解析写入图像。循环寻址让偏移的画面从对边出现。
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width, window_height, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        // OpenGL: 把单样本纹理的第 0 级作为解析目标。
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, scene_texture,
+                               0);
+        check_framebuffer("Resolve");
+        glBindTexture(GL_TEXTURE_2D, 0U);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0U);
+        configure_kernels();
+    }
+
+    /** @brief 离屏画布总是 800 × 600，不沿用窗口缩放后的视口。 */
+    void begin_render() const {
+        glBindFramebuffer(GL_FRAMEBUFFER, ms_fbo);
+        // OpenGL: 绑定帧缓冲不会自动改变视口，清屏作用于当前绘制目标。
+        glViewport(0, 0, window_width, window_height);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+
+    /** @brief 同尺寸解析颜色，再回到窗口。缩放交给最后一遍绘制。 */
+    void end_render() const {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, ms_fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolve_fbo);
+        // OpenGL: 从多重采样附件解析到单样本纹理，GL_NEAREST 不指定取第几个样本。
+        glBlitFramebuffer(0, 0, window_width, window_height, 0, 0, window_width, window_height,
+                          GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0U);
+    }
+
+    /** @brief 用窗口帧缓冲的实际像素尺寸居中放置 4:3 画面。 */
+    void render(const sprite_renderer& renderer, int width, int height, float time,
+                screen_effect effect, bool shake) const {
+        const int unit{std::min(width / 4, height / 3)};
+        glViewport((width - 4 * unit) / 2, (height - 3 * unit) / 2, 4 * unit, 3 * unit);
+        // OpenGL: 清掉留边和晃动露出的区域。整幅画面已经合成，直接覆盖窗口颜色。
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_BLEND);
+        program.use();
+        // OpenGL: 时间以秒为单位，布尔 uniform 用整数接口上传。
+        glUniform1f(time_location, time);
+        program.set_integer(shake_location, shake);
+        program.set_integer(confuse_location, effect == screen_effect::confuse);
+        program.set_integer(chaos_location, effect == screen_effect::chaos);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, scene_texture);
+        renderer.draw_quad();
+        // OpenGL: 下一帧的精灵与粒子还要使用混合。
+        glEnable(GL_BLEND);
+    }
+
+    GLint sample_count() const {
+        return samples;
+    }
+
+private:
+    static void check_framebuffer(const char* stage) {
+        // OpenGL: 完整性描述附件组合，分配或绑定失败还需要检查错误标志。
+        const GLenum status{glCheckFramebufferStatus(GL_FRAMEBUFFER)};
+        const GLenum error{glGetError()};
+        if (status != GL_FRAMEBUFFER_COMPLETE || error != GL_NO_ERROR) {
+            throw std::runtime_error{std::string{stage} + " framebuffer failed, status " +
+                                     std::to_string(status) + ", error " + std::to_string(error)};
+        }
+    }
+
+    /** @brief 九个偏移按左上到右下排列，两个卷积核都使用这个顺序。 */
+    void configure_kernels() const {
+        program.use();
+        program.set_integer(program.location("scene"), 0);
+        constexpr float offset{1.0F / 300.0F};
+        // clang-format off
+        constexpr std::array<GLfloat, 18> offsets{
+            -offset,  offset, 0.0F,  offset, offset,  offset,
+            -offset,    0.0F, 0.0F,    0.0F, offset,    0.0F,
+            -offset, -offset, 0.0F, -offset, offset, -offset,
+        };
+        constexpr std::array<GLint, 9> edge_kernel{
+            -1, -1, -1,
+            -1,  8, -1,
+            -1, -1, -1,
+        };
+        constexpr std::array<GLfloat, 9> blur_kernel{
+            1.0F / 16, 2.0F / 16, 1.0F / 16,
+            2.0F / 16, 4.0F / 16, 2.0F / 16,
+            1.0F / 16, 2.0F / 16, 1.0F / 16,
+        };
+        // clang-format on
+        // OpenGL: count 是数组元素个数，分别上传 9 对坐标、9 个整数和 9 个浮点数。
+        glUniform2fv(program.location("offsets[0]"), 9, offsets.data());
+        glUniform1iv(program.location("edge_kernel[0]"), 9, edge_kernel.data());
+        glUniform1fv(program.location("blur_kernel[0]"), 9, blur_kernel.data());
+    }
+
+    const shader& program;
+    const GLint time_location;
+    const GLint shake_location;
+    const GLint confuse_location;
+    const GLint chaos_location;
+    GLuint ms_fbo{};
+    GLuint resolve_fbo{};
+    GLuint ms_color{};
+    GLuint scene_texture{};
+    GLint samples{};
+};
+
+/** @brief 砖块与挡板共用的位置、运动状态和绘制参数。纹理由资源管理器持有。 */
+struct game_object {
+    glm::vec2 position;
+    glm::vec2 size;
+    const texture_2d& sprite;
+    glm::vec3 color{1.0F};
+    bool solid{};
+    bool destroyed{};
+    glm::vec2 velocity{0.0F};
+    float rotation{};
+
+    /** @brief 沿用上一节的左上角定位及中心旋转。 */
+    void draw(const sprite_renderer& renderer) const {
+        renderer.draw_sprite(sprite, position, size, rotation, color);
+    }
+};
+
+/** @brief life 以秒计。透明度可以先降到零，槽位在寿命耗尽后回收。 */
+struct particle {
+    glm::vec2 position{0.0F};
+    glm::vec2 velocity{0.0F};
+    glm::vec4 color{1.0F};
+    float life{0.0F};
+};
+
+/** @brief 复用精灵的单位四边形，只替换程序、纹理和每个粒子的参数。 */
+class particle_generator {
+public:
+    particle_generator(const shader& program, const texture_2d& texture)
+        : program{program},
+          texture{texture},
+          offset_location{program.location("offset")},
+          color_location{program.location("color")} {}
+
+    /** @brief 先发射，再推进所有存活的粒子。dt 是一个固定模拟步的秒数。 */
+    void update(float dt, const game_object& object, std::size_t nr_new_particles,
+                glm::vec2 offset) {
+        for (std::size_t i{0U}; i < nr_new_particles; ++i) {
+            const auto index{first_unused_particle()};
+            respawn_particle(particles[index], object, offset);
+        }
+
+        for (auto& p : particles) {
+            if (p.life <= 0.0F)
+                continue;
+            p.life -= dt;
+            if (p.life > 0.0F) {
+                p.position -= p.velocity * dt;
+                p.color.a = std::max(0.0F, p.color.a - dt * 2.5F);
+            }
+        }
+    }
+
+    /** @brief 只在粒子这一遍切换目标因子，球仍用普通的透明混合。 */
+    void draw(const sprite_renderer& renderer, bool additive) const {
+        // OpenGL: 加法混合保留已有的目标颜色，普通混合按源透明度衰减它。
+        glBlendFunc(GL_SRC_ALPHA, additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
+        program.use();
+        glActiveTexture(GL_TEXTURE0);
+        texture.bind();
+        for (const auto& p : particles) {
+            if (p.life <= 0.0F || p.color.a <= 0.0F)
+                continue;
+            // GLM/OpenGL: 当前程序的位移和 RGBA 乘数分别作用于位置与采样结果。
+            glUniform2fv(offset_location, 1, glm::value_ptr(p.position));
+            glUniform4fv(color_location, 1, glm::value_ptr(p.color));
+            renderer.draw_quad();
+        }
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    /** @brief 重新发球时清除旧轨迹，并从同一组随机数开始。 */
+    void reset() {
+        particles.fill(particle{});
+        last_used = 0U;
+        random_engine.seed(seed);
+    }
+
+private:
+    const shader& program;
+    const texture_2d& texture;
+    const GLint offset_location;
+    const GLint color_location;
+    static constexpr unsigned int seed{31U};
+    std::mt19937 random_engine{seed};
+
+    static constexpr std::size_t nr_particles{500U};
+    std::array<particle, nr_particles> particles{};
+    std::size_t last_used{0U};
+
+    /** @brief 从上次命中的位置开始找，绕回开头后仍无空位才覆盖第一个粒子。 */
+    std::size_t first_unused_particle() {
+        for (std::size_t i{last_used}; i < particles.size(); ++i) {
+            if (particles[i].life <= 0.0F) {
+                last_used = i;
+                return i;
+            }
+        }
+        for (std::size_t i{0U}; i < last_used; ++i) {
+            if (particles[i].life <= 0.0F) {
+                last_used = i;
+                return i;
+            }
+        }
+        last_used = 0U;
+        return last_used;
+    }
+
+    /** @brief 两个方向分别采样，让发射点分布在球心附近的一小片区域内。 */
+    void respawn_particle(particle& p, const game_object& object, glm::vec2 offset) {
+        std::uniform_real_distribution<float> jitter{-5.0F, 5.0F};
+        std::uniform_real_distribution<float> brightness{0.5F, 1.5F};
+        const float gray{brightness(random_engine)};
+        p.position =
+            object.position + offset + glm::vec2{jitter(random_engine), jitter(random_engine)};
+        p.color = glm::vec4{gray, gray, gray, 1.0F};
+        p.life = 1.0F;
+        p.velocity = object.velocity * 0.1F;
+    }
+};
+
+/** @brief 位置和尺寸沿用精灵外接矩形的约定，贴板时只跟随挡板。 */
+struct ball_object : game_object {
+    float radius;
+    bool stuck{true};
+
+    /** @brief 用直径确定精灵的宽高，保留发射时的初速度。 */
+    ball_object(glm::vec2 start, float ball_radius, glm::vec2 speed, const texture_2d& texture)
+        : game_object{start, glm::vec2{2.0F * ball_radius}, texture}, radius{ball_radius} {
+        velocity = speed;
+    }
+
+    /** @brief 自由运动时只处理左右墙和顶边，返回外接矩形左上角。 */
+    glm::vec2 move(float dt, float width);
+    /** @brief 重新贴板，同时恢复下一次发射的速度。 */
+    void reset(glm::vec2 start, glm::vec2 speed) {
+        position = start;
+        velocity = speed;
+        stuck = true;
+    }
+};
+
+glm::vec2 ball_object::move(float dt, float width) {
+    if (stuck)
+        return position;
+
+    position += velocity * dt;
+    const float right_limit{width - size.x};
+    if (position.x <= 0.0F && velocity.x < 0.0F) {
+        position.x = 0.0F;
+        velocity.x = -velocity.x;
+    } else if (position.x >= right_limit && velocity.x > 0.0F) {
+        position.x = right_limit;
+        velocity.x = -velocity.x;
+    }
+    // 顶角可能同时碰到两条边，纵向判断必须独立。
+    if (position.y <= 0.0F && velocity.y < 0.0F) {
+        position.y = 0.0F;
+        velocity.y = -velocity.y;
+    }
+    return position;
+}
+
+/** @brief 先在以包围盒中心为原点的坐标系内限制偏移，再平移回画布。 */
+glm::vec2 closest_point(glm::vec2 center, const game_object& box) {
+    const glm::vec2 half_extents{box.size * 0.5F};
+    const glm::vec2 aabb_center{box.position + half_extents};
+    const glm::vec2 difference{center - aabb_center};
+    const glm::vec2 clamped{glm::clamp(difference, -half_extents, half_extents)};
+    return aabb_center + clamped;
+}
+
+/** @brief 方向指球应离开砖块的方向。画布原点在左上角。 */
+enum class direction { up, right, down, left };
+
+/** @brief 找出与非零向量夹角最小的坐标轴方向。相等时保留先遇到的方向。 */
+direction vector_direction(glm::vec2 target) {
+    const std::array compass{glm::vec2{0.0F, -1.0F}, glm::vec2{1.0F, 0.0F}, glm::vec2{0.0F, 1.0F},
+                             glm::vec2{-1.0F, 0.0F}};
+    const glm::vec2 unit{glm::normalize(target)};
+    float best_dot{-1.0F};
+    direction best{direction::up};
+    for (std::size_t i{0U}; i < compass.size(); ++i) {
+        const float score{glm::dot(unit, compass[i])};
+        if (score > best_dot) {
+            best_dot = score;
+            best = static_cast<direction>(i);
+        }
+    }
+    return best;
+}
+
+/** @brief 依次记录是否命中、移出方向、从圆心指向最近点的向量。 */
+using collision = std::tuple<bool, direction, glm::vec2>;
+
+/** @brief 圆心在盒内或边界上时，改用最近的面，避免归一化零向量。 */
+direction nearest_face(glm::vec2 center, const game_object& box) {
+    const glm::vec2 offset{center - box.position};
+    const std::array distances{offset.y, box.size.x - offset.x, box.size.y - offset.y, offset.x};
+    const auto nearest{std::min_element(distances.begin(), distances.end())};
+    return static_cast<direction>(nearest - distances.begin());
+}
+
+collision check_collision(const ball_object& ball, const game_object& box) {
+    const glm::vec2 center{ball.position + glm::vec2{ball.radius}};
+    const glm::vec2 difference{closest_point(center, box) - center};
+    const float distance{glm::length(difference)};
+    if (distance > ball.radius)
+        return {false, direction::up, glm::vec2{0.0F}};
+    const direction dir{distance == 0.0F ? nearest_face(center, box)
+                                         : vector_direction(-difference)};
+    return {true, dir, difference};
+}
+
+/** @brief 沿选定轴消除重叠。只有球还在向该面运动时才反转速度。 */
+void resolve_brick(ball_object& ball, const game_object& box, direction dir,
+                   glm::vec2 diff_vector) {
+    const bool horizontal{dir == direction::left || dir == direction::right};
+    const int axis{horizontal ? 0 : 1};
+    const float sign{dir == direction::left || dir == direction::up ? -1.0F : 1.0F};
+    float penetration{ball.radius - std::abs(diff_vector[axis])};
+    if (diff_vector == glm::vec2{0.0F}) {
+        const float face{box.position[axis] + (sign > 0.0F ? box.size[axis] : 0.0F)};
+        const float center{ball.position[axis] + ball.radius};
+        penetration += std::abs(center - face);
+    }
+    ball.position[axis] += sign * penetration;
+    if (sign * ball.velocity[axis] < 0.0F)
+        ball.velocity[axis] = -ball.velocity[axis];
+}
+
+/** @brief 一行文本对应一行格子，包括没有砖块的空位。 */
+using tile_grid = std::vector<std::vector<unsigned int>>;
+
+/** @brief 只保留非空格子的对象。原始关卡和活动副本共享纹理。 */
+class game_level {
+public:
+    /** @brief 读取外部矩阵，成功后才替换旧关卡。 */
+    void load(const std::filesystem::path& file, float width, float height,
+              const resource_manager& resources);
+    /** @brief 跳过已销毁的砖块。 */
+    void draw(const sprite_renderer& renderer) const;
+    std::vector<game_object> bricks;
+
+private:
+    void init(const tile_grid& tiles, float width, float height, const resource_manager& resources);
+};
+
+void game_level::load(const std::filesystem::path& file, float width, float height,
+                      const resource_manager& resources) {
+    std::ifstream input{file};
+    if (!input)
+        throw std::runtime_error{"Cannot open level: " + file.string()};
+    tile_grid tiles;
+    std::string line;
+    while (std::getline(input, line)) {
+        std::istringstream stream{line};
+        std::vector<unsigned int> row;
+        std::string token;
+        while (stream >> token) {
+            unsigned int code{};
+            const auto* end{token.data() + token.size()};
+            const auto result{std::from_chars(token.data(), end, code)};
+            if (result.ec != std::errc{} || result.ptr != end) {
+                throw std::runtime_error{file.string() + ": invalid tile at row " +
+                                         std::to_string(tiles.size() + 1U) + ", column " +
+                                         std::to_string(row.size() + 1U)};
+            }
+            row.push_back(code);
+        }
+        if (row.empty() || (!tiles.empty() && row.size() != tiles.front().size())) {
+            throw std::runtime_error{file.string() + ": empty or uneven row " +
+                                     std::to_string(tiles.size() + 1U)};
+        }
+        tiles.push_back(std::move(row));
+    }
+    if (input.bad() || !input.eof() || tiles.empty()) {
+        throw std::runtime_error{"Empty or unreadable level: " + file.string()};
+    }
+    init(tiles, width, height, resources);
+}
+
+void game_level::init(const tile_grid& tiles, float width, float height,
+                      const resource_manager& resources) {
+    const float unit_width{width / static_cast<float>(tiles.front().size())};
+    const float unit_height{height / static_cast<float>(tiles.size())};
+    const glm::vec2 size{unit_width, unit_height};
+    const auto& solid{resources.get_texture("block_solid")};
+    const auto& block{resources.get_texture("block")};
+    std::vector<game_object> next;
+    for (std::size_t y{0U}; y < tiles.size(); ++y) {
+        for (std::size_t x{0U}; x < tiles[y].size(); ++x) {
+            const auto code{tiles[y][x]};
+            if (code == 0U)
+                continue;
+            const glm::vec2 position{unit_width * static_cast<float>(x),
+                                     unit_height * static_cast<float>(y)};
+            if (code == 1U) {
+                next.push_back({position, size, solid, {0.8F, 0.8F, 0.7F}, true});
+                continue;
+            }
+            glm::vec3 color{1.0F};
+            if (code == 2U)
+                color = {0.2F, 0.6F, 1.0F};
+            else if (code == 3U)
+                color = {0.0F, 0.7F, 0.0F};
+            else if (code == 4U)
+                color = {0.8F, 0.8F, 0.4F};
+            else if (code == 5U)
+                color = {1.0F, 0.5F, 0.0F};
+            next.push_back({position, size, block, color});
+        }
+    }
+    bricks.swap(next);
+}
+
+void game_level::draw(const sprite_renderer& renderer) const {
+    for (const auto& brick : bricks) {
+        if (!brick.destroyed)
+            brick.draw(renderer);
+    }
+}
+
+/** @brief 用四份布局观察墙面和砖块上的不同反弹方向。 */
+constexpr std::array level_files{"one.lvl", "two.lvl", "three.lvl", "four.lvl"};
+/** @brief 挡板尺寸以画布单位表示，速率为每秒移动的画布单位数。 */
+const glm::vec2 player_size{100.0F, 20.0F};
+constexpr float player_speed{500.0F};
+const glm::vec2 player_start{(window_width - player_size.x) * 0.5F, window_height - player_size.y};
+
+/** @brief 画布向下为正，初速度指向右上方，单位为画布单位每秒。 */
+const glm::vec2 initial_ball_velocity{100.0F, -350.0F};
+constexpr float ball_radius{12.5F};
+
+/** @brief 精灵以左上角定位，球的下缘与挡板上缘相切。 */
+glm::vec2 on_paddle(const game_object& paddle, float radius) {
+    return paddle.position + glm::vec2{paddle.size.x * 0.5F - radius, -2.0F * radius};
+}
+
+/** @brief 沿用上节的挡板响应，修正嵌入并让反弹方向朝上。 */
+bool bounce_on_paddle(ball_object& ball, const game_object& paddle) {
+    if (ball.stuck || !std::get<0>(check_collision(ball, paddle)))
+        return false;
+    if (ball.velocity.y <= 0.0F ||
+        ball.position.y + ball.radius > paddle.position.y + paddle.size.y)
+        return false;
+
+    const float half_width{paddle.size.x * 0.5F};
+    const float center_board{paddle.position.x + half_width};
+    const float distance{ball.position.x + ball.radius - center_board};
+    const float percentage{std::clamp(distance / half_width, -1.0F, 1.0F)};
+    constexpr float strength{2.0F};
+    const glm::vec2 old_velocity{ball.velocity};
+    const glm::vec2 candidate{initial_ball_velocity.x * percentage * strength, -old_velocity.y};
+    ball.position.y = paddle.position.y - ball.size.y;
+    if (glm::length(candidate) > 0.0F)
+        ball.velocity = glm::normalize(candidate) * glm::length(old_velocity);
+    return true;
+}
+
+/** @brief A/D 保留按键状态，其他动作只在按下时触发一次。 */
+struct controls {
+    bool left{};
+    bool right{};
+    bool launch{};
+    bool flip{};
+    bool pause{};
+    bool reset{};
+    bool toggle_blend{};
+    bool toggle_trail{};
+    bool step{};
+    bool preview{};
+    bool impact_demo{};
+    std::optional<screen_effect> effect{};
+    std::optional<std::size_t> selection{};
+};
+
+/** @brief 把输入、运动和绘制分开。失球只重置当前布局和运动状态。 */
+class game {
+public:
+    /** @brief 先加载纹理，再构造引用它们的对象。 */
+    void init();
+    /** @brief 先更新挡板和贴板位置，再决定是否发射。 */
+    void process_input(float dt);
+    /** @brief 每帧传入以秒为单位的时间间隔。 */
+    void update(float dt);
+    /** @brief 合成整个场景，最后按窗口实际像素尺寸呈现。 */
+    void render(int width, int height);
+    /** @brief 标题显示采样数、特效和撞击倒计时。 */
+    void update_title(GLFWwindow* window);
+    ~game() {
+        glUseProgram(0U);
+    }
+
+    controls input;
+
+private:
+    void reset_demo();
+    void reset_level();
+    void reset_player();
+    void do_collisions();
+    bool advance(float dt);
+
+    resource_manager resources;
+    std::optional<post_processor> effects;
+    screen_effect effect{screen_effect::normal};
+    bool preview_shake{};
+    bool pause_on_hit{};
+    double effect_time{};
+
+    /** @brief 0.05 秒恰好是六个模拟步，用整数倒计时避免浮点相减残留。 */
+    static constexpr int steps_per_second{120};
+    static constexpr int shake_duration{steps_per_second * 50 / 1000};
+    int shake_steps{};
+
+    bool additive{true};
+    bool show_trail{true};
+    game_level level;
+    double elapsed{};
+    std::optional<sprite_renderer> renderer;
+    std::optional<particle_generator> particles;
+    std::array<game_level, level_files.size()> levels;
+    std::size_t current{0U};
+    std::optional<game_object> player;
+    std::optional<ball_object> ball;
+    bool paused{};
+    bool scene_dirty{true};
+    bool title_dirty{true};
+};
+
+void game::init() {
+    const std::filesystem::path dir{OPENGL_LAB_SHADER_DIR};
+    const auto& program{
+        resources.load_shader(dir / "sprite.vs", dir / "sprite.fs", nullptr, "sprite")};
+    program.use();
+    program.set_integer(program.location("image"), 0);
+    const auto projection{glm::ortho(0.0F, 800.0F, 600.0F, 0.0F, -1.0F, 1.0F)};
+    program.set_matrix(program.location("projection"), projection);
+    renderer.emplace(program);
+
+    const auto& post_shader{resources.load_shader(
+        dir / "postprocessing.vs", dir / "postprocessing.fs", nullptr, "postprocessing")};
+    effects.emplace(post_shader);
+    effects->init();
+
+    const auto dir_textures{std::filesystem::path{OPENGL_LAB_ASSET_ROOT} / "textures/in_practice"};
+    const auto& particle_shader{
+        resources.load_shader(dir / "particle.vs", dir / "particle.fs", nullptr, "particle")};
+    particle_shader.use();
+    particle_shader.set_integer(particle_shader.location("sprite"), 0);
+    particle_shader.set_matrix(particle_shader.location("projection"), projection);
+    const auto& glow{resources.load_texture(dir_textures / "glow.png", "glow")};
+    particles.emplace(particle_shader, glow);
+
+    resources.load_texture(dir_textures / "background.png", "background");
+    resources.load_texture(dir_textures / "awesomeface.png", "face");
+    resources.load_texture(dir_textures / "block.png", "block");
+    resources.load_texture(dir_textures / "block_solid.png", "block_solid");
+    for (std::size_t i{0U}; i < levels.size(); ++i)
+        levels[i].load(std::filesystem::path{OPENGL_LAB_ASSET_ROOT} / "levels" / level_files[i],
+                       window_width, window_height * 0.5F, resources);
+
+    const auto& paddle{resources.load_texture(dir_textures / "paddle.png", "paddle")};
+    player.emplace(game_object{player_start, player_size, paddle});
+    const auto start{on_paddle(*player, ball_radius)};
+    ball.emplace(start, ball_radius, initial_ball_velocity, resources.get_texture("face"));
+    reset_demo();
+}
+
+void game::reset_level() {
+    // 重载已经解析好的原始砖块，不把上一次演示的销毁标记带入下一次。
+    level = game_level{levels[current]};
+}
+
+void game::reset_player() {
+    player->position = player_start;
+    player->velocity = glm::vec2{0.0F};
+    ball->reset(on_paddle(*player, ball->radius), initial_ball_velocity);
+    elapsed = 0.0;
+    particles->reset();
+    scene_dirty = true;
+    shake_steps = 0;
+    pause_on_hit = false;
+    effect_time = 0.0;
+    paused = false;
+    title_dirty = true;
+}
+
+void game::reset_demo() {
+    reset_level();
+    reset_player();
+}
+
+void game::do_collisions() {
+    for (auto& brick : level.bricks) {
+        if (brick.destroyed)
+            continue;
+        const auto [hit, dir, diff_vector]{check_collision(*ball, brick)};
+        if (!hit)
+            continue;
+        if (!brick.solid) {
+            brick.destroyed = true;
+        } else {
+            shake_steps = shake_duration;
+            if (pause_on_hit) {
+                paused = true;
+                pause_on_hit = false;
+            }
+        }
+        resolve_brick(*ball, brick, dir, diff_vector);
+        title_dirty = true;
+    }
+    bounce_on_paddle(*ball, *player);
+}
+
+/** @brief 一次固定时间步。返回 false 表示演示已停下，丢弃剩余时间。 */
+bool game::advance(float dt) {
+    effect_time += dt;
+    scene_dirty = true;
+    if (ball->stuck)
+        return true;
+
+    // 在处理新碰撞前扣除上一步的时间，让本步新触发的晃动保留完整时长。
+    if (shake_steps > 0) {
+        --shake_steps;
+        title_dirty = true;
+    }
+    ball->move(dt, window_width);
+    do_collisions();
+    if (ball->position.y >= window_height) {
+        reset_demo();
+        return false;
+    }
+
+    // 粒子按左上角定位。将 10 × 10 四边形的中心对准球心，再施加随机偏移。
+    constexpr float half_particle_size{5.0F};
+    const glm::vec2 offset{ball->radius - half_particle_size};
+    particles->update(dt, *ball, 2U, offset);
+    return true;
+}
+
+void game::update(float dt) {
+    const bool single{std::exchange(input.step, false)};
+    constexpr double step{1.0 / steps_per_second};
+    if (single) {
+        paused = true;
+        title_dirty = true;
+        advance(static_cast<float>(step));
+        return;
+    }
+    if (paused)
+        return;
+    elapsed += dt;
+    while (elapsed >= step) {
+        elapsed -= step;
+        if (!advance(static_cast<float>(step)) || paused) {
+            elapsed = 0.0;
+            break;
+        }
+    }
+}
+
+void game::process_input(float dt) {
+    if (input.reset || input.selection || input.impact_demo) {
+        if (input.selection)
+            current = *input.selection;
+        if (input.impact_demo)
+            current = 1U;
+        reset_demo();
+        effect = screen_effect::normal;
+        preview_shake = false;
+        additive = show_trail = true;
+        if (input.impact_demo) {
+            // 第二份布局的初始球路会撞上坚固砖，走正常的移动和碰撞路径。
+            pause_on_hit = true;
+            ball->stuck = false;
+        }
+        input = controls{input.left, input.right};
+        return;
+    }
+    const bool launch{std::exchange(input.launch, false)};
+    const bool flip{std::exchange(input.flip, false)};
+    const bool pause{std::exchange(input.pause, false)};
+    if (std::exchange(input.toggle_blend, false)) {
+        additive = !additive;
+        scene_dirty = true;
+        title_dirty = true;
+    }
+    if (std::exchange(input.toggle_trail, false)) {
+        show_trail = !show_trail;
+        scene_dirty = true;
+        title_dirty = true;
+    }
+    if (std::exchange(input.preview, false)) {
+        preview_shake = !preview_shake;
+        title_dirty = true;
+    }
+    if (input.effect) {
+        effect = effect == *input.effect ? screen_effect::normal : *input.effect;
+        input.effect.reset();
+        title_dirty = true;
+    }
+    if (pause) {
+        paused = !paused;
+        title_dirty = true;
+    }
+    if (paused)
+        return;
+
+    const float direction_x{static_cast<float>(input.right) - static_cast<float>(input.left)};
+    player->velocity.x = direction_x * player_speed;
+    const float next_x{player->position.x + player->velocity.x * dt};
+    player->position.x = std::clamp(next_x, 0.0F, window_width - player->size.x);
+    if (ball->stuck) {
+        ball->position = on_paddle(*player, ball->radius);
+        if (flip)
+            ball->velocity.x = -ball->velocity.x;
+        if (launch)
+            ball->stuck = false;
+        if (flip || launch)
+            title_dirty = true;
+    }
+}
+
+void game::render(int width, int height) {
+    // 暂停时只切换后期特效，复用同一张解析结果。单步或改变粒子绘制时才更新它。
+    if (!paused || scene_dirty) {
+        effects->begin_render();
+        renderer->draw_sprite(resources.get_texture("background"), {0.0F, 0.0F},
+                              {window_width, window_height});
+        level.draw(*renderer);
+        player->draw(*renderer);
+        if (show_trail)
+            particles->draw(*renderer, additive);
+        ball->draw(*renderer);
+        effects->end_render();
+        scene_dirty = false;
+    }
+    effects->render(*renderer, width, height, static_cast<float>(effect_time), effect,
+                    preview_shake || shake_steps > 0);
+}
+
+void game::update_title(GLFWwindow* window) {
+    if (!title_dirty)
+        return;
+    std::array<char, 180> title{};
+    const char* state{paused        ? "Paused"
+                      : ball->stuck ? (ball->velocity.x > 0.0F ? "Right: Space" : "Left: Space")
+                                    : "Flying"};
+    const char* mode{effect == screen_effect::chaos     ? "Chaos"
+                     : effect == screen_effect::confuse ? "Confuse"
+                                                        : "Normal"};
+    std::snprintf(title.data(), title.size(),
+                  "Post %zu/4 | %dx | %s | C/H: %s S: %s | I: Hit %d | P N R | B: %s T: %s | Esc",
+                  current + 1U, effects->sample_count(), state, mode,
+                  preview_shake ? "Shake" : "Off", shake_steps, additive ? "Add" : "Alpha",
+                  show_trail ? "On" : "Off");
+    // GLFW: 只在操作、阶段或倒计时改变时刷新标题。
+    glfwSetWindowTitle(window, title.data());
+    title_dirty = false;
+}
+
+/** @brief 分开处理连续移动与单次操作，忽略系统的按键重复事件。 */
+void on_key(GLFWwindow* window, int key, int, int event, int) {
+    if (event == GLFW_REPEAT)
+        return;
+    // GLFW: 从当前窗口取回本实例的输入状态。
+    auto& input{static_cast<game*>(glfwGetWindowUserPointer(window))->input};
+    const bool pressed{event == GLFW_PRESS};
+    if (key == GLFW_KEY_A)
+        input.left = pressed;
+    if (key == GLFW_KEY_D)
+        input.right = pressed;
+    if (!pressed)
+        return;
+    if (key == GLFW_KEY_ESCAPE) {
+        // GLFW: 让主循环退出后在当前上下文中释放资源。
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+    if (key >= GLFW_KEY_1 && key <= GLFW_KEY_4)
+        input.selection = static_cast<std::size_t>(key - GLFW_KEY_1);
+    if (key == GLFW_KEY_SPACE)
+        input.launch = true;
+    if (key == GLFW_KEY_F)
+        input.flip = true;
+    if (key == GLFW_KEY_P)
+        input.pause = true;
+    if (key == GLFW_KEY_S)
+        input.preview = true;
+    if (key == GLFW_KEY_C)
+        input.effect = screen_effect::confuse;
+    if (key == GLFW_KEY_H)
+        input.effect = screen_effect::chaos;
+    if (key == GLFW_KEY_I)
+        input.impact_demo = true;
+    if (key == GLFW_KEY_B)
+        input.toggle_blend = true;
+    if (key == GLFW_KEY_T)
+        input.toggle_trail = true;
+    if (key == GLFW_KEY_N)
+        input.step = true;
+    if (key == GLFW_KEY_R)
+        input.reset = true;
+}
+
+/** @brief 按帧处理输入和绘制，画布尺寸始终为 800 × 600。 */
+void run(GLFWwindow* window) {
+    game scene;
+    // GLFW: 按键回调使用当前窗口的状态。
+    glfwSetWindowUserPointer(window, &scene);
+    glfwSetKeyCallback(window, on_key);
+    int width{}, height{};
+
+    // OpenGL: y 轴翻转后两个三角形在窗口坐标中为逆时针，保留背面剔除。
+    glEnable(GL_CULL_FACE);
+    // OpenGL: 纹理的 RGB 未预乘 alpha。先画背景，再叠放透明精灵。
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    // OpenGL: 同层图形由绘制顺序决定覆盖关系。
+    glDisable(GL_DEPTH_TEST);
+    scene.init();
+
+    // OpenGL: 用黑色清除视口外的留边。
+    glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
+    // GLFW: 请求随显示器刷新交换缓冲，移动距离由实际帧间隔决定。
+    glfwSwapInterval(1);
+    // GLFW: 计时器以秒为单位，资源加载时间不计入第一帧。
+    double previous{glfwGetTime()};
+    // GLFW: 退出键与窗口关闭按钮共用退出标记。
+    while (!glfwWindowShouldClose(window)) {
+        // GLFW: 分发按键和尺寸变化，在当前帧使用最新状态。
+        glfwPollEvents();
+        // GLFW: 每帧读取实际像素尺寸，用于最后一遍显示。
+        glfwGetFramebufferSize(window, &width, &height);
+        if (width == 0 || height == 0) {
+            // GLFW: 最小化时等待恢复或关闭，跳过暂停期间的位移。
+            if (!glfwWindowShouldClose(window))
+                glfwWaitEvents();
+            previous = glfwGetTime();
+            continue;
+        }
+        const double now{glfwGetTime()};
+        const float dt{static_cast<float>(std::clamp(now - previous, 0.0, 0.1))};
+        previous = now;
+        scene.process_input(dt);
+        scene.update(dt);
+        scene.update_title(window);
+        scene.render(width, height);
+        if (glGetError() != GL_NO_ERROR)
+            throw std::runtime_error{"Postprocessing rendering failed"};
+        // GLFW: 呈现绘制完成的一帧。
+        glfwSwapBuffers(window);
+    }
+    glfwSetKeyCallback(window, nullptr);
+    glfwSetWindowUserPointer(window, nullptr);
+}
+}  // namespace
+
+/** @brief 先建立当前上下文，再加载函数并进入教学案例。 */
+int main() {
+    // GLFW: 平台初始化成功后才能请求窗口。
+    if (!glfwInit()) {
+        std::cerr << "Failed to initialize GLFW\n";
+        return EXIT_FAILURE;
+    }
+    // GLFW: 本例只使用 OpenGL 3.3 Core 和 GLSL 330。
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    // GLFW: 创建游戏窗口和 OpenGL 上下文。
+    GLFWwindow* window{
+        glfwCreateWindow(window_width, window_height, "Postprocessing", nullptr, nullptr)};
+    int result{EXIT_FAILURE};
+    if (window) {
+        // GLFW: 入口地址与当前线程上的上下文相关。
+        glfwMakeContextCurrent(window);
+        // GLAD: 加载本项目生成的 3.3 函数表。
+        if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) &&
+            GLAD_GL_VERSION_3_3) {
+#ifdef GLAD_DEBUG
+            // GLAD: 关闭默认后置错误查询，由应用检查上传和绘制结果。
+            glad_set_post_callback(leave_errors_pending);
+#endif
+            try {
+                run(window);
+                result = EXIT_SUCCESS;
+            } catch (const std::exception& error) {
+                std::cerr << error.what() << '\n';
+            }
+        } else {
+            std::cerr << "Cannot load OpenGL 3.3\n";
+        }
+        // GLFW: 此时 run 的局部资源已全部释放。
+        glfwDestroyWindow(window);
+    } else {
+        std::cerr << "Cannot create OpenGL 3.3 Core window\n";
+    }
+    // GLFW: 最后释放平台资源。
+    glfwTerminate();
+    return result;
+}

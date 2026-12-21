@@ -136,3 +136,14 @@
 | 原例的纹理链接 | [particle.png](10/particle.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/06/particle.png) | `bc0f6ba7a8141deb2de67b967c3cf043d6cd1b1f` |
 
 [本仓库光点纹理](../../../assets/textures/in_practice/glow.png)是自制的 64 × 64 RGBA 图。RGB 为白色，令 $r$ 为像素中心到图心的距离除以 32，alpha 取 $\max(0,1-r^2)^2$，量化到 8 位。示例沿用[关卡](#06-关卡)和[球](#07-球)的其他资源。两张 800 × 600 截图来自同一个 MinGW GCC Release 正式窗口，暂停后按 B 比较[加法混合](10/lab_add.png)和[普通混合](10/lab_alpha.png)。
+
+## 11 后期处理
+
+[《后期处理》](../../07_in_practice/11_postprocessing.md)由 Joey de Vries 撰写，[包纸](https://github.com/ShirokoSama) 翻译，底本未列校对者。按[固定底本](../../07_in_practice/coverage.md#第-32-批后期处理)保留原图和外链视频，文件均未修改。© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[英文原文](https://learnopengl.com/In-Practice/2D-Game/Postprocessing)。按[授权说明](https://learnopengl.com/About)，图片和视频采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，英文原例代码采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)。本例改用 C++23、共享单位四边形和固定步数倒计时。
+
+| 用途 | 本地文件 | 来源 | 校验值 |
+| --- | --- | --- | --- |
+| 原图 · 三种效果 | [postprocessing_effects.png](11/postprocessing_effects.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/07/postprocessing_effects.png) | Git blob `344eb8cc3a88c487a49d4160c5a82002d45cf0e7` |
+| 视频 · 坚固砖撞击 | [postprocessing_shake.mp4](11/postprocessing_shake.mp4) | [底本引用的英文站视频](https://learnopengl.com/video/in-practice/breakout/postprocessing_shake.mp4) | SHA-256 `0759d37d32f3aca45973cb1f93c8045d3ccf507ef28e431fdaf3372d3811cfa0` |
+
+本仓库另附 MinGW GCC Release 正式窗口的 800 × 600 客户区截图。第一组在同一暂停时刻切换[原图](11/lab_normal.png)、[晃动](11/lab_shake.png)、[反色倒转](11/lab_confuse.png)与[混沌](11/lab_chaos.png)。第二组按 I 后对比[撞击当步](11/lab_impact.png)和[六步后](11/lab_expired.png)。示例沿用[粒子](#10-粒子)及此前的布局和纹理。

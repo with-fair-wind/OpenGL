@@ -452,6 +452,8 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__08_collision_det
 
 [粒子](07_in_practice/10_particles.md)从示例目录加载 `sprite.vs`、`sprite.fs`、`particle.vs` 和 `particle.fs`，使用 `assets/textures/in_practice/glow.png`。1–4 选布局，A/D 移动，贴板时 F 换向，空格发射。P 暂停或继续，N 单步，B 切换混合方式，T 隐藏或显示拖尾，R 复位，Esc 退出。
 
+[后期处理](07_in_practice/11_postprocessing.md)从示例目录加载精灵、粒子以及 `postprocessing.vs`、`postprocessing.fs` 三对着色器。沿用粒子示例的发射、移动和暂停操作。S 预览晃动，C 反色倒转，H 混沌，I 从第二份布局发射并在撞击时暂停，N 单步。R 复位并关闭预览，Esc 退出。
+
 ```powershell
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__09_collision_resolution
 .\build\mingw-gcc-debug\apps\07_in_practice\09_collision_resolution\07_in_practice__09_collision_resolution.exe

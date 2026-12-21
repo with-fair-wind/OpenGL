@@ -12,7 +12,9 @@
 
 第 30 批（[`e59abde`](https://github.com/with-fair-wind/OpenGL/commit/e59abde2131071d85e3a5127294a93eeaddecc4b)）新增[《碰撞处理》](09_collision_resolution.md)和 [`07_in_practice__09_collision_resolution`](../../apps/07_in_practice/09_collision_resolution/main.cpp)。完整模式与仅处理砖块的模式为单幅画面，粘板对照计 1 页。
 
-第 31 批新增[《粒子》](10_particles.md)和 [`07_in_practice__10_particles`](../../apps/07_in_practice/10_particles/main.cpp)。混合切换使用单幅画面。全章现有 10 篇教程、9 个主示例、12 页左右对照。第 11–15 篇待编写。
+第 31 批（[`81189bb`](https://github.com/with-fair-wind/OpenGL/commit/81189bb6c38b691451316c9d2fea8b157321defe)）新增[《粒子》](10_particles.md)和 [`07_in_practice__10_particles`](../../apps/07_in_practice/10_particles/main.cpp)。混合切换使用单幅画面。
+
+第 32 批新增[《后期处理》](11_postprocessing.md)和 [`07_in_practice__11_postprocessing`](../../apps/07_in_practice/11_postprocessing/main.cpp)。三种特效在单幅画面中切换。全章现有 11 篇教程、10 个主示例、12 页左右对照。第 12–15 篇待编写。
 
 ## 待验收项
 
@@ -33,7 +35,39 @@
 - **第 30 批内容**　按固定底本核对 8 个标题、1 个原注、8 组源码、2 条反弹规则、3 项局限、1 张原图、2 段视频、2 个源码链接和 Box2D 资源。无独立练习或另列译注。原文措辞、修订依据与案例适配待人工审核。
 - **第 30 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的砖块反弹、挡板接球、粘板对照、底部复位、布局切换、单步和缩放。临时副本另测边界和缺图。沿用离散检测和按轴推出，仍有高速穿透、同时接触和角点选轴局限。未测其他工具链或显卡。
 - **第 31 批内容**　按底本顺序核对 1 个 H1、开篇原注、11 组代码、1 张图、1 段视频、1 个纹理链接和 3 个源码链接。没有下级标题、单列练习、译注或附加资源小节。保留结尾自由实验。原文措辞、技术修订和示例适配待人工审核。
-- **第 31 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的拖尾、混合切换、隐藏与恢复、暂停、单步、失球、复位和缩放。临时副本另测粒子池、时间步、混合状态和失败路径。未测其他工具链或显卡。第 11–15 篇待补齐。
+- **第 31 批实现**　已验证 MinGW GCC Debug 和 Release 正式窗口的拖尾、混合切换、隐藏与恢复、暂停、单步、失球、复位和缩放。临时副本另测粒子池、时间步、混合状态和失败路径。未测其他工具链或显卡。
+- **第 32 批内容**　按固定底本核对 H1、H2、2 个提示、1 处译注、6 步流程、3 项特效、6 组代码、原图、视频及 3 个源码链接。无单列练习或附加资源小节。正文措辞、技术纠错和示例适配待人工审核。
+- **第 32 批实现**　已在 Windows MinGW GCC Debug 与 Release 正式窗口核对各特效、叠加、撞击、逐步恢复和窗口缩放。另用临时副本检查多重采样解析、卷积输出、状态及错误路径。未验证其他显卡和工具链。第 12–15 篇待补齐。
+
+## 第 32 批后期处理
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/07%20Postprocessing.md)来自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/07 Postprocessing.md`，Git blob `2b7d34c910fc558f280338334efcea3531801f3f`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/07%20Postprocessing/)原有顺序对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Postprocessing)。以下按底本行号定位，均对应[本例源码](../../apps/07_in_practice/11_postprocessing/main.cpp)和[媒体记录](../img/07/README.md#11-后期处理)。
+
+| 底本位置 | 本地小节 | 案例与实现 | 图示、公式与资源 | 修订或补充 |
+| --- | --- | --- | --- | --- |
+| H1 后期处理，1–19 | [后期处理](11_postprocessing.md#后期处理)开篇 | 回顾反相、灰度、模糊、锐化与边缘检测，多重采样帧缓冲和颜色纹理 | 帧缓冲、抗锯齿及 Bit blit 链接 | 保留原注、重要提示和译注。区分帧缓冲对象、渲染缓冲与纹理 |
+| 21–38 | 六步流程与三项特效 | 绑定、绘制、解析、回到默认目标、采样、绘制屏幕四边形。S、C、H 切换 | 原图 `postprocessing_effects.png` | 第二个 shake 应为 confuse。chaos 沿圆形轨迹平移，图像本身不旋转 |
+| 40–80 | [顶点着色器](../../apps/07_in_practice/11_postprocessing/postprocessing.vs) | 翻转两个纹理坐标分量、周期偏移与重复寻址、独立晃动 | 0.3 倍正弦与余弦，0.01 倍两个频率不同的余弦 | 复用精灵单位四边形，说明坐标原点、映射及最大像素位移 |
+| 82–147 | [片段着色器](../../apps/07_in_practice/11_postprocessing/postprocessing.fs)与 `configure_kernels` | 原色、九点边缘检测、反色、九点模糊，初始化时上传三组 uniform | $1/300$ 归一化偏移、中心 8 周围 −1、模糊权重和 1 | 两个变换互斥。组合时保留晃动位移，片段分支只选一种。反色省去无用的九次采样 |
+| 149–174 | `post_processor` 与 `game::render` | 初始化、读写切换、绘制整个场景、同尺寸解析、屏幕四边形与开关 | 原例 PostProcessor 头文件及实现链接 | 两个附件均用 RGBA8，按实现上限请求样本数。窗口缩放只改变最后一遍视口。暂停复用解析纹理 |
+| H2 Shake it，176–225 | [Shake it](11_postprocessing.md#shake-it) | 普通砖销毁，坚固砖触发，重复撞击重置，逐步递减并停用 | $0.05\times120=6$ 步。2 后空格看正常速度，I 停在撞击当步 | 原 `ShakeTime` 对应 `shake_steps`。在处理新碰撞前倒计时，避免当步扣减及浮点尾差 |
+| 227–231 | [Shake it](11_postprocessing.md#shake-it)结尾 | 短时晃动与模糊的视觉反馈，保留另外两种特效在道具中的用途 | 原视频 `postprocessing_shake.mp4` 和更新的 Game 源码链接 | 视频按原外链本地化。下一节尚未编写，保留文字预告 |
+| 本仓库补充 | [本仓库示例](11_postprocessing.md#本仓库示例)、[整体回顾](11_postprocessing.md#本章整体回顾) | 同帧切换、撞击暂停与单步、粒子控制 | 6 张实测截图和流程图 | 暂停仅切换特效时保持源纹理不变。单步或改变粒子显示后重新生成。单幅画面不计左右对照页 |
+
+### 后期处理修订依据
+
+- [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf) §4.4.2、§4.4.4 说明多重采样存储和帧缓冲完整性。原例请求 8 个样本，本例取 8 与 `GL_MAX_SAMPLES` 的较小值，读回 `GL_RENDERBUFFER_SAMPLES`。没有深度测试的二维场景只需颜色附件。
+- 同一规范 §4.3.2 先规定多样本到单样本的解析，后文对样本数相同的条件存在歧义。对照 [ARB_framebuffer_object](https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/extensions/ARB/ARB_framebuffer_object.txt) 及[后续核心规范](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)的 `BlitFramebuffer` 限制，区分解析与两端均多重采样的拷贝。本例只使用 3.3 接口，以同格式、同尺寸、`GL_NEAREST` 解析颜色。最后一遍的线性过滤和重复寻址由纹理参数决定。
+- [GLSL 3.30](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 中的齐次顶点位置和二维纹理采样对应两个不同阶段。原例的偏移表是 9 个二维向量，偏移量随纹理尺寸换算，不能把 $1/300$ 当成一个纹素。按原例保留两个卷积核和片段分支顺序，最终输出完整画面的 RGB 和不透明 alpha，绘制后恢复混合。
+- [GLFW 3.4 窗口指南](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)与[计时说明](https://www.glfw.org/docs/3.4/input_guide.html#time)用于核对帧缓冲像素尺寸与秒单位。用模拟时间代替直接传入持续增长的窗口计时值，让暂停与单步同时控制画面偏移和运动。手动晃动预览独立于撞击倒计时。
+
+### 后期处理验证
+
+- 核对固定正文和原图 Git blob。视频从原外链获取，SHA-256 见媒体记录，Windows Media Foundation 解码 164 帧，与采样表相符。三个源码查看器均能读取相应声明或实现。核对 10 段 C++、两份完整 GLSL 的逐字引用，检查本地链接、锚点和图片。
+- Windows 下用 `cmake --preset mingw-gcc-debug`、`cmake --build --preset mingw-gcc-debug` 及对应 Release 预设增量构建，三对着色器分别用 `glslang -l` 检查。`main.cpp` 通过 `clang-format --dry-run --Werror`。
+- 两种构建的正式窗口均检查 1–4、A/D、F、空格、P、N、S、C、H、I、B、T、R 和 Esc。查看三种效果、晃动与反色或混沌组合、粒子叠加与隐藏。按 I 停在 `Hit 6`，N 逐步到 0，P 继续后失球恢复第二份布局。901 × 501 与 523 × 691 的视口及留边正确，恢复尺寸后回到初始画面。均正常退出，标准错误为空。
+- 初测暂停时重复解析，粒子附近存在微小色差。改为暂停时复用同一张解析纹理后，普通和混沌模式各自切回时逐像素一致。两种构建中，反色倒转与原图中心对称位置的 RGB 各分量相加均为 255。跨构建另比对四份静止布局、横竖缩放、失球与尺寸恢复、撞击当步和六步后共 10 组。最终复验仅布局 3、4 分别有 24、4 个 RGB 分量相差 1 级，其余组一致。跨构建按差异分量低于 0.1% 且最大差值不超过 1 级检查。
+- 临时 Release 副本在 OpenGL 3.3 上读回当前上限 32、渲染缓冲 8 样本、解析目标无多重采样。检查两端完整性、已知颜色解析、纯色区域两种卷积及反色、组合与留边、读写绑定和混合恢复。以每秒 30、60、144 次更新验证坚固砖保留且计时 6 步，另验普通砖销毁且不晃动。模拟后期片段着色器缺失、`time` 位置无效、两个帧缓冲分别缺少附件，均报告对应路径、名称或目标并以 1 退出。未在样本上限低于 8 的实体显卡上复验。
 
 ## 第 31 批粒子
 
