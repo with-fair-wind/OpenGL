@@ -20,16 +20,18 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
-| [07 实战](docs/07_in_practice/README.md) | 12 | 11 | 11 | 12 | [第 23–33 批](docs/07_in_practice/coverage.md) |
-| **合计** | **57** | **51** | **55** | **174** | 第 1–32 批已提交 |
+| [07 实战](docs/07_in_practice/README.md) | 13 | 12 | 12 | 12 | [第 23–34 批](docs/07_in_practice/coverage.md) |
+| **合计** | **58** | **52** | **56** | **174** | 第 1–33 批已提交 |
 
 入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照。《渲染精灵》的第 2、3 页也是左右对照。《碰撞检测》的四份布局和三幅砖角特写各计一页，《碰撞处理》的粘板对照计一页，合计 174 页。入门章有独立的切换方式，不计入页数。
 
-第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)、[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)、[《粒子》](docs/07_in_practice/10_particles.md)、[《后期处理》](docs/07_in_practice/11_postprocessing.md)和[《道具》](docs/07_in_practice/12_powerups.md)。《Breakout》是系列引言，《准备工作》《关卡》《球》《粒子》《后期处理》和《道具》均为单幅画面。其余 3 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
+第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)、[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)、[《粒子》](docs/07_in_practice/10_particles.md)、[《后期处理》](docs/07_in_practice/11_postprocessing.md)、[《道具》](docs/07_in_practice/12_powerups.md)和[《音效》](docs/07_in_practice/13_audio.md)。《Breakout》是系列引言，《准备工作》《关卡》《球》《粒子》《后期处理》《道具》和《音效》均为单幅画面。其余 2 篇见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
 
 ### 验证范围
 
-**第 33 批实战**　[道具](docs/07_in_practice/coverage.md#道具验证)已在 MinGW GCC Debug 和 Release 检查六种掉落和拾取、粘球、穿透、互斥、暂停与复位。同类计时与到期清理另用临时副本验证。教程与实现待人工审核。
+**第 34 批实战**　[音效](docs/07_in_practice/coverage.md#音效验证)已在 MinGW GCC Debug 和 Release 核对四类碰撞、试听与缩放。另用临时副本检查音乐循环、暂停续播、重叠播放和错误路径。教程、实现与实际听感待人工审核。
+
+**第 33 批实战**　[道具](docs/07_in_practice/coverage.md#道具验证)已在 MinGW GCC Debug 和 Release 检查六种掉落和拾取、粘球、穿透、互斥、暂停与复位。同类计时与到期清理另用临时副本验证。
 
 **第 32 批实战**　[后期处理](docs/07_in_practice/coverage.md#后期处理验证)已在 MinGW GCC Debug 和 Release 核对多重采样解析、三种特效、组合预览和撞击晃动。
 
@@ -112,8 +114,9 @@ Conan 当前管理这些库：
 |   |-- 04_advanced_opengl/   # 11 例：深度测试至离屏 MSAA
 |   |-- 05_advanced_lighting/ # 10 例：Blinn-Phong 至 SSAO
 |   |-- 06_pbr/               # 3 例：直接光照、漫反射与镜面 IBL
-|   `-- 07_in_practice/       # 11 例：调试、文本渲染和二维游戏框架至道具
-|-- assets/                  # 纹理、字体与模型
+|   `-- 07_in_practice/       # 12 例：调试、文本渲染和二维游戏框架至音效
+|-- assets/                  # 音频、纹理、字体与模型
+|   |-- audio/
 |   |-- fonts/
 |   |-- textures/
 |   `-- models/
@@ -134,7 +137,7 @@ Conan 当前管理这些库：
 `-- conanfile.py             # Conan 2 依赖声明
 ```
 
-每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理、精灵、关卡、球、碰撞检测、碰撞处理、粒子、后期处理和道具示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
+每个主示例目录独立维护一个 `main.cpp` 和一个 `CMakeLists.txt`。窗口、Shader、纹理等辅助代码保留在各文件的匿名命名空间中，便于逐篇学习和对照。GLSL 通常内嵌在示例源码中，文件着色器教学目标和实战章的资源管理、精灵、关卡、球、碰撞检测、碰撞处理、粒子、后期处理、道具和音效示例加载独立的 `.vs` 和 `.fs` 文件。文件版和三个练习与着色器主示例共用同一份 `CMakeLists.txt`。当前没有共享库、`src/`、`include/` 或 `tests/` 目录。
 
 ## 构建
 
@@ -190,3 +193,5 @@ Conan 当前管理这些库：
 [《后期处理》](docs/07_in_practice/11_postprocessing.md)按 S 预览晃动，C 反色倒转，H 切换混沌。按 I 观察球撞上坚固砖的瞬间，用 N 逐步查看晃动如何结束。
 
 [《道具》](docs/07_in_practice/12_powerups.md)按空格发射小球，打碎普通砖可随机掉落道具。按 1–6 在挡板上方生成指定道具，G 同时放出六种，V 竖直发射，L 切换布局。
+
+[《音效》](docs/07_in_practice/13_audio.md)启动后循环播放背景音乐。按 M 暂停或继续音乐，7、8、9、0 分别试听普通砖、坚固砖、拾取和挡板音效。无需安装 irrKlang。

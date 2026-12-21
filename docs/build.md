@@ -450,13 +450,20 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__08_collision_det
 
 [碰撞处理](07_in_practice/09_collision_resolution.md)从示例目录加载 `sprite.vs`、`sprite.fs`，复用关卡文件和实战纹理。1–4 选择完整模式的布局，A/D 移动，F 切换发射方向，空格发射。B 切换仅处理砖块的模式，C 切换粘板对照，空格播放对照。P 暂停或继续，N 单步，R 复位，Esc 退出。
 
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__09_collision_resolution
+.\build\mingw-gcc-debug\apps\07_in_practice\09_collision_resolution\07_in_practice__09_collision_resolution.exe
+```
+
 [粒子](07_in_practice/10_particles.md)从示例目录加载 `sprite.vs`、`sprite.fs`、`particle.vs` 和 `particle.fs`，使用 `assets/textures/in_practice/glow.png`。1–4 选布局，A/D 移动，贴板时 F 换向，空格发射。P 暂停或继续，N 单步，B 切换混合方式，T 隐藏或显示拖尾，R 复位，Esc 退出。
 
 [后期处理](07_in_practice/11_postprocessing.md)从示例目录加载精灵、粒子以及 `postprocessing.vs`、`postprocessing.fs` 三对着色器。沿用粒子示例的发射、移动和暂停操作。S 预览晃动，C 反色倒转，H 混沌，I 从第二份布局发射并在撞击时暂停，N 单步。R 复位并关闭预览，Esc 退出。
 
 [道具](07_in_practice/12_powerups.md)从示例目录加载精灵、粒子和后期处理三对着色器，另读 `assets/textures/in_practice/powerups/` 下六张灰度纹理。A/D 移动，贴板时 F 换向、空格发射、V 竖直发射。1–6 指定掉落，G 展示全部，L 换布局。P 暂停或继续，N 单步，R 复位，Esc 退出。
 
+[音效](07_in_practice/13_audio.md)沿用道具示例的资源和操作。目标使用 Windows 10 及以上系统的 Media Foundation 和 XAudio2 2.9，需有相应的系统媒体组件及开发头文件、导入库。MinGW 链接 `xaudio2_9`，MSVC 工具链链接 `xaudio2`，两者都链接 `mfplat`、`mfreadwrite`、`mfuuid` 和 `ole32`。无需新增 Conan 包或安装 irrKlang。编译时通过 `OPENGL_LAB_ASSET_ROOT` 定位 [MP3 和 WAV 文件](img/07/README.md#13-音效)。M 暂停或继续背景音乐，7、8、9、0 试听，Esc 退出。
+
 ```powershell
-cmake --build --preset mingw-gcc-debug --target 07_in_practice__09_collision_resolution
-.\build\mingw-gcc-debug\apps\07_in_practice\09_collision_resolution\07_in_practice__09_collision_resolution.exe
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__13_audio
+.\build\mingw-gcc-debug\apps\07_in_practice\13_audio\07_in_practice__13_audio.exe
 ```

@@ -160,3 +160,24 @@
 正文保留六个纹理下载链接。运行示例使用本仓库自制的 60 × 20 RGBA 灰度标签，按键编号和像素字形直接绘制在带透明切角的底板上。六张标签依次为 [1 FAST](../../../assets/textures/in_practice/powerups/speed.png)、[2 HOLD](../../../assets/textures/in_practice/powerups/sticky.png)、[3 PASS](../../../assets/textures/in_practice/powerups/pass.png)、[4 WIDE](../../../assets/textures/in_practice/powerups/wide.png)、[5 FLIP](../../../assets/textures/in_practice/powerups/confuse.png) 和 [6 EDGE](../../../assets/textures/in_practice/powerups/chaos.png)。颜色由精灵程序设置，场景资源沿用[上一节](#11-后期处理)。
 
 本仓库截图均来自 MinGW GCC Release 正式窗口的 800 × 600 客户区，分别展示[六种掉落](12/lab_gallery.png)、[加宽与粘球](12/lab_held.png)、[穿透](12/lab_pass.png)、[反色倒转](12/lab_confuse.png)和[混沌](12/lab_chaos.png)。
+
+## 13 音效
+
+[《音效》](../../07_in_practice/13_audio.md)由 Joey de Vries 撰写，[包纸](https://github.com/ShirokoSama) 翻译，底本未列校对者。按[固定底本](../../07_in_practice/coverage.md#第-34-批音效)保留标志图和原例演示视频，文件未修改。© Joey de Vries（[@JoeyDeVriez](https://twitter.com/JoeyDeVriez)），[英文原文](https://learnopengl.com/In-Practice/2D-Game/Audio)。[授权说明](https://learnopengl.com/About)列明图片和视频采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，英文示例代码采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)。irrKlang 标志用于识别 [Ambiera 的音频库](https://www.ambiera.com/irrklang/)，底本替代文本中的 GLM 已更正。
+
+| 用途 | 本地文件 | 来源 | 校验值 |
+| --- | --- | --- | --- |
+| 音频库标志 | [irrklang.png](13/irrklang.png) | [底本文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/09/irrklang.png) | Git blob `125d1244dfa9f3f2a165e7f5610a2f39ac4e7224` |
+| 带声音的原例视频 | [audio.mp4](13/audio.mp4) | [LearnOpenGL](https://learnopengl.com/video/in-practice/breakout/audio.mp4) | SHA-256 `de59c1f4fa4fac826f3bf5914704af16a0d09e55554cf6dba66a76071c05de07` |
+
+原作者创作的背景音乐和标注来自 Freesound 的四段独立音效保留原站下载与试听链接。上述图像和视频的许可说明未单列这些音频文件，本仓库没有将它们作为独立素材打包。
+
+[本例](../../../apps/07_in_practice/13_audio/main.cpp)沿用[道具场景](#12-道具)，音乐与提示音为本仓库独立合成，均为 44.1 kHz 单声道。用正弦基音、谐波、音高变化和衰减包络合成采样，未采样原曲或原音效。MP3 使用 LAME 编码，WAV 使用 16 位 PCM。以下文件由示例运行时读取。
+
+| 文件 | 听辨线索 |
+| --- | --- |
+| [orbit.mp3](../../../assets/audio/in_practice/orbit.mp3) | 低音、分解和弦、旋律与节拍组成的八小节循环，编码前 16 秒 |
+| [brick.mp3](../../../assets/audio/in_practice/brick.mp3) | 打碎普通砖时的短促上滑音 |
+| [solid.wav](../../../assets/audio/in_practice/solid.wav) | 撞击坚固砖时的低音和短促的高音起音 |
+| [pickup.wav](../../../assets/audio/in_practice/pickup.wav) | 挡板接住道具时的四个上行音符 |
+| [paddle.wav](../../../assets/audio/in_practice/paddle.wav) | 接球时的下滑音 |

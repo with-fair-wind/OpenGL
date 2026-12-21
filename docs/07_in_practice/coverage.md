@@ -16,7 +16,9 @@
 
 第 32 批（[`e8f673c`](https://github.com/with-fair-wind/OpenGL/commit/e8f673c63a8b82ee98bda98bd242a6867a26c531)）新增[《后期处理》](11_postprocessing.md)和 [`07_in_practice__11_postprocessing`](../../apps/07_in_practice/11_postprocessing/main.cpp)。三种特效在单幅画面中切换。
 
-第 33 批新增[《道具》](12_powerups.md)和 [`07_in_practice__12_powerups`](../../apps/07_in_practice/12_powerups/main.cpp)。随机与指定掉落共用单幅画面。全章现有 12 篇教程、11 个主示例、12 页左右对照。第 13–15 篇待编写。
+第 33 批（[`aa1954d`](https://github.com/with-fair-wind/OpenGL/commit/aa1954d7918d930ddcde78b88d9e7346c5fd2967)）新增[《道具》](12_powerups.md)和 [`07_in_practice__12_powerups`](../../apps/07_in_practice/12_powerups/main.cpp)。随机与指定掉落共用单幅画面。
+
+第 34 批新增[《音效》](13_audio.md)和 [`07_in_practice__13_audio`](../../apps/07_in_practice/13_audio/main.cpp)，在单幅场景中演示循环音乐和事件音效。全章现有 13 篇教程、12 个主示例、12 页左右对照。第 14–15 篇待编写。
 
 ## 待验收项
 
@@ -41,7 +43,38 @@
 - **第 32 批内容**　按固定底本核对 H1、H2、2 个提示、1 处译注、6 步流程、3 项特效、6 组代码、原图、视频及 3 个源码链接。无单列练习或附加资源小节。正文措辞、技术纠错和示例适配待人工审核。
 - **第 32 批实现**　已在 Windows MinGW GCC Debug 与 Release 正式窗口核对各特效、叠加、撞击、逐步恢复和窗口缩放。另用临时副本检查多重采样解析、卷积输出、状态及错误路径。未验证其他显卡和工具链。
 - **第 33 批内容**　按固定底本核对 1 个 H1、3 个 H2、2 个提示、1 处译注、10 组代码、6 种道具、原图、视频、6 个纹理链接和 5 个源码链接。无单列练习或附加资源小节。措辞、技术修订和示例适配待人工审核。
-- **第 33 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查定向掉落、接取与漏接、粘球、穿透、互斥、暂停、单步、失球复位与缩放。另用临时副本核对随机判定、计时、清理、边界和缺文件路径。未测其他工具链和显卡。第 13–15 篇待补齐。
+- **第 33 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查定向掉落、接取与漏接、粘球、穿透、互斥、暂停、单步、失球复位与缩放。另用临时副本核对随机判定、计时、清理、边界和缺文件路径。未测其他工具链和显卡。
+- **第 34 批内容**　按固定底本核对 1 个 H1、3 个 H2、原注、重要提示、1 组引擎初始化与循环播放代码、1 张图、5 组音频链接及试听、1 段视频、更新后的源码和 C++ 教程。无公式、单列练习、译注或附加资源小节。措辞、技术修订与播放方案待人工审核。
+- **第 34 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查四类事件、试听、操作与缩放。临时副本另测 PCM、声部进度、叠加、续播和失败路径。实际听感、其他工具链及设备尚未验收。第 14–15 篇待补齐。
+
+## 第 34 批音效
+
+[固定底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/09%20Audio.md)来自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，路径 `docs/06 In Practice/2D-Game/09 Audio.md`，Git blob `28cb07960c6527fa4d677355273f570f66f1b9a8`。按[中文站](https://learnopengl-cn.github.io/06%20In%20Practice/2D-Game/09%20Audio/)顺序逐段对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Audio)与[原例源码](https://learnopengl.com/code_viewer.php?code=in-practice/breakout/game_audio)。下表按底本行号定位，对应[本例源码](../../apps/07_in_practice/13_audio/main.cpp)与[媒体记录](../img/07/README.md#13-音效)。
+
+| 底本位置 | 本地小节 | 案例与实现 | 图示与资源 | 修订或补充 |
+| --- | --- | --- | --- | --- |
+| H1 音效，1–17 | [音效](13_audio.md#音效)开篇 | 无声的游戏、读入文件、解码、管理多路声音与选库 | 作者、译者、校对信息和原注 | 区分 OpenGL 和应用的职责。自己处理音频是一个选项 |
+| H2 irrKlang，19–27 | [irrKlang](13_audio.md#irrklang) | 2D 播放、3D 音源、听者位置、方向和衰减，保留枪声举例 | `irrklang.png`、格式与效果、重要提示 | 修正标志图替代文本。相机可作为听者参照，3D 是概念说明，原例只用 2D |
+| 29–33 | 许可和接入 | 预编译包、头文件、导入库、运行库与 MP3 插件 | 原下载链接、`irrKlang.lib`、`irrKlang.dll`、`ikpMP3.dll` | “证书”改为“许可证”。保留历史版本及 Windows 操作，补充获取限制、架构与编译器要求 |
+| H2 添加音乐，35–54 | [添加音乐](13_audio.md#添加音乐) | 原例的包含路径、命名空间、设备初始化、`Game::Init` 里循环播放和资源释放。对应 `game::init`、`audio_engine::init` | `breakout.mp3` 下载与试听，本例 `orbit.mp3` | 原作者的自述改为第三人称。原例代码按调用顺序说明，仓库摘录展示实际后端 |
+| 56–58 | 循环参数和播放 | `sound_clip::load` 解码并创建声部，`play(true)` 循环播放 | 文件名、布尔参数、缓冲区和样本寿命 | 修正命名空间大小写与布尔类型。区分设备初始化失败和无需跟踪的播放返回值 |
+| H2 添加音效，60–78 | [添加音效](13_audio.md#添加音效) | 普通砖、坚固砖、拾取和接球分别对应 `brick`、`solid`、`pickup`、`paddle` | 依次保留 `bleep.mp3`、`solid.wav`、`powerup.wav`、`bleep.wav` 的下载与试听 | 五个 HTML 音频控件均改为 GFM 试听链接。独立音频保留外链，本地合成对应的一首音乐和四种提示音 |
+| 80–86 | 事件、视频和延伸实验 | `hit_bricks` 与 `do_collisions` 触发一次播放。仍可探索内存管理、特效与事件回调 | `game_audio` 源码、带声音的 `audio.mp4` 和 irrKlang C++ 教程 | 保留视频与结尾建议。补充穿透、互斥、粘球及同一声音重叠播放 |
+| 仓库补充 | [本仓库示例](13_audio.md#本仓库示例)、[本章整体回顾](13_audio.md#本章整体回顾) | M 控制音乐，7、8、9、0 试听，V、L、空格、2 重现实际碰撞 | 声音与绘制链路图，标题反馈 | 明确暂停范围、声部上限和无输出时的行为 |
+
+### 音效核校依据
+
+- 英文原例用 1.5。[下载页](https://www.ambiera.com/irrklang/downloads.html)列出 1.6，当前仅向已有许可的用户开放。按[许可证](https://www.ambiera.com/irrklang/license.html)、[官方入门示例](https://www.ambiera.com/irrklang/tutorial-helloworld.html)、[ISoundEngine](https://www.ambiera.com/irrklang/docu/classirrklang_1_1_i_sound_engine.html)和[常见问题](https://www.ambiera.com/irrklang/faq.html)核对 `irrklang`、`play2D`、插件与 `drop`。保留这条教学路径，未分发或运行专有 SDK。
+- [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)负责图形接口，[GLFW 3.4](https://www.glfw.org/docs/3.4/input_guide.html)提供按键事件。按 Microsoft 的[解码流程](https://learn.microsoft.com/en-us/windows/win32/medfound/tutorial--decoding-audio)、[XAudio2 版本](https://learn.microsoft.com/en-us/windows/win32/xaudio2/xaudio2-versions)与[播放步骤](https://learn.microsoft.com/en-us/windows/win32/xaudio2/how-to--play-a-sound-with-xaudio2)适配 Windows 10 及以上环境。沿用三对 GLSL 330 着色器，不增加图形扩展或 Conan 包。
+- 按 [XAUDIO2_BUFFER](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/ns-xaudio2-xaudio2_buffer)、[提交缓冲区](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/nf-xaudio2-ixaudio2sourcevoice-submitsourcebuffer)、[暂停](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/nf-xaudio2-ixaudio2sourcevoice-stop)、[读取声部状态](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/nf-xaudio2-ixaudio2sourcevoice-getstate)和[销毁声部](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/nf-xaudio2-ixaudio2voice-destroyvoice)核对循环范围、共享 PCM、暂停续播和释放次序。每个文件解码后上限 16 MiB，短音效每类最多同时播放四次，满时略过新触发。这些是本例的取舍。
+
+### 音效验证
+
+- 两种配置分别运行 `cmake --preset mingw-gcc-debug`、`cmake --build --preset mingw-gcc-debug --parallel 5` 及对应的 `mingw-gcc-release` 命令。两版均构建成功，本批运行的是 `07_in_practice__13_audio`。
+- 两版正式窗口均以 M 暂停和恢复音乐，7、8、9、0 逐一核对事件名，试听期间客户区与初始帧相同。第一份布局按 V，先打碎普通砖再落回挡板。第二份布局空格发射撞坚固砖。按 2 接住粘性道具显示 `Pickup` 与 `Hold 20`，移开挡板漏接时没有拾取事件。检查 A/D、P、N、L、R、Esc，901 × 501、523 × 691 的留边与恢复到 800 × 600 的画面，退出码为 0，标准错误为空。
+- Release 临时副本读取实际解码结果和声部状态。按音乐、普通砖、坚固砖、拾取、挡板顺序，五段 44.1 kHz 单声道各有 706800、7536、10143、19404、7056 个采样，峰值非零。音乐暂停后读指针保持不动，继续并复位场景后累计播放 710011 个采样，超过一轮且仍有一个缓冲区。暂停音乐时四类短音可并发，同类五连发时四个声部各排一段，播完后可复用。另核对真实打砖和接球时对应队列有数据。
+- 临时副本模拟创建输出声部失败，打印错误码，显示 `No output` 对应状态，仍能处理事件并绘制。缺 MP3、损坏 WAV 和缺片段着色器均报告相应路径并以 1 退出。未改动正式资源。未做物理设备听感、热插拔、其他驱动与工具链验收。
+- 逐字比对 7 段 C++ 与本例 `main.cpp`，检查标题树、原注、重要提示、原音频链接、示例源码、图示、站内链接与锚点。五条原音频地址均能取得相应的 MP3 或 WAV 文件头。原图 Git blob 一致，原视频解码得到 1439 帧画面和 2252 个音频样本块。视频与示例音轨来源分别见[媒体记录](../img/07/README.md#13-音效)。
 
 ## 第 33 批道具
 
