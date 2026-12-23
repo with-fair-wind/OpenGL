@@ -9,12 +9,14 @@ class OpenGLLabConan(ConanFile):
 
     settings = "os", "arch", "compiler", "build_type"
 
-    # 只加载随仓库分发的 TrueType 轮廓，不需要压缩字体或 PNG 字形支持。
     default_options = {
+        # 只加载随仓库分发的 TrueType 轮廓，不需要压缩字体或 PNG 字形支持。
         "freetype/*:with_png": False,
         "freetype/*:with_zlib": False,
         "freetype/*:with_bzip2": False,
         "freetype/*:with_brotli": False,
+        # 示例只导入模型，不需要 3MF 导出及其 kuba-zip 依赖。
+        "assimp/*:with_3mf_exporter": False,
     }
 
     def requirements(self):
