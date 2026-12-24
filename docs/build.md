@@ -467,3 +467,10 @@ cmake --build --preset mingw-gcc-debug --target 07_in_practice__09_collision_res
 cmake --build --preset mingw-gcc-debug --target 07_in_practice__13_audio
 .\build\mingw-gcc-debug\apps\07_in_practice\13_audio\07_in_practice__13_audio.exe
 ```
+
+[渲染文本](07_in_practice/14_render_text.md)沿用上一例的 Windows 音频组件和三对着色器，在自己的示例目录中另读 `text.vs`、`text.fs`。复用 FreeType 和 [Lato](../assets/fonts/lato/README.md)。如果本地构建目录仍使用旧的 Assimp 配置，请按对应预设重跑 `conan install`，当前配置关闭了 3MF 导出器。启动后用 W/S 选关，Enter 开始，空格发射。按 K 再按 V 可验证胜利提示，Enter 返回菜单，Esc 退出。
+
+```powershell
+cmake --build --preset mingw-gcc-debug --target 07_in_practice__14_render_text
+.\build\mingw-gcc-debug\apps\07_in_practice\14_render_text\07_in_practice__14_render_text.exe
+```

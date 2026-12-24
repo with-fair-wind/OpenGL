@@ -181,3 +181,25 @@
 | [solid.wav](../../../assets/audio/in_practice/solid.wav) | 撞击坚固砖时的低音和短促的高音起音 |
 | [pickup.wav](../../../assets/audio/in_practice/pickup.wav) | 挡板接住道具时的四个上行音符 |
 | [paddle.wav](../../../assets/audio/in_practice/paddle.wav) | 接球时的下滑音 |
+
+## 14 渲染文本
+
+[《渲染文本》](../../07_in_practice/14_render_text.md)由 Joey de Vries 撰写，[aillieo](https://github.com/aillieo) 翻译，底本未列校对者。四图依照[固定底本](../../07_in_practice/coverage.md#第-35-批渲染文本)原顺序保存，未修改。© Joey de Vries，[英文原文](https://learnopengl.com/In-Practice/2D-Game/Render-text)与[授权说明](https://learnopengl.com/About)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+| 用途 | 本地文件 | 底本文件 | Git blob |
+| --- | --- | --- | --- |
+| 顶边偏移 | [glyph_offset.png](14/glyph_offset.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/10/glyph_offset.png) | `f66d27a13d380f273aae7bfa11883a25ba7f40e6` |
+| 剩余生命值 | [render_text_lives.png](14/render_text_lives.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/10/render_text_lives.png) | `927cb7d5b70798c854ebfd778f44fe0975103a8e` |
+| 选关提示 | [render_text_select.png](14/render_text_select.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/10/render_text_select.png) | `7b690010431f226e59c758da4dfb6623f680aaab` |
+| 胜利提示 | [render_text_win.png](14/render_text_win.png) | [原图](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/06/Breakout/10/render_text_win.png) | `84c1147d74f66c211bf5f1047c779566ae298a53` |
+
+[本仓库示例](../../../apps/07_in_practice/14_render_text/main.cpp)沿用[道具场景](#12-道具)、[本地音频](#13-音效)和 [Lato 字体](../../../assets/fonts/lato/README.md)。
+
+以下为本仓库 MinGW GCC Debug 临时副本的 800 × 600 画面。使用正式资源和着色器，跳过音频初始化，在交换前读回默认帧缓冲。与上方四张原图分开记录。
+
+| 画面 | 复现步骤 |
+| --- | --- |
+| [选关](14/lab_menu.png) | 启动时预览第一份布局 |
+| [漏接](14/lab_miss.png) | Enter、V，按住 A 让球从底边出界，余命为 2，底行中间保留缺口 |
+| [最后一砖](14/lab_last.png) | 运行中按 K，保留坚固砖和一块可破坏砖 |
+| [胜利](14/lab_win.png) | 接着按 V，碰撞后复位布局，叠加混沌效果和胜利消息 |

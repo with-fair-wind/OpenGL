@@ -18,7 +18,9 @@
 
 第 33 批（[`aa1954d`](https://github.com/with-fair-wind/OpenGL/commit/aa1954d7918d930ddcde78b88d9e7346c5fd2967)）新增[《道具》](12_powerups.md)和 [`07_in_practice__12_powerups`](../../apps/07_in_practice/12_powerups/main.cpp)。随机与指定掉落共用单幅画面。
 
-第 34 批新增[《音效》](13_audio.md)和 [`07_in_practice__13_audio`](../../apps/07_in_practice/13_audio/main.cpp)，在单幅场景中演示循环音乐和事件音效。全章现有 13 篇教程、12 个主示例、12 页左右对照。第 14–15 篇待编写。
+第 34 批（[`eaf7cde`](https://github.com/with-fair-wind/OpenGL/commit/eaf7cde508e046816a626694b18e53e55baa1567)）新增[《音效》](13_audio.md)和 [`07_in_practice__13_audio`](../../apps/07_in_practice/13_audio/main.cpp)，在单幅场景中演示循环音乐和事件音效。
+
+第 35 批新增[《渲染文本》](14_render_text.md)和 [`07_in_practice__14_render_text`](../../apps/07_in_practice/14_render_text/main.cpp)。选关、生命值和胜利提示在同一画布上叠加。全章现有 14 篇教程、13 个主示例、12 页左右对照。《结语》待编写。
 
 ## 待验收项
 
@@ -45,7 +47,36 @@
 - **第 33 批内容**　按固定底本核对 1 个 H1、3 个 H2、2 个提示、1 处译注、10 组代码、6 种道具、原图、视频、6 个纹理链接和 5 个源码链接。无单列练习或附加资源小节。措辞、技术修订和示例适配待人工审核。
 - **第 33 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查定向掉落、接取与漏接、粘球、穿透、互斥、暂停、单步、失球复位与缩放。另用临时副本核对随机判定、计时、清理、边界和缺文件路径。未测其他工具链和显卡。
 - **第 34 批内容**　按固定底本核对 1 个 H1、3 个 H2、原注、重要提示、1 组引擎初始化与循环播放代码、1 张图、5 组音频链接及试听、1 段视频、更新后的源码和 C++ 教程。无公式、单列练习、译注或附加资源小节。措辞、技术修订与播放方案待人工审核。
-- **第 34 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查四类事件、试听、操作与缩放。临时副本另测 PCM、声部进度、叠加、续播和失败路径。实际听感、其他工具链及设备尚未验收。第 14–15 篇待补齐。
+- **第 34 批实现**　MinGW GCC Debug 与 Release 正式窗口已检查四类事件、试听、操作与缩放。临时副本另测 PCM、声部进度、叠加、续播和失败路径。实际听感、其他工具链及设备尚未验收。原音效示例保留失球即复位的行为。
+- **第 35 批内容**　底本含 1 个 H1、3 个 H2、1 个页首原注、16 组代码、4 张图、6 个代码查看器链接和字体链接，无单列练习、译注或附加资源小节。文字、技术修订和案例适配待人工审核。
+- **第 35 批实现**　MinGW GCC Debug 和 Release 正式窗口已核对选关、失球、获胜、返回和缩放。画面及失败路径用临时副本检查，详见[渲染文本验证](#渲染文本验证)。尚未覆盖其他工具链和显卡。第 15 篇《结语》待补齐。
+
+## 第 35 批渲染文本
+
+[中文底本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/06%20In%20Practice/2D-Game/10%20Render%20Text.md)取自 `LearnOpenGL-CN/LearnOpenGL-CN` 的 `new-theme` 分支，提交 `331560886468e28f28326429334fc48470f9c27b`，文件 `docs/06 In Practice/2D-Game/10 Render Text.md`，Git blob `ce8bdc15fab843744f4faf991fb06854d94156d4`。对照[英文原文](https://learnopengl.com/In-Practice/2D-Game/Render-text)、[本例源码](../../apps/07_in_practice/14_render_text/main.cpp)与[图示记录](../img/07/README.md#14-渲染文本)。第 22 批盘点表把本篇提示记为 2 处，复读固定文件只见第 9 行一个 `note`，第 306 行的连续感叹号属于胜利文案。下表按提示块的实际位置记录。
+
+| 底本位置 | 本地小节 | 案例与实现 | 图片、公式及资源 | 核对与修订 |
+| --- | --- | --- | --- | --- |
+| H1 渲染文本，1–47 | [渲染文本](14_render_text.md#渲染文本) | 前置教程、渲染器职责、逐字形更新 VBO，`text_renderer::render_text` | 原注、渲染器与着色器共 4 个原例链接 | 区分原例与本地 C++23 代码 |
+| 48–80 | 同上，纵向定位与初始化 | 左上角投影、H 顶边、绕序、加载 24 像素字体 | `glyph_offset.png`，偏移为 H 和当前字形的顶距之差乘缩放，OCR A Extended 链接 | 参考字形不保证覆盖所有字形。沿用 Lato，补充覆盖率和正面判断 |
+| H2 玩家生命值，81–148 | [玩家生命值](14_render_text.md#玩家生命值) | 初始三次、底部出界、余命与关卡复位，`advance`、`reset_level`、`draw_overlay` | `render_text_lives.png`，左上角计数 | 球的左上角到达底边时整球出界。区分失球与耗尽 |
+| H2 关卡选择，149–192 | [关卡选择](14_render_text.md#关卡选择) | 默认菜单、W/S 双向取模、Enter 进场、预览与操作提示 | `render_text_select.png`，四关下标 0–3 | 菜单冻结模拟，保留绘制。显示编号从 1 算起 |
+| 193–262 | 同上，长按与单次输入 | 保留原例第二个数组、按下检查、消费、释放时复位各步。对应 `on_key`、`process_input` | 原例按键状态与处理标记 | 本例只累计独立按下，忽略重复，切换时清空单次动作 |
+| H2 获胜，263–343 | [获胜](14_render_text.md#获胜) | `is_completed`、复位、混沌、祝贺和返回，保留自定义建议和 Game 源码链接 | `render_text_win.png`，Enter 回菜单，Esc 退出 | 纠正原译文对坚固砖的误述。画面特效与提示分层 |
+| 仓库补充 | [本仓库示例](14_render_text.md#本仓库示例)、[本章整体回顾](14_render_text.md#本章整体回顾) | K 准备最后一砖，V 竖直发射 | 游戏状态图、窗口操作 | 快捷演示只设初始局面，走同一碰撞代码 |
+
+### 渲染文本核校依据
+
+- [FreeType 字形加载](https://freetype.org/freetype2/docs/tutorial/step1.html)与[字形度量](https://freetype.org/freetype2/docs/glyphs/glyphs-3.html)用于核对位图定位、基线、字号与字体上升部的区别。
+- [OpenGL 3.3 Core](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)第 2、3、4 章用于核对顶点缓冲、窗口坐标下的正面和混合。[GLFW 3.4 输入指南](https://www.glfw.org/docs/3.4/input_guide.html#input_key)用于核对按下、重复和松开事件。
+
+### 渲染文本验证
+
+- **构建**　Windows、MinGW GCC 16.2、Conan 2。使用仓库 `mingw-gcc` 主机与构建配置，分别执行 Debug、Release 的 `conan install`（`--build=missing`）。两次均从源码构建 Assimp 5.4.3，3MF 导出器关闭。分别执行 `cmake --preset mingw-gcc-debug`、`cmake --build --preset mingw-gcc-debug --target 07_in_practice__14_render_text --parallel 4` 及对应的 Release 命令，均成功。本批只构建并运行新增目标。
+- **正式窗口**　两版均用窗口消息复核标题与客户区尺寸。S 从第 1 关回绕至第 4 关，按下 W 并发送 10 次重复事件只回到第 1 关。再依次切到 2、3、4、1。客户区改为 901 × 501、523 × 691，恢复 800 × 600。M 暂停音乐，Enter 开始，P 暂停，N 后仍保持暂停，R 复位。每次按 V 后用 A 移开挡板，余命从 3 到 2、1，第三次漏接回到菜单并恢复为 3。
+- **胜利与重新开始**　两版均再次进场，按 K、V，出现 `Brick` 和 `Win: Enter`。Enter 回菜单，重复事件未直接开局。松开再按 Enter，空格发射，Esc 退出。两次退出码为 0，标准错误为空。
+- **画面与失败路径**　用对应配置的编译和链接选项构建静音临时副本，隐藏窗口，跳过音频初始化，固定步长，在交换前用 `glReadPixels` 读取默认帧缓冲。核对初始化后解包对齐恢复为 4、字形方向、左上角数字、失球后保留砖块缺口、坚固砖保留时仍可获胜、混沌背景上文字可读。两版的[四张示例画面](../img/07/README.md#14-渲染文本)分别逐字节一致，各自返回菜单的 RGB 与初始菜单相同。另在两份临时副本中分别指定不存在的字体和片段着色器，均打印路径并以 1 退出。未改动正式资源。
+- **内容与范围**　19 段 C++ 与 1 段 GLSL 分别逐字匹配 `main.cpp` 和 `text.fs`。检查本地链接、锚点、原图顺序及格式。未逐一检查历史外链。没有从头打通四份布局，未检查最终桌面显示、跨 DPI、其他显卡和工具链。文字只覆盖随附字体的可打印 ASCII，译义与教学深度待人工审核。
 
 ## 第 34 批音效
 
