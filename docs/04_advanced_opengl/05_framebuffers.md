@@ -136,7 +136,13 @@ flowchart LR
 
 渲染缓冲对象不能像纹理一样直接交给着色器采样。当然，你仍然可以使用 `glReadPixels` 来读取它。比如，把带有单采样颜色 RBO 的帧缓冲绑定到 `GL_READ_FRAMEBUFFER`，选择相应的颜色附件，再读取指定区域的像素。这里读取的是当前读帧缓冲的内容，函数不直接接收 RBO 的名称。
 
-例如，你可以把一个缓冲的内容复制到另一个缓冲中。窗口双缓冲也有一个正在显示的前缓冲和一个供绘制的后缓冲。不过，`glfwSwapBuffers` 交换的是窗口的缓冲，应用创建的两个 RBO 不会因此互换，OpenGL 也不保证写入或复制 RBO 一定更快。
+如果只想把颜色复制到另一个缓冲，可以让 OpenGL 直接在两个帧缓冲之间传送像素。假设两个完整的 FBO 各有一个同尺寸、单采样的 `GL_RGBA8` 颜色附件，源和目标使用不同的存储。
+
+1. 把源 FBO 绑定到 `GL_READ_FRAMEBUFFER`，用 `glReadBuffer` 选中 `GL_COLOR_ATTACHMENT0`。
+2. 把目标 FBO 绑定到 `GL_DRAW_FRAMEBUFFER`，用 `glDrawBuffer` 选中它的 `GL_COLOR_ATTACHMENT0`。两个附件编号相同，归属的 FBO 不同。
+3. 调用 `glBlitFramebuffer`，源和目标矩形都覆盖整幅图，掩码选 `GL_COLOR_BUFFER_BIT`，过滤选 `GL_NEAREST`。这样只传送颜色，不用先把像素读回 CPU。后面的[离屏抗锯齿](11_anti_aliasing.md)会用到同一组读写目标。
+
+窗口双缓冲也有一个正在显示的前缓冲和一个供绘制的后缓冲。`glfwSwapBuffers` 交换的是窗口的缓冲，应用创建的两个 RBO 不会因此互换，OpenGL 也不保证写入或复制 RBO 一定更快。要像本节后半段那样对邻近纹素做卷积，就需要让片段着色器能够采样源图像，因此我们把颜色存到纹理里。
 
 创建一个渲染缓冲对象的代码和创建帧缓冲对象的代码很类似。前面已经用 `glGenRenderbuffers` 取得了名称。现在把它绑定到 `GL_RENDERBUFFER`，让后续的存储分配作用到这个对象。
 

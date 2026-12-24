@@ -127,9 +127,11 @@ $$
 \bar{v} \cdot \bar{k} = 1 \cdot 1 \cdot \cos \theta = \cos \theta
 $$
 
-于是点乘**只**由两个向量的夹角决定：90° 的余弦是 0，0° 的余弦是 1。用点乘可以很容易地测试两个向量是否**正交**（Orthogonal，互为**直角**）或平行。
+于是点乘**只**由两个单位向量的夹角决定。夹角为 $90^\circ$ 时余弦是 0，两个向量**正交**（Orthogonal，互为直角）。平行时还要看朝向，同向的点乘结果是 1，反向的是 $-1$。想复习正弦和余弦，可以回看前面提到的[可汗学院三角学课程](https://www.khanacademy.org/math/trigonometry/basic-trigonometry/basic_trig_ratios/v/basic-trigonometry)。
 
-> **重要：** 两个向量都非零时，用点乘结果除以两向量长度之积即可得到夹角余弦值。数值计算时，取反余弦前可把舍入后的结果钳制到 $[-1,1]$。
+对两个长度不一定为 1 的向量，先要消去长度的影响。
+
+> **译注：** 从点乘定义式出发，只要两个向量都非零，就可以把等式两边同除以两者长度的乘积，得到下面的式子。数值计算时，取反余弦前可把舍入后的结果钳制到 $[-1,1]$。
 
 $$
 \cos \theta = \frac{\bar{v} \cdot \bar{k}}{||\bar{v}|| \cdot ||\bar{k}||}
@@ -141,7 +143,7 @@ $$
 \begin{pmatrix} \color{red}{0.6} \\ -\color{green}{0.8} \\ \color{blue}0 \end{pmatrix} \cdot \begin{pmatrix} \color{red}0 \\ \color{green}1 \\ \color{blue}0 \end{pmatrix} = (\color{red}{0.6} \times \color{red}0) + (-\color{green}{0.8} \times \color{green}1) + (\color{blue}0 \times \color{blue}0) = -0.8
 $$
 
-两个单位向量间的夹角用反余弦函数 $cos^{-1}$ 计算，结果是 143.1°。点乘在计算光照时非常有用（下一章会频繁使用）。
+这两个向量的长度都是 1，所以点乘的结果就是夹角的余弦。负号告诉我们这是钝角，再取反余弦得到 $\theta=\arccos(-0.8)\approx143.1^\circ$。点乘在计算光照时非常有用（下一章会频繁使用）。
 
 #### 叉乘
 
@@ -181,9 +183,9 @@ $$
 \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} - \color{green}3 = \begin{bmatrix} 1 - \color{green}3 & 2 - \color{green}3 \\ 3 - \color{green}3 & 4 - \color{green}3 \end{bmatrix} = \begin{bmatrix} -2 & -1 \\ 0 & 1 \end{bmatrix}
 $$
 
-> **译注：** 这里的矩阵与标量加减采用数值库的逐元素约定，GLM 支持这种写法。
+> **译注：** 这里的矩阵与标量加减采用数值库的逐元素约定，GLM 支持这种写法。可以沿用前面向量一节的广播思路，想象把同一个数填到与原矩阵等大的每个位置，再逐项加减。
 
-矩阵与矩阵的加减是**对应元素**的加减，因此只有同维度的矩阵才能加减。例如两个 2×2 矩阵相加：
+矩阵与矩阵的加减是**对应元素**的加减，因此只有行数和列数都相同的矩阵才能直接相加减。3×2 和 2×3 矩阵各有六个元素，但前者的第 3 行在后者中没有对应项。同理，3×3 矩阵和 4×4 矩阵也不能直接相加。例如两个 2×2 矩阵相加：
 
 $$
 \begin{bmatrix} \color{red}1 & \color{red}2 \\ \color{green}3 & \color{green}4 \end{bmatrix} + \begin{bmatrix} \color{red}5 & \color{red}6 \\ \color{green}7 & \color{green}8 \end{bmatrix} = \begin{bmatrix} \color{red}1 + \color{red}5 & \color{red}2 + \color{red}6 \\ \color{green}3 + \color{green}7 & \color{green}4 + \color{green}8 \end{bmatrix} = \begin{bmatrix} \color{red}6 & \color{red}8 \\ \color{green}{10} & \color{green}{12} \end{bmatrix}
@@ -202,6 +204,8 @@ $$
 $$
 \color{green}2 \cdot \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} = \begin{bmatrix} \color{green}2 \cdot 1 & \color{green}2 \cdot 2 \\ \color{green}2 \cdot 3 & \color{green}2 \cdot 4 \end{bmatrix} = \begin{bmatrix} 2 & 4 \\ 6 & 8 \end{bmatrix}
 $$
+
+> **译注：** 可以把 Scalar 和 Scale 放在一起记。上例中每个元素都变成了原来的两倍。接下来把左边的 2 换成一个矩阵，就得换一种运算法则了。
 
 ### 矩阵相乘
 
@@ -245,7 +249,7 @@ $$
 
 但是为什么我们会关心矩阵能否乘以一个向量？很多有趣的 2D/3D 变换都可以放在一个矩阵中，用这个矩阵乘以我们的向量就能**变换**（Transform）这个向量。如果你仍然有些困惑，我们来看一些例子，你很快就能明白了。
 
-在 OpenGL 中，我们通常使用 **4×4** 的变换矩阵，因为大部分向量都是 4 分量的（xyz + 齐次坐标 w，见下文「位移」）。
+为了把三维空间中的旋转、缩放和位移都写成矩阵乘法，我们会给三维位置补上第四个分量 $w$（见下文「位移」），相应地使用 **4×4** 的变换矩阵。
 
 也可以对照[矩阵变换课程](https://www.khanacademy.org/math/linear-algebra/matrix_transformations)，理解矩阵怎样变换向量。
 
@@ -257,21 +261,29 @@ $$
 \begin{bmatrix} \color{red}1 & \color{red}0 & \color{red}0 & \color{red}0 \\ \color{green}0 & \color{green}1 & \color{green}0 & \color{green}0 \\ \color{blue}0 & \color{blue}0 & \color{blue}1 & \color{blue}0 \\ \color{purple}0 & \color{purple}0 & \color{purple}0 & \color{purple}1 \end{bmatrix} \cdot \begin{bmatrix} 1 \\ 2 \\ 3 \\ 4 \end{bmatrix} = \begin{bmatrix} 1 \\ 2 \\ 3 \\ 4 \end{bmatrix}
 $$
 
-> **重要：** 一个「不变换」的矩阵有什么用？单位矩阵通常是生成其他变换矩阵的起点——GLM 的 `glm::translate`、`glm::rotate`、`glm::scale` 都会把一个初始矩阵与对应的变换矩阵相乘，代码里我们显式用 `glm::mat4{1.0F}` 构造单位矩阵作为这个起点。
+不妨算一遍。第一行与列向量相乘得到 $1\cdot1+0\cdot2+0\cdot3+0\cdot4=1$。第二行的 1 移到了第二列，留下的就是第二个分量 2。第三、四行同理，整个向量原样保留。
+
+> **重要：** 一个「不变换」的矩阵有什么用？单位矩阵通常是生成其他变换矩阵的起点——GLM 的 `glm::translate`、`glm::rotate`、`glm::scale` 都会把一个初始矩阵与对应的变换矩阵相乘，代码里我们显式用 `glm::mat4{1.0F}` 构造单位矩阵作为这个起点。 在线性代数中，单位矩阵也常用于证明矩阵恒等式和求解线性方程组。
 
 ### 缩放
 
 **一句话核心：** 缩放矩阵的对角线元素就是各轴的缩放因子，不均匀缩放还可能改变向量的方向。
 
-对一个向量缩放（Scaling）就是让各分量分别乘上相应的缩放因子。只有各轴同乘一个正数时，任意非零向量的方向均能保持。把缩放变量表示为 $(\color{red}{S_1}, \color{green}{S_2}, \color{blue}{S_3})$，缩放矩阵为：
+对一个向量缩放（Scaling）就是让各分量分别乘上相应的缩放因子。在二维中可以分别指定沿 $x$、$y$ 轴的倍数，在三维中再加上 $z$ 轴的倍数。
+
+先试试图中的红色向量 $(3,2)$。让它在水平方向缩短一半，在竖直方向伸长到两倍，得到蓝色向量 $(3\times0.5,2\times2)=(1.5,4)$。比较两个箭头，方向也变了。
+
+![](../img/01/07/vectors_scale.png)
+
+各轴因子不同称为**不均匀缩放**（Non-uniform Scaling），各轴因子相同则称为**均匀缩放**（Uniform Scaling）。只有各轴同乘一个正数时，任意非零向量的方向都能保持。
+
+怎样把这一步写成矩阵乘法？回想单位矩阵，每个对角线元素都与向量的对应分量相乘。把前三个 1 都换成 3，就把三个空间分量都放大到原来的 3 倍。分别换成 $(\color{red}{S_1}, \color{green}{S_2}, \color{blue}{S_3})$，就得到了缩放矩阵：
 
 $$
 \begin{bmatrix} \color{red}{S_1} & \color{red}0 & \color{red}0 & \color{red}0 \\ \color{green}0 & \color{green}{S_2} & \color{green}0 & \color{green}0 \\ \color{blue}0 & \color{blue}0 & \color{blue}{S_3} & \color{blue}0 \\ \color{purple}0 & \color{purple}0 & \color{purple}0 & \color{purple}1 \end{bmatrix} \cdot \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} \color{red}{S_1} \cdot x \\ \color{green}{S_2} \cdot y \\ \color{blue}{S_3} \cdot z \\ 1 \end{pmatrix}
 $$
 
-每个对角线元素与向量的对应元素相乘：把 1 换成 3，向量就放大 3 倍。对于平面图形，通常把 Z 轴缩放因子设为 1，保留原来的 Z 分量。矩阵最后一个对角元素也是 1，使位置的 $w$ 分量保持为 1。它的作用会在下面的位移中看到。如果各轴缩放因子不同（例如把向量 (3, 2) 沿 x 轴缩放 0.5、沿 y 轴缩放 2 倍），称为**不均匀**（Non-uniform）缩放；各轴因子相同则称为**均匀缩放**（Uniform Scale）：
-
-![](../img/01/07/vectors_scale.png)
+对于平面图形，通常把 $z$ 轴缩放因子设为 1，保留原来的 $z$ 分量。矩阵最后一个对角元素也是 1，使位置的 $w$ 分量保持为 1。它的作用会在下面的位移中看到。
 
 ### 位移
 

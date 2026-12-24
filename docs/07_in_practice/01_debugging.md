@@ -389,7 +389,15 @@ void filter(const channel& log, bool high_only) {
     }
 ```
 
-这里的来源是应用，类型是错误，ID 为 0，严重程度为中等。长度为 -1 表示消息以空字符结尾。切到 `All` 再按 **D**，会看到 `error message here`。切到 `High` 时这条消息被过滤掉。两次的第一个轮询结果都应该是 0，因为插入消息本身不会产生它所描述的 API 错误。
+把上面的 `log.insert` 与 `filter` 对照起来看。下表采用 [KHR_debug](https://registry.khronos.org/OpenGL/extensions/KHR/KHR_debug.txt) 的枚举名，括号中是示例里的常量。
+
+| 筛选字段 | `High` 要求 | 应用插入的消息 |
+| --- | --- | --- |
+| 来源 | `GL_DEBUG_SOURCE_API`（`api`） | `GL_DEBUG_SOURCE_APPLICATION`（`application`） |
+| 类型 | `GL_DEBUG_TYPE_ERROR`（`error`） | `GL_DEBUG_TYPE_ERROR`（`error`） |
+| 严重程度 | `GL_DEBUG_SEVERITY_HIGH`（`high`） | `GL_DEBUG_SEVERITY_MEDIUM`（`medium`） |
+
+三个字段要同时符合筛选条件。这条消息只符合类型要求，即使把严重程度提高到 `high`，来源仍然不符。这里的 ID 为 0，长度为 -1 表示消息以空字符结尾。切到 `All` 再按 **D**，会看到 `error message here`。切到 `High` 时这条消息被过滤掉。两次的第一个轮询结果都应该是 0，因为插入消息本身不会产生它所描述的 API 错误。
 
 如果你正在利用其它使用调试输出的程序或OpenGL代码进行开发，这会非常有用。其它的开发者能快速了解你的 OpenGL 代码中**报告出来的**问题。
 

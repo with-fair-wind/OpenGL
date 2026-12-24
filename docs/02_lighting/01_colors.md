@@ -73,6 +73,26 @@ void main()
 因为我们还要创建一个表示灯（光源）的立方体，所以我们还要为这个灯创建一个专门的 VAO。当然我们也可以让这个灯和其它物体使用同一个 VAO，简单地对它的 model（模型）矩阵做一些变换就好了，然而接下来的教程中我们会频繁地对顶点数据和属性指针做出修改，我们并不想让这些修改影响到灯（我们只关心灯的顶点位置），因此有必要为灯创建一个新的 VAO（逐字取自示例）：
 
 ```cpp
+    // OpenGL: 为箱子和灯分别申请顶点数组名称。
+    glGenVertexArrays(1, &cube_vao);
+    glGenVertexArrays(1, &light_vao);
+    // OpenGL: 两套顶点数组共用一个顶点缓冲。
+    glGenBuffers(1, &vbo);
+
+    // OpenGL: 选择这次上传的目标缓冲。
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    // OpenGL: 一次上传静态顶点，大小参数以字节计。
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                 vertices.data(), GL_STATIC_DRAW);
+
+    // OpenGL: 后续属性配置记录在当前 VAO 中。
+    glBindVertexArray(cube_vao);
+    // OpenGL: 记录当前位置属性的格式、字节步长和 VBO 关联。
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * static_cast<GLsizei>(sizeof(float)),
+                          nullptr);
+    // OpenGL: 允许绘制时从缓冲读取位置属性。
+    glEnableVertexAttribArray(0);
+
     // OpenGL: 光源小立方体复用同一个 VBO，只是绑定到另一个 VAO，方便独立绘制。
     glBindVertexArray(light_vao);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * static_cast<GLsizei>(sizeof(float)),
@@ -80,7 +100,9 @@ void main()
     glEnableVertexAttribArray(0);
 ```
 
-灯立方体复用箱子的 VBO。顶点数据已经上传过了，不需要再传一份，只需要另一个 VAO 记录怎样从这个缓冲中读取位置。
+灯立方体复用箱子的 VBO。调用 `glVertexAttribPointer` 时，OpenGL 把当时绑定在 `GL_ARRAY_BUFFER` 上的缓冲与属性 0 关联起来，记录在当前 VAO 中。切换到 `light_vao` 时这个缓冲仍然绑定着，所以可以再记录一次关联，无须重复上传。
+
+两套 VAO 各自保存属性配置。以后只给箱子启用法线属性，不会让灯也启用它。不过，如果把共享 VBO 改成位置和法线交错排列，每个顶点从 3 个浮点数变成 6 个，两个 VAO 的位置步长就都得更新。
 
 现在我们已经创建了表示灯和被照亮的物体箱子，只需要再定义一个片段着色器（逐字取自示例）：
 
@@ -129,6 +151,28 @@ void main()
     light_model = glm::translate(light_model, light_position);
     light_model = glm::scale(light_model, glm::vec3{0.2F});
 ```
+
+每个视口都要画两次。下面这段开始前，程序已经选中箱子的着色器程序并上传了颜色和矩阵。先让箱子的 VAO 提供 36 个顶点，组成 12 个三角形，再切换到灯的程序和 VAO，绘制同一组顶点。
+
+```cpp
+            glBindVertexArray(cube_vao);
+            // OpenGL: 每三个顶点组成一个三角形，立方体共有十二个三角形。
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+
+            glUseProgram(light_program);
+            glUniform3fv(glGetUniformLocation(light_program, "light_color"), 1,
+                         glm::value_ptr(light_color));
+            glUniformMatrix4fv(glGetUniformLocation(light_program, "model"), 1, GL_FALSE,
+                               glm::value_ptr(light_model));
+            glUniformMatrix4fv(glGetUniformLocation(light_program, "view"), 1, GL_FALSE,
+                               glm::value_ptr(view));
+            glUniformMatrix4fv(glGetUniformLocation(light_program, "projection"), 1, GL_FALSE,
+                               glm::value_ptr(projection));
+            glBindVertexArray(light_vao);
+            glDrawArrays(GL_TRIANGLES, 0, 36);
+```
+
+两个程序各自保存 uniform 的值。即使观察矩阵和投影矩阵相同，也要分别传给两个程序。灯使用自己的模型矩阵，因而这次绘制会得到位于光源处的小立方体。
 
 如果一切顺利，原文教程的运行效果如下图所示：
 
