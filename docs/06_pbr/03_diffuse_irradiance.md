@@ -133,12 +133,18 @@ struct hdr_deleter {
 /** @brief RGBE 解码为线性浮点数据；翻转只作用于本次 HDR 读取。 */
 GLuint load_hdr(gpu_resources& resources, const char* relative) {
     const auto path{asset_path(relative)};
+    const auto filename{path.string()};
+    // stb_image: stbi_loadf 也会把普通图片转为浮点数，先确认文件有 Radiance HDR 签名。
+    if (stbi_is_hdr(filename.c_str()) == 0) {
+        std::cerr << "Cannot open or identify Radiance HDR image: " << path << '\n';
+        return 0U;
+    }
     int width{0};
     int height{0};
     int channels{0};
     stbi_set_flip_vertically_on_load(1);
     const std::unique_ptr<float, hdr_deleter> pixels{
-        stbi_loadf(path.string().c_str(), &width, &height, &channels, STBI_rgb)};
+        stbi_loadf(filename.c_str(), &width, &height, &channels, STBI_rgb)};
     stbi_set_flip_vertically_on_load(0);
     if (!pixels) {
         std::cerr << "HDR load failed: " << path << '\n';
@@ -159,6 +165,8 @@ GLuint load_hdr(gpu_resources& resources, const char* relative) {
     return texture;
 }
 ```
+
+**浮点返回值只能说明输出类型。** `stbi_loadf` 也能读取普通 PNG，并把像素转换成浮点数。例如，把一张 PNG 的扩展名改成 `.hdr`，转换后的数据仍然缺少原场景中已经丢失的高光层次。因此这里先用 `stbi_is_hdr` 检查文件签名。签名正确的文件也可能损坏，随后仍要检查解码结果。
 
 通过 `stbi_loadf` 读取 HDR 图像后，得到的是一组浮点数。本例显式请求 `STBI_rgb`，所以每个像素有三个浮点分量。上传时，`GL_FLOAT` 描述 CPU 数据的类型，`GL_RGB16F` 则给 OpenGL 纹理选择每通道 16 位的浮点存储。到这一步，我们已将等距柱状投影的 HDR 环境图保存为一张二维浮点纹理。[stb_image 的浮点加载接口](https://github.com/nothings/stb/blob/master/stb_image.h)
 

@@ -8,7 +8,6 @@ target_link_libraries(
         glad::glad
         glfw
         glm::glm-header-only
-        stb::stb
         assimp::assimp
 )
 

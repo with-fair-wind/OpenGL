@@ -817,6 +817,8 @@ uniform sampler2D brdf_lut;
 
 ![](../img/06/04/ibl_specular_result_different_environments.png)
 
+本例与[漫反射辐照度](03_diffuse_irradiance.md#hdr-和-stb_imageh)一样，先检查每张全景图的 Radiance HDR 签名，再解码浮点像素。任一文件无法识别或解码时，程序会报告路径并停止初始化。
+
 本仓库第 10 页使用相同的参数球阵列、相机和四个点光源。左边是阁楼，右边是摄影棚。两边分别换上相应的天空盒、辐照度图和预过滤贴图，共用同一张 BRDF 积分贴图。第 11、12 页也沿用这两个环境。
 
 ![本仓库第 10 页实测，相同参数球阵列，左侧阁楼、右侧摄影棚](../img/06/04/local_environments.png)

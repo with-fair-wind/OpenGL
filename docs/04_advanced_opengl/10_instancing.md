@@ -184,7 +184,7 @@ void main()
 
 为了展示实例化渲染的作用，我们首先会**不使用**实例化渲染，来渲染小行星环绕行星的场景。
 
-上游的[行星资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/planet.rar)与[岩石资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/rock.rar)保留为附加资源。我们沿用[模型加载](../03_model_loading/01_assimp.md)一章的处理方法。本仓库使用自制 `planet.obj` 和 `rock.obj`，仍通过 Assimp 实际读取索引网格、递归处理节点、上传法线，而不是拿二维四边形充当小行星。几何外观较简单，实例化步骤与多 mesh 的 VAO 配置都保留。
+上游的[行星资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/planet.rar)与[岩石资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/rock.rar)保留为附加资源。我们沿用[模型加载](../03_model_loading/01_assimp.md)一章的处理方法。本仓库使用自制 `planet.obj` 和 `rock.obj`，通过 Assimp 读取索引网格、递归处理节点并上传法线。行星和岩石的颜色由着色器计算，因此本例无需读取纹理。几何外观较简单，实例化步骤与多 mesh 的 VAO 配置都保留。
 
 ```cpp
     const GLuint asteroid_program{

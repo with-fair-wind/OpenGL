@@ -811,12 +811,18 @@ struct hdr_deleter {
 /** @brief RGBE 解码为线性浮点数据；翻转只作用于本次 HDR 读取。 */
 GLuint load_hdr(gpu_resources& resources, const char* relative) {
     const auto path{asset_path(relative)};
+    const auto filename{path.string()};
+    // stb_image: stbi_loadf 也会把普通图片转为浮点数，先确认文件有 Radiance HDR 签名。
+    if (stbi_is_hdr(filename.c_str()) == 0) {
+        std::cerr << "Cannot open or identify Radiance HDR image: " << path << '\n';
+        return 0U;
+    }
     int width{0};
     int height{0};
     int channels{0};
     stbi_set_flip_vertically_on_load(1);
     const std::unique_ptr<float, hdr_deleter> pixels{
-        stbi_loadf(path.string().c_str(), &width, &height, &channels, STBI_rgb)};
+        stbi_loadf(filename.c_str(), &width, &height, &channels, STBI_rgb)};
     stbi_set_flip_vertically_on_load(0);
     if (!pixels) {
         std::cerr << "HDR load failed: " << path << '\n';

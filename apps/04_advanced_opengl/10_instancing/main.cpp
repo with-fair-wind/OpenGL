@@ -9,12 +9,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <cstring>
 #include <filesystem>
 #include <iostream>
-#include <memory>
 #include <random>
-#include <string>
 #include <vector>
 
 #include <glad/glad.h>
@@ -26,9 +23,6 @@
 #include <glm/gtc/type_ptr.hpp>
 
 // clang-format off
-#define STB_IMAGE_IMPLEMENTATION
-#include <stb_image.h>
-
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
@@ -345,13 +339,8 @@ void main() {
 #ifndef OPENGL_LAB_ASSET_ROOT
 #define OPENGL_LAB_ASSET_ROOT "."
 #endif
-/** @brief stb_image 返回的 CPU 图像在上传后立即释放。 */
-struct stbi_image_deleter {
-    void operator()(unsigned char* pixels) const {
-        stbi_image_free(pixels);
-    }
-};
-/** @brief 纹理路径由编译期资源根定位，不依赖启动目录。 */
+
+/** @brief 模型路径由编译期资源根定位，不依赖启动目录。 */
 std::filesystem::path asset_path(const char* relative) {
     return std::filesystem::path{OPENGL_LAB_ASSET_ROOT} / relative;
 }
