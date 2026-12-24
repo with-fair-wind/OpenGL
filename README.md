@@ -20,14 +20,16 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [04 高级 OpenGL](docs/04_advanced_opengl/README.md) | 11 | 11 | 11 | 48 | [第 8–10 批](docs/04_advanced_opengl/coverage.md) |
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) |
-| [07 实战](docs/07_in_practice/README.md) | 14 | 13 | 13 | 12 | [第 23–35 批](docs/07_in_practice/coverage.md) |
-| **合计** | **59** | **53** | **57** | **174** | 第 1–34 批已提交 |
+| [07 实战](docs/07_in_practice/README.md) | 15 | 13 | 13 | 12 | [第 23–36 批](docs/07_in_practice/coverage.md) |
+| **合计** | **60** | **53** | **57** | **174** | 第 1–35 批已提交 |
 
 入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照。《渲染精灵》的第 2、3 页也是左右对照。《碰撞检测》的四份布局和三幅砖角特写各计一页，《碰撞处理》的粘板对照计一页，合计 174 页。入门章有独立的切换方式，不计入页数。
 
-第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)、[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)、[《粒子》](docs/07_in_practice/10_particles.md)、[《后期处理》](docs/07_in_practice/11_postprocessing.md)、[《道具》](docs/07_in_practice/12_powerups.md)、[《音效》](docs/07_in_practice/13_audio.md)和[《渲染文本》](docs/07_in_practice/14_render_text.md)。《Breakout》是系列引言，《准备工作》《关卡》《球》《粒子》《后期处理》《道具》《音效》和《渲染文本》均为单幅画面。余下的《结语》见[底本盘点](docs/07_in_practice/coverage.md#篇目与案例)。
+第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)、[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)、[《粒子》](docs/07_in_practice/10_particles.md)、[《后期处理》](docs/07_in_practice/11_postprocessing.md)、[《道具》](docs/07_in_practice/12_powerups.md)、[《音效》](docs/07_in_practice/13_audio.md)、[《渲染文本》](docs/07_in_practice/14_render_text.md)和[《结语》](docs/07_in_practice/15_final_thoughts.md)。《Breakout》和《结语》分别是系列引言和回顾，均无独立程序。《准备工作》《关卡》《球》《粒子》《后期处理》《道具》《音效》和《渲染文本》均为单幅画面。
 
 ### 验证范围
+
+**第 36 批实战**　[结语](docs/07_in_practice/coverage.md#结语验证)保留五项自选优化练习。临时副本核对了第一关的重复纹理绑定与画面一致性。全章 15 篇均有正文，内容与实现仍待分别验收。
 
 **第 35 批实战**　[渲染文本](docs/07_in_practice/coverage.md#渲染文本验证)已在 MinGW GCC Debug 和 Release 验证选关、失球、获胜和重新开始。画面与缺文件路径另用临时副本核对。
 
