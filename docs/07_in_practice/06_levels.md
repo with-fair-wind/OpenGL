@@ -92,7 +92,8 @@ private:
 ```cpp
 void game_level::load(const std::filesystem::path& file, float width, float height,
                       const resource_manager& resources) {
-    std::ifstream input{file};
+    // Windows: 让解析器检查 Ctrl+Z，避免把文件前半段误当成完整关卡。
+    std::ifstream input{file, std::ios::binary};
     if (!input)
         throw std::runtime_error{"Cannot open level: " + file.string()};
     tile_grid tiles;
@@ -126,6 +127,10 @@ void game_level::load(const std::filesystem::path& file, float width, float heig
 ```
 
 一行对应矩阵的一行。`std::from_chars` 会指出数字解析在哪里停下。假如读到 `2a`，只得到开头的 `2` 还不能算成功，必须检查是否读到了这一项的末尾。空文件、空行和长短不一的行也会使加载失败，这样后面才能安全地用第一行的列数计算格宽。
+
+**通过行宽检查的矩阵也可能只读了一半。** 假设第一行是 `2 2`，第二行是 `3 3`，紧跟着一个 Ctrl+Z 字节和 ` 4`。在 Windows 上，如果[文本模式](04_setting_up.md#资源管理)把 Ctrl+Z 当成文件结尾，程序就会得到两行两列的矩阵，漏掉末尾的内容。用二进制模式读入后，第二行的第二项包含非数字字节，`load` 会报告第 2 行第 2 列。这里的列按矩阵项计数。
+
+按 C 清除普通砖，再按 R 重读关卡。如果读取失败，程序会保留原先的砖块状态，标题显示 `Reload failed`。修好文件后再按 R，才会用新矩阵重建关卡。
 
 被加载后的`tiles`数据被传递到`game_level`的`init`函数：
 

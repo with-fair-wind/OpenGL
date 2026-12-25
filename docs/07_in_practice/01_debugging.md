@@ -425,7 +425,11 @@ void filter(const channel& log, bool high_only) {
 
 一个经常使用的技巧就是将着色器程序中所有相关的变量直接发送到片段着色器的输出通道，以评估它们。通过直接输出着色器变量到输出颜色通道，我们通常可以通过观察视觉结果来获取有用的信息。比如说，如果我们想要检查一个模型的法向量是否正确，我们可以把它们（可以是变换过的也可以是没有变换过的）从顶点着色器传递到片段着色器中，在片段着色器中我们会用以下这种方式输出法向量：
 
-切到第 2 页。这里显示的是仓库自制的[徒步背包](../../assets/models/trail_pack/README.md)。Assimp 已把节点变换应用到顶点，模型没有再做额外的变换。两边使用同一对着色器，下面先看顶点阶段。
+切到第 2 页。这里显示的是仓库自制的[徒步背包](../../assets/models/trail_pack/README.md)。Assimp 已把节点变换应用到顶点，模型没有再做额外的变换。
+
+**排查法线之前，先确定哪些图元会被绘制。** 如果 OBJ 中还保存了辅助点线，[Assimp 的三角化步骤](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)会保留它们。`load_pack` 用 `aiProcess_SortByPType` 将不同图元分组，跳过点线，再检查三角形网格有没有法线。这样，辅助线缺少法线不会妨碍观察背包。如果文件中只有点线，程序会明确报告找不到三角形。若三角形本身没有法线，程序报告缺少法线和模型路径，方便回到模型文件检查。
+
+两边使用同一对着色器，下面先看顶点阶段。
 
 ```glsl
 #version 330 core
@@ -547,6 +551,8 @@ void resize(resources& gpu, int width, int height) {
     glBindRenderbuffer(GL_RENDERBUFFER, gpu.depth);
     // OpenGL: 深度存储与颜色纹理使用相同的像素尺寸。
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
+    // OpenGL: 后面按名称附加深度缓冲，无需保持渲染缓冲绑定。
+    glBindRenderbuffer(GL_RENDERBUFFER, 0U);
     // OpenGL: 重新建立读写目标并检查附件是否完整。
     glBindFramebuffer(GL_FRAMEBUFFER, gpu.fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gpu.normal_texture,
@@ -627,9 +633,13 @@ void display_texture(const resources& gpu, bool preview) {
 
 什么时候调用这个函数呢？先看 `render` 的最后一个分支。画完背包之后，重新绑定默认帧缓冲，关掉深度测试，然后先画主画面，再画右上角的预览。前两页直接绘制到默认帧缓冲。
 
+从第 3 页按空格回到第 1 页，为什么可以直接清屏？`resize` 在检查完附件后恢复默认帧缓冲，第 3 页也在显示纹理前切回默认帧缓冲。因此前两页不需要每帧再绑定一次 0。如果在调试回调中反复看到重复绑定的性能提示，可以先检查每次绘制结束时留下的状态。是否报告这类提示取决于驱动。
+
 ```cpp
 void render(const resources& gpu, int page, bool back) {
-    glBindFramebuffer(GL_FRAMEBUFFER, page == 2 ? gpu.fbo : 0U);
+    // OpenGL: resize 和上一帧结束时都已恢复默认帧缓冲，只有第三页需要切换目标。
+    if (page == 2)
+        glBindFramebuffer(GL_FRAMEBUFFER, gpu.fbo);
     glEnable(GL_DEPTH_TEST);
     // OpenGL: 离屏背景的 alpha 为 0，不能拿背景去解码法线。
     glClearColor(0.05F, 0.07F, 0.11F, page == 2 ? 0.0F : 1.0F);

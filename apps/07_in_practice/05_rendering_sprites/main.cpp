@@ -5,6 +5,7 @@
  */
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -13,7 +14,6 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -47,19 +47,30 @@ void leave_errors_pending(const char*, void*, int, ...) {}
 
 /** @brief 保留 GLSL 行边界，以便编译日志中的行号能定位到源文件。 */
 std::string read_source(const std::filesystem::path& path) {
-    std::ifstream input{path};
+    // Windows: 用二进制模式读取，避免 Ctrl+Z 被当成文件结尾。
+    std::ifstream input{path, std::ios::binary};
     if (!input.is_open()) {
         throw std::runtime_error{"Cannot open shader: " + path.string()};
     }
-    std::ostringstream source;
+    std::string source;
     std::string line;
+    std::size_t line_number{};
     while (std::getline(input, line)) {
-        source << line << '\n';
+        ++line_number;
+        // OpenGL: glShaderSource 使用零结尾字符串，内嵌 NUL 会截断后面的源码。
+        if (line.contains('\0') || line.contains('\x1A')) {
+            throw std::runtime_error{path.string() + ": invalid shader byte at line " +
+                                     std::to_string(line_number)};
+        }
+        if (line.ends_with('\r'))
+            line.pop_back();
+        source += line;
+        source += '\n';
     }
-    if (input.bad() || !input.eof() || !source) {
-        throw std::runtime_error{"Cannot read shader: " + path.string()};
+    if (input.bad() || !input.eof() || source.empty()) {
+        throw std::runtime_error{"Empty or unreadable shader: " + path.string()};
     }
-    return source.str();
+    return source;
 }
 
 /** @brief 管理链接后的程序。输入是已读入内存的着色器源码。 */

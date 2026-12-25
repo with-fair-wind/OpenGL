@@ -449,15 +449,18 @@ std::vector<vertex> load_pack() {
     const auto path{std::filesystem::path{OPENGL_LAB_ASSET_ROOT} /
                     "models/trail_pack/trail_pack.obj"};
     Assimp::Importer importer{};
-    // Assimp: 合并到同一世界空间，展开三角形后无需保留场景指针。
-    const aiScene* scene{
-        importer.ReadFile(path.string(), aiProcess_Triangulate | aiProcess_PreTransformVertices)};
+    // Assimp: 三角化保留点线。按图元分组后，只对要绘制的三角形检查法线。
+    constexpr unsigned int flags{aiProcess_Triangulate | aiProcess_SortByPType |
+                                 aiProcess_PreTransformVertices};
+    const aiScene* scene{importer.ReadFile(path.string(), flags)};
     if (!scene || !scene->HasMeshes()) {
         throw std::runtime_error{"Cannot load " + path.string() + ": " + importer.GetErrorString()};
     }
     std::vector<vertex> vertices{};
     for (unsigned int i{0U}; i < scene->mNumMeshes; ++i) {
         const aiMesh& mesh{*scene->mMeshes[i]};
+        if ((mesh.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U)
+            continue;
         if (!mesh.HasNormals()) {
             throw std::runtime_error{"Missing normals in " + path.string()};
         }
@@ -474,8 +477,9 @@ std::vector<vertex> load_pack() {
             }
         }
     }
-    if (vertices.empty() ||
-        vertices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
+    if (vertices.empty())
+        throw std::runtime_error{"No triangle faces in " + path.string()};
+    if (vertices.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
         throw std::runtime_error{"Invalid vertex count in " + path.string()};
     }
     return vertices;
@@ -545,6 +549,8 @@ void resize(resources& gpu, int width, int height) {
     glBindRenderbuffer(GL_RENDERBUFFER, gpu.depth);
     // OpenGL: 深度存储与颜色纹理使用相同的像素尺寸。
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
+    // OpenGL: 后面按名称附加深度缓冲，无需保持渲染缓冲绑定。
+    glBindRenderbuffer(GL_RENDERBUFFER, 0U);
     // OpenGL: 重新建立读写目标并检查附件是否完整。
     glBindFramebuffer(GL_FRAMEBUFFER, gpu.fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gpu.normal_texture,
@@ -639,7 +645,9 @@ void display_texture(const resources& gpu, bool preview) {
 
 /** @brief 第三页先存法线，再分别绘制光照和右上角的诊断小窗。 */
 void render(const resources& gpu, int page, bool back) {
-    glBindFramebuffer(GL_FRAMEBUFFER, page == 2 ? gpu.fbo : 0U);
+    // OpenGL: resize 和上一帧结束时都已恢复默认帧缓冲，只有第三页需要切换目标。
+    if (page == 2)
+        glBindFramebuffer(GL_FRAMEBUFFER, gpu.fbo);
     glEnable(GL_DEPTH_TEST);
     // OpenGL: 离屏背景的 alpha 为 0，不能拿背景去解码法线。
     glClearColor(0.05F, 0.07F, 0.11F, page == 2 ? 0.0F : 1.0F);

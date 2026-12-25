@@ -8,7 +8,7 @@
 
 ## 待验收项
 
-- **[第 45 批 PBR 章验收](#第-45-批-pbr-章验收)**　复核 4 篇的底本映射、图序和代码摘录，实测 3 个目标、22 页及近景。整章译义、推导深度和最终显示效果仍待人工确认。
+- **[第 45 批 PBR 章验收](#第-45-批-pbr-章验收)**　已提交（[`fc9cd87`](https://github.com/with-fair-wind/OpenGL/commit/fc9cd87a96e82081ba77c38e0d5f2ad6fac7b6af)）。复核 4 篇的底本映射、图序和代码摘录，实测 3 个目标、22 页及近景。整章译义、推导深度和最终显示效果仍待人工确认。
 - **[第 39 批全量回归](#第-39-批全量回归)**　已提交（[`a9cfe72`](https://github.com/with-fair-wind/OpenGL/commit/a9cfe72ea14194c4755561a9cce27f7dfb31c813)）。已核对本机两种配置的窗口和选定交互。画面语义和教程内容仍待人工验收。
 - **[第 38 批源码与资源复审](#第-38-批源码与资源复审)**　已提交（[`aff1fe8`](https://github.com/with-fair-wind/OpenGL/commit/aff1fe8b04c2b28fd8c8d0ea967cd3cc9b7bf8ed)）。两套 MinGW GCC 配置均构建通过。[本批核对范围](../../README.md#第-38-批源码与资源核对范围)不含整章交互和画面验收。
 - **[第 37 批内容复审](#第-37-批内容复审)**　已提交（[`7e6f07a`](https://github.com/with-fair-wind/OpenGL/commit/7e6f07a1496c9d0b53ca296eda92207ab21d902c)）。已核对底本结构、图序与源码摘录。正文、译注和案例适配仍待逐项人工验收。[构建核对](../../README.md#验证范围)覆盖 Debug 和 Release，本批未运行示例。

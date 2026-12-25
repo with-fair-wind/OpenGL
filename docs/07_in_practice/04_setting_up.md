@@ -176,6 +176,42 @@ GLFW 只出现在窗口和输入这一侧。它提供的按键编号在回调里
     std::map<std::string, texture_2d> textures;
 ```
 
+**文件中的源码要完整地送到编译器。** 假设在一段正确的着色器后面又写了一行错误的代码，但编译器始终没有报错。排查时可以从文件和内存两端检查这行代码有没有到达驱动。
+
+- 读文件时，Windows 的[文本模式](https://learn.microsoft.com/en-us/cpp/c-runtime-library/file-translation-constants?view=msvc-170)可能把 Ctrl+Z（`0x1A`）当成文件结尾。`read_source` 用二进制模式读取，再把 CRLF 和 LF 行尾统一为换行符。
+- 提交源码时，本例调用 `glShaderSource` 的最后一个参数是 `nullptr`。按 [OpenGL 3.3 Core 规范](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)中 `ShaderSource` 的约定，字符串到第一个零字节结束。文件中间的 NUL（`0x00`）会使后面的内容无法送达编译器。
+
+因此，本例的 `read_source` 遇到这两个字节会直接报告文件路径和行号。空文件也会在编译前报错。普通 GLSL 语法错误仍然交给编译器诊断。
+
+```cpp
+std::string read_source(const std::filesystem::path& path) {
+    // Windows: 用二进制模式读取，避免 Ctrl+Z 被当成文件结尾。
+    std::ifstream input{path, std::ios::binary};
+    if (!input.is_open()) {
+        throw std::runtime_error{"Cannot open shader: " + path.string()};
+    }
+    std::string source;
+    std::string line;
+    std::size_t line_number{};
+    while (std::getline(input, line)) {
+        ++line_number;
+        // OpenGL: glShaderSource 使用零结尾字符串，内嵌 NUL 会截断后面的源码。
+        if (line.contains('\0') || line.contains('\x1A')) {
+            throw std::runtime_error{path.string() + ": invalid shader byte at line " +
+                                     std::to_string(line_number)};
+        }
+        if (line.ends_with('\r'))
+            line.pop_back();
+        source += line;
+        source += '\n';
+    }
+    if (input.bad() || !input.eof() || source.empty()) {
+        throw std::runtime_error{"Empty or unreadable shader: " + path.string()};
+    }
+    return source;
+}
+```
+
 先检查名字是否已经使用过。如果有，就返回先前加载的对象。如果没有，就用 `read_source` 读入文件。在映射表里直接构造 `shader`，构造成功才会留下新条目。
 
 ```cpp
