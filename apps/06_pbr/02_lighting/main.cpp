@@ -577,7 +577,9 @@ vec3 material_normal() {
     // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
     vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
-    if (abs(determinant) < 0.0000001) return n;
+    // GLSL: 放大时两个 UV 导数一起变小，用较长导数的长度平方衡量相对退化程度。
+    float uv_scale_squared = max(dot(st1, st1), dot(st2, st2));
+    if (abs(determinant) <= 1e-7 * uv_scale_squared) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
     vec3 bitangent = (-q1 * st2.x + q2 * st1.x) / determinant;
     tangent -= n * dot(n, tangent);

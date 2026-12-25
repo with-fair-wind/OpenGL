@@ -75,6 +75,10 @@ Windows、MinGW GCC Debug、NVIDIA GTX 1660。第 02–04 篇分别是第 16–1
 | [04/local_materials.png](04/local_materials.png) | 第 04 篇 11/12，双环境五材质球 |
 | [04/local_model.png](04/local_model.png) | 第 04 篇 12/12，双环境六部件雕塑 |
 
+### 第 45 批近景
+
+[光照第 5 页近景](02/local_normal_close.png) 取自 Windows 上的 MinGW GCC Release 正式窗口。将客户区调至 640×320，按 R 复位后用滚轮将视野从 45° 缩至 10°。左侧保留几何法线，右侧启用锈铁法线贴图。详见[近景对照记录](../../06_pbr/coverage.md#第-45-批-pbr-章验收)。
+
 ### 第 04 篇旧版截图
 
 以下文件来自旧版程序输出的 RGB PPM，无损转换为 PNG 后保留备查。旧模式编号与当前页码的对应关系见[第 18 批验证记录](../../06_pbr/coverage.md#第-04-篇实现与验证)。

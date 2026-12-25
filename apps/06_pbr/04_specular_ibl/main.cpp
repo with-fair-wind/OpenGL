@@ -488,13 +488,17 @@ mesh make_sphere(gpu_resources& resources) {
     return upload_mesh(resources, vertices);
 }
 
+/** @brief 数组下标同时决定贴图加载顺序、材质球排列和雕塑网格的材质索引。 */
+constexpr std::array<std::string_view, 5> material_names{"rusted_iron", "gold", "grass", "plastic",
+                                                         "wall"};
+
 /** @brief 五张独立纹理分别编码颜色、法线、金属度、粗糙度与 AO。 */
 struct material_maps {
     std::array<GLuint, 5> textures{};
 };
 
 /** @brief 仅反照率使用硬件 sRGB 解码；其余四张均为线性数据。 */
-material_maps load_material(gpu_resources& resources, const char* name) {
+material_maps load_material(gpu_resources& resources, std::string_view name) {
     constexpr std::array<const char*, 5> files{"albedo.png", "normal.png", "metallic.png",
                                                "roughness.png", "ao.png"};
     material_maps result{};
@@ -630,7 +634,9 @@ vec3 material_normal() {
     // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
     vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
-    if (abs(determinant) < 0.0000001) return n;
+    // GLSL: 放大时两个 UV 导数一起变小，用较长导数的长度平方衡量相对退化程度。
+    float uv_scale_squared = max(dot(st1, st1), dot(st2, st2));
+    if (abs(determinant) <= 1e-7 * uv_scale_squared) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
     vec3 bitangent = (-q1 * st2.x + q2 * st1.x) / determinant;
     tangent -= n * dot(n, tangent);
@@ -1187,25 +1193,34 @@ bool upload_model_node(gpu_resources& resources, const aiScene& scene, const aiN
                           m.a3, m.b3, m.c3, m.d3, m.a4, m.b4, m.c4, m.d4};
     const glm::mat4 transform{parent * local};
     const glm::mat3 normal_transform{glm::transpose(glm::inverse(glm::mat3{transform}))};
-    constexpr std::array<std::string_view, 5> material_names{"rusted_iron", "gold", "grass",
-                                                             "plastic", "wall"};
     for (unsigned int i{0U}; i < node.mNumMeshes; ++i) {
         const aiMesh& source{*scene.mMeshes[node.mMeshes[i]]};
-        if (!source.HasNormals() || !source.HasTextureCoords(0))
+        if ((source.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U) {
+            continue;
+        }
+        if (!source.HasNormals() || !source.HasTextureCoords(0)) {
+            std::cerr << "PBR mesh requires normals and UVs: " << source.mName.C_Str() << '\n';
             return false;
+        }
         aiString name{};
-        if (scene.mMaterials[source.mMaterialIndex]->Get(AI_MATKEY_NAME, name) != AI_SUCCESS)
+        if (scene.mMaterials[source.mMaterialIndex]->Get(AI_MATKEY_NAME, name) != AI_SUCCESS) {
+            std::cerr << "Missing PBR material name for mesh: " << source.mName.C_Str() << '\n';
             return false;
+        }
         const auto found{std::ranges::find(material_names, std::string_view{name.C_Str()})};
         if (found == material_names.end()) {
-            std::cerr << "Unknown PBR material: " << name.C_Str() << '\n';
+            std::cerr << "Unknown PBR material: " << name.C_Str() << " for mesh "
+                      << source.mName.C_Str() << '\n';
             return false;
         }
         std::vector<vertex> vertices{};
         for (unsigned int f{0U}; f < source.mNumFaces; ++f) {
             const aiFace& face{source.mFaces[f]};
-            if (face.mNumIndices != 3U)
+            if (face.mNumIndices != 3U) {
+                std::cerr << "Expected triangle: " << source.mName.C_Str() << ", face " << f
+                          << '\n';
                 return false;
+            }
             for (unsigned int c{0U}; c < 3U; ++c) {
                 const unsigned int index{face.mIndices[c]};
                 const auto& p{source.mVertices[index]};
@@ -1232,16 +1247,24 @@ bool upload_model_node(gpu_resources& resources, const aiScene& scene, const aiN
 std::vector<material_mesh> load_pbr_model(gpu_resources& resources) {
     Assimp::Importer importer{};
     const auto path{asset_path("models/pbr_sculpture/sculpture.obj")};
-    const aiScene* scene{
-        importer.ReadFile(path.string(), aiProcess_Triangulate | aiProcess_GenSmoothNormals)};
+    // Assimp: 三角化会保留点和线，按图元分组才能在检查材质和 UV 前跳过辅助几何。
+    constexpr unsigned int flags{aiProcess_Triangulate | aiProcess_SortByPType |
+                                 aiProcess_GenSmoothNormals};
+    const aiScene* scene{importer.ReadFile(path.string(), flags)};
     if (scene == nullptr || scene->mRootNode == nullptr ||
         (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U) {
         std::cerr << "PBR model load failed: " << path << ": " << importer.GetErrorString() << '\n';
         return {};
     }
     std::vector<material_mesh> result{};
-    if (!upload_model_node(resources, *scene, *scene->mRootNode, glm::mat4{1.0F}, result))
+    if (!upload_model_node(resources, *scene, *scene->mRootNode, glm::mat4{1.0F}, result)) {
+        std::cerr << "Failed to prepare PBR model: " << path << '\n';
         return {};
+    }
+    if (result.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
+        return {};
+    }
     std::cout << "PBR meshes: " << result.size() << '\n';
     return result;
 }
@@ -1370,7 +1393,7 @@ bool draw_preview(comparison subject, bool left, const shader_program& sky,
 /** @brief 两侧共用几何与材质，只按页切换光照、查找表权重或环境。 */
 void draw_scene(comparison subject, bool left, const shader_program& program,
                 const shader_program& sky, const mesh& cube, const mesh& sphere,
-                const std::array<material_maps, 5>& materials, std::span<const material_mesh> model,
+                std::span<const material_maps> materials, std::span<const material_mesh> model,
                 const glm::mat4& view, const glm::mat4& projection,
                 const std::array<environment_maps, 2>& environments, GLuint base_only,
                 GLuint brdf) {
@@ -1455,10 +1478,9 @@ int run(GLFWwindow* window) {
                             lut.id, difference.id})
         if (id == 0U)
             return EXIT_FAILURE;
-    constexpr std::array<const char*, 5> names{"rusted_iron", "gold", "grass", "plastic", "wall"};
-    std::array<material_maps, 5> materials{};
-    for (std::size_t i{0U}; i < names.size(); ++i) {
-        materials[i] = load_material(resources, names[i]);
+    std::array<material_maps, material_names.size()> materials{};
+    for (std::size_t i{0U}; i < materials.size(); ++i) {
+        materials[i] = load_material(resources, material_names[i]);
         if (std::ranges::any_of(materials[i].textures, [](GLuint id) { return id == 0U; }))
             return EXIT_FAILURE;
     }
@@ -1513,8 +1535,9 @@ int run(GLFWwindow* window) {
         const int size{std::min(width / 2, height)};
         const int left{(width - 2 * size) / 2};
         const int bottom{(height - size) / 2};
-        const glm::mat4 view{
-            glm::lookAt(camera_position, camera_position + camera_front, camera_up)};
+        // GLM/OpenGL: 先单独构造观察旋转，避免位置加减的舍入误差改变天空盒的采样方向。
+        const glm::mat4 rotation{glm::lookAt(glm::vec3{0.0F}, camera_front, camera_up)};
+        const glm::mat4 view{glm::translate(rotation, -camera_position)};
         const glm::mat4 projection{
             glm::perspective(glm::radians(field_of_view), 1.0F, 0.1F, 100.0F)};
         // OpenGL: 暗色背景同时覆盖视口之外的留白。
@@ -1525,7 +1548,7 @@ int run(GLFWwindow* window) {
         for (int side{0}; side < 2; ++side) {
             glViewport(left + side * size, bottom, size, size);
             const bool left_side{side == 0};
-            if (!draw_preview(subject, left_side, sky, difference, screen, cube, quad, view,
+            if (!draw_preview(subject, left_side, sky, difference, screen, cube, quad, rotation,
                               projection, environments[0].prefilter, base_only, brdf))
                 draw_scene(subject, left_side, program, sky, cube, sphere, materials, model, view,
                            projection, environments, base_only, brdf);

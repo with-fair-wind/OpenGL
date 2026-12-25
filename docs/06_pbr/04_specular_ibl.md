@@ -413,6 +413,14 @@ GLuint bake_specular(gpu_resources& resources, const capture_target& target, con
 
 ![本仓库第 2 页实测，第 2 级与第 4 级](../img/06/04/local_mips.png)
 
+在前四页按 W 前进，天空盒里的远景会停在原处。转动相机或滚动滚轮，看到的方向或范围才会改变。天空盒按方向采样，所以 `run` 先在原点构造观察旋转，传给 `draw_preview`。绘制场景中的物体还需要考虑观察位置，因而再乘上相机位移的逆变换。这样也避免了先把方向加到相机位置上、随后再相减造成的浮点舍入误差。
+
+```cpp
+        // GLM/OpenGL: 先单独构造观察旋转，避免位置加减的舍入误差改变天空盒的采样方向。
+        const glm::mat4 rotation{glm::lookAt(glm::vec3{0.0F}, camera_front, camera_up)};
+        const glm::mat4 view{glm::translate(rotation, -camera_position)};
+```
+
 ## 预过滤卷积的伪像
 
 当前的预过滤贴图可以在大多数情况下正常工作，不过你迟早会遇到几个与预过滤卷积直接相关的渲染问题。我将在这里列出最常见的一些问题，以及如何修复它们。
@@ -825,7 +833,24 @@ uniform sampler2D brdf_lut;
 
 好吧，这是一场长长的 PBR 冒险。有很多步骤可能会出错，所以如果遇到问题卡住，请仔细研究[球形场景](https://learnopengl.com/code_viewer_gh.php?code=src/6.pbr/2.2.1.ibl_specular/ibl_specular.cpp)或[带纹理的场景代码](https://learnopengl.com/code_viewer_gh.php?code=src/6.pbr/2.2.2.ibl_specular_textured/ibl_specular_textured.cpp)示例——也包括所有着色器，或者检查之后在评论中提问。
 
-第 12 页中，程序沿 Assimp 节点树应用变换，保留网格法线和 UV。OBJ 的材质名来自 MTL，名字与这五套 PBR 贴图之间的对应关系由应用指定。
+**雕塑有六个部件，为什么只加载五套材质？** 看看[雕塑 OBJ](../../assets/models/pbr_sculpture/sculpture.obj) 的 `usemtl` 和[材质文件](../../assets/models/pbr_sculpture/sculpture.mtl) 的 `newmtl`。底座用 `wall`，躯干用 `rusted_iron`，左右臂分别用 `plastic` 和 `grass`，头和天线都用 `gold`。第 11 页材质球的顺序和第 12 页查找材质时用的名字都来自同一张表。
+
+```cpp
+constexpr std::array<std::string_view, 5> material_names{"rusted_iron", "gold", "grass", "plastic",
+                                                         "wall"};
+```
+
+`run` 按表中顺序加载贴图。`upload_model_node` 沿 Assimp 节点树累积变换，从网格的 `mMaterialIndex` 找到场景材质，再按名称查表，把下标存入部件。这样即使调换 MTL 中材质声明的顺序，金色也仍然落在头和天线上。下面是 `draw_scene` 第 12 页绘制每个部件的循环。
+
+```cpp
+        for (const auto& part : model) {
+            bind_material(materials[part.material]);
+            draw_object(program, part.geometry,
+                        model_matrix({0.0F, 0.0F, 0.0F}, {1.0F, 1.0F, 1.0F}, 0.4F));
+        }
+```
+
+[Assimp 的三角化与图元分类](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h) 分两步处理。三角化后点和线仍可能存在，`aiProcess_SortByPType` 将其与三角形分开。程序跳过辅助点线，只对三角形网格检查法线、UV 和材质名。没有可绘制的三角形、缺少必要属性或找不到对应材质时，程序报告原因和模型路径，停止初始化。
 
 > **进阶（预计算复用）：** **BRDF LUT 与环境无关，预过滤 cubemap 与环境有关。** 修改 HDR 环境应重建对应环境卷积，修改 BRDF 或粗糙度约定则还可能需要重建 LUT。生产缓存的键应包含源文件与算法版本、尺寸、样本量、材质参数约定；仅复用同名文件不能保证有效。本例在启动时计算两套环境、只算一次 LUT，便于观察完整流程，离线缓存和局部探针仍留给后续。
 

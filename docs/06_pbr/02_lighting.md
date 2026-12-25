@@ -366,7 +366,9 @@ vec3 material_normal() {
     // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
     vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
-    if (abs(determinant) < 0.0000001) return n;
+    // GLSL: 放大时两个 UV 导数一起变小，用较长导数的长度平方衡量相对退化程度。
+    float uv_scale_squared = max(dot(st1, st1), dot(st2, st2));
+    if (abs(determinant) <= 1e-7 * uv_scale_squared) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
     vec3 bitangent = (-q1 * st2.x + q2 * st1.x) / determinant;
     tangent -= n * dot(n, tangent);
@@ -485,6 +487,10 @@ void bind_material(const material_maps& material) {
 
 法线贴图中的法线在切线空间里。这里用位置和纹理坐标的屏幕空间导数求出切线和副切线，将采样到的法线从 [0, 1] 还原到 [−1, 1]，再变换到世界空间。若纹理坐标退化或者切线过短，就沿用插值后归一化的几何法线。
 
+**放大纹理时，怎样区分正常的缩放和退化的 UV？** [`dFdx` 和 `dFdy`](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf) 给出纹理坐标随窗口坐标的变化率。放大球面后，一个像素覆盖的纹理范围变小。若两个导数都缩为原来的 $k$ 倍，它们张成的平行四边形面积就缩为原来的 $k^2$ 倍。即使两个方向仍然垂直，面积也可能小于固定阈值。
+
+这里把面积与较长导数的长度平方比较。两者随缩放乘上相同的因子，判定结果就能保持一致。两个导数都为零时，`<=` 也能在除法前拦住这个片段。`1e-7` 是本例的经验阈值，两个方向接近平行或长度相差悬殊时都会触发回退。只有判断大小时才取绝对值，求切线和副切线时仍用带符号的行列式。
+
 源码摘录：[`apps/06_pbr/02_lighting/main.cpp`](../../apps/06_pbr/02_lighting/main.cpp)。
 
 ```glsl
@@ -498,7 +504,9 @@ vec3 material_normal() {
     // GLSL: 在依赖片段数据的退化判断之前完成需要隐式导数的采样。
     vec3 sampled = texture(normal_map, vertex_in.tex_coord).xyz * 2.0 - 1.0;
     float determinant = st1.x * st2.y - st1.y * st2.x;
-    if (abs(determinant) < 0.0000001) return n;
+    // GLSL: 放大时两个 UV 导数一起变小，用较长导数的长度平方衡量相对退化程度。
+    float uv_scale_squared = max(dot(st1, st1), dot(st2, st2));
+    if (abs(determinant) <= 1e-7 * uv_scale_squared) return n;
     vec3 tangent = (q1 * st2.y - q2 * st1.y) / determinant;
     vec3 bitangent = (-q1 * st2.x + q2 * st1.x) / determinant;
     tangent -= n * dot(n, tangent);
@@ -534,6 +542,10 @@ vec3 material_normal() {
 第 5 页两侧使用相同的锈铁材质。左侧保留几何法线，右侧启用法线贴图。观察反光在锈斑边缘如何破碎，再看看球的外轮廓，法线贴图并没有挪动球面上的顶点。
 
 ![本仓库第 5 页实测，左侧几何法线，右侧启用锈铁法线贴图](../img/06/02/local_normal.png)
+
+按 R 复位，保持观察方向不变，向前滚动滚轮放大球面。对照下图右上方的锈斑，同一片亮斑在右侧分散成细小的反光点。再按 R 就能回到上图的视野。
+
+![本仓库第 5 页近景，10° 视野下左侧使用几何法线，右侧保留锈铁法线细节](../img/06/02/local_normal_close.png)
 
 相比起在网上找到的其他PBR渲染结果来说，尽管在视觉上不算是非常震撼，因为我们还没考虑到[基于图像的光照(IBL)](03_diffuse_irradiance.md)，但我们现在也算是有了一个基于物理的渲染器了。你会发现你的光照看起来更加真实了。
 
