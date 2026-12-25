@@ -371,7 +371,7 @@ cmake --build --preset mingw-gcc-debug
 .\build\mingw-gcc-debug\apps\01_getting_started\01_hello_window\01_getting_started__01_hello_window.exe
 ```
 
-> 说明：`conan install` 之后，仓库根目录会生成已被 gitignore 的 `CMakeUserPresets.json`，它是 Conan 自动生成的，负责把 Conan 的 toolchain 接入 CMake 配置流程，不需要手动修改。其他工具链（MSYS2 Clang、MSVC、clang-cl、VS2026）的完整命令见 `docs/build.md`。
+> `mingw-gcc-debug` 在仓库的 [CMakePresets.json](../../CMakePresets.json) 中指定了 Conan 工具链文件的路径。无需修改 Conan 生成的 `CMakeUserPresets.json`。其他工具链的完整命令见[构建指南](../build.md)。
 
 ### 运行效果与操作
 

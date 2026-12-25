@@ -67,7 +67,7 @@ void main()
  * @param height 新帧缓冲高度，单位为物理像素。
  */
 void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    // OpenGL: 窗口尺寸变化时同步视口，避免颜色三角形被裁剪或拉伸。
+    // OpenGL: 让 NDC 覆盖整个帧缓冲，三角形的像素宽高比随视口变化。
     glViewport(0, 0, width, height);
 }
 
@@ -179,7 +179,6 @@ int main() {
     }
 
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
@@ -188,7 +187,13 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    glViewport(0, 0, window_width, window_height);
+    // GLFW: 回调内会调用 glViewport，须等 GLAD 加载成功后注册。
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    int framebuffer_width{};
+    int framebuffer_height{};
+    // GLFW: 首帧按帧缓冲的实际像素尺寸设置视口。
+    glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+    framebuffer_size_callback(window, framebuffer_width, framebuffer_height);
 
     const GLuint vertex_color_program{create_shader_program(fragment_shader_source)};
     const GLuint uniform_program{create_shader_program(uniform_fragment_source)};

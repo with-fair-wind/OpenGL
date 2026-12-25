@@ -65,7 +65,7 @@ GLFW 可以从它官方网站的[下载页](https://www.glfw.org/download.html)�
 
 **一句话核心：CMake 是工程文件生成工具——你用一份 CMake 脚本描述"这个工程需要哪些源文件、链接哪些库"，它帮你生成对应 IDE/构建系统的工程文件。**
 
-CMake 是一个工程文件生成工具。用户可以使用预定义好的 CMake 脚本，根据自己的选择（像是 Visual Studio、Code::Blocks、Eclipse）生成不同 IDE 的工程文件。这允许我们从 GLFW 源码创建一个 Visual Studio 2019 工程文件，之后进行编译。首先，我们需要从[这里](https://cmake.org/download/)下载安装 CMake。
+CMake 根据项目里的构建脚本和你选择的生成器，生成 Visual Studio 工程文件或 Ninja 构建文件等。早期教程还列举了 Code::Blocks 和 Eclipse。从 CMake 3.27 起，相关的[额外生成器](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html#extra-generators)已被弃用。下面以 GLFW 源码为例，先生成 Visual Studio 2019 工程，再编译它。首先，我们需要从[这里](https://cmake.org/download/)下载安装 CMake。
 
 当 CMake 安装成功后，你可以选择从命令行或者 GUI 启动 CMake，由于我们不想让事情变得太过复杂，我们选择用 GUI。CMake 需要一个源代码目录和一个存放编译结果的目标文件目录。源代码目录我们选择 GLFW 的源代码的根目录，然后我们新建一个 *build* 文件夹，选中作为目标目录。
 
@@ -201,17 +201,17 @@ GLAD 会提供一个压缩包，包含 `glad` 和 `KHR` 头文件目录，以及
 
 - [GLFW: Window Guide](https://www.glfw.org/docs/3.4/window_guide.html)：GLFW 官方的配置 GLFW 窗口的指南。
 - [Building applications](http://www.opengl-tutorial.org/miscellaneous/building-your-own-c-application/)：提供了很多编译或链接相关的信息和一大列错误及对应的解决方案。
-- [GLFW with Code::Blocks](http://wiki.codeblocks.org/index.php?title=Using_GLFW_with_Code::Blocks)：使用 Code::Blocks IDE 编译 GLFW。
+- [GLFW with Code::Blocks](https://wiki.codeblocks.org/index.php?title=Using_GLFW_with_Code::Blocks) 介绍如何在 Code::Blocks 中配置头文件和链接库。文中使用旧版 `GL/glfw.h`，本章使用 GLFW 3 的 `GLFW/glfw3.h`。
 - [Running CMake](https://cmake.org/runningcmake/)：简要的介绍如何在 Windows 和 Linux 上使用 CMake。
-- [Writing a build system under Linux](http://learnopengl.com/demo/autotools_tutorial.txt)：Wouter Verholst 写的一个 autotools 的教程，讲的是如何在 Linux 上编写构建系统，尤其是针对这些教程。
+- [Writing a build system under Linux](https://learnopengl.com/demo/autotools_tutorial.txt) 由 Wouter Verhelst 撰写，演示在 Linux 上用 Autotools 为教程示例编写 `configure.ac` 和 `Makefile.am`。其中使用 GLEW，本仓库使用 GLAD。
 - [Polytonic/Glitter](https://github.com/Polytonic/Glitter)：一个简单的样板项目，它已经提前配置了所有相关的库；如果你想要很方便地搞到一个 LearnOpenGL 教程的范例工程，这也是很不错的。
 
 ## 仓库补充：用 Conan 2 统一管理第三方库
 
 上面这套"下载源码 → 用 CMake 生成工程 → 手动配置 include/lib 路径 → 手动写链接器依赖"的流程，是 LearnOpenGL 原教程基于 Visual Studio 手工配置的路线。本仓库把它换成了 **Conan 2 + CMake Presets** 的自动化路线，原理完全一致，只是把"手工下载和链接"这一步交给了工具：
 
-- **Conan 2 负责解析并准备第三方库**。仓库根目录的 `conanfile.py` 声明了 GLFW、GLAD、GLM、stb 和 Assimp，其中空窗口目标直接链接 GLFW、GLAD 和 GLM。Conan 可复用可用的二进制包；`--build=missing` 让它在缺少对应配置的包时尝试从源码构建。CMakeDeps 生成供 `find_package` 读取的包配置，CMakeToolchain 提供构建设置。
-- **CMake Presets 负责配置与构建**。项目根目录的 `CMakePresets.json` 定义了多种工具链的 preset（MinGW GCC、MSYS2 Clang、MSVC、clang-cl 等，各有 Debug/Release）。`CMakeUserPresets.json`（已被 gitignore）由 `conan install` 自动生成，负责把 Conan 生成的 `conan_toolchain.cmake` 接入 CMake 配置流程——你不需要手动修改它。
+- **Conan 2 负责解析并准备第三方库**。仓库根目录的 `conanfile.py` 声明了 GLFW、GLAD、GLM、stb、Assimp 和 FreeType，其中空窗口目标直接链接 GLFW、GLAD 和 GLM。Conan 可复用可用的二进制包；`--build=missing` 让它在缺少对应配置的包时尝试从源码构建。CMakeDeps 生成供 `find_package` 读取的包配置，CMakeToolchain 提供构建设置。
+- **CMake Presets 负责配置与构建**。项目根目录的 `CMakePresets.json` 定义了多种工具链的 preset（MinGW GCC、MSYS2 Clang、MSVC、clang-cl 等，各有 Debug/Release）。仓库的配置预设用 `CMAKE_TOOLCHAIN_FILE` 指向 `conan install` 生成的 `conan_toolchain.cmake`。安装依赖时指定的输出目录必须和预设里的路径一致。Conan 另外生成的 `CMakeUserPresets.json` 用于引入它自己的预设，已被 Git 忽略。
 - **CMake 目标负责传递依赖信息**。空窗口的叶子 `CMakeLists.txt` 链接 `glad::glad`、`glfw` 和 `glm::glm-header-only`。目标提供其头文件路径和需要传给链接器的信息，本仓库通过这些目标配置依赖。
 
 以默认的 MinGW GCC Debug preset 为例，完整的构建命令只有三步：

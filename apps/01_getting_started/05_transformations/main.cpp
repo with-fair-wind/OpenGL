@@ -295,7 +295,6 @@ int main() {
     }
 
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     if (gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) == 0) {
         std::cerr << "Failed to initialize GLAD\n";
@@ -308,7 +307,13 @@ int main() {
     glad_set_post_callback(after_gl_call);
 #endif
 
-    glViewport(0, 0, window_width, window_height);
+    // GLFW: 回调内会调用 glViewport，须等 GLAD 加载成功后注册。
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    int framebuffer_width{};
+    int framebuffer_height{};
+    // GLFW: 首帧按帧缓冲的实际像素尺寸设置视口。
+    glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+    framebuffer_size_callback(window, framebuffer_width, framebuffer_height);
 
     const GLuint shader_program{create_shader_program()};
     if (shader_program == 0U) {

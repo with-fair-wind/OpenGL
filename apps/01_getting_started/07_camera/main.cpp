@@ -433,7 +433,6 @@ int main() {
     }
 
     glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     Camera scene_camera{};
     // GLFW: 用户指针借用相机地址，scene_camera 在窗口销毁后才离开作用域。
     glfwSetWindowUserPointer(window, &scene_camera);
@@ -453,6 +452,8 @@ int main() {
     glad_set_post_callback(after_gl_call);
 #endif
 
+    // GLFW: 回调内会调用 glViewport，须等 GLAD 加载成功后注册。
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     int framebuffer_width{};
     int framebuffer_height{};
     // GLFW: 投影宽高比和视口都使用物理像素尺寸。

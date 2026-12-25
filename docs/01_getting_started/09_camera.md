@@ -279,7 +279,7 @@ void Camera::process_mouse_position(float x_position, float y_position) {
 
 **一句话核心：** 滚轮改变 fov，fov 改变透视投影矩阵——fov 变小 = 视野收窄 = 放大。
 
-作为我们摄像机系统的一个附加内容，我们还会来实现一个缩放（Zoom）接口。在之前的教程中我们说过，视野（Field of View，FOV）定义了我们能看到场景中多大的范围。视野变小时，投影里能看到的角度范围变小，同一个物体在画面里显得更大，产生放大（Zoom In）的感觉。下面的滚轮回调把竖直滚动量交给相机处理。
+作为我们摄像机系统的一个附加内容，我们还会来实现一个缩放（Zoom）接口。在之前的教程中我们说过，视野（Field of View，FOV）定义了我们能看到场景中多大的范围。视野变小时，投影里能看到的角度范围变小，同一个物体在画面里显得更大，产生放大（Zoom In）的感觉。滚轮回调把竖直滚动量传给下面的相机成员函数。
 
 ```c++
 void Camera::process_mouse_scroll(float y_offset) {
@@ -299,6 +299,16 @@ void Camera::process_mouse_scroll(float y_offset) {
         const glm::mat4 projection{glm::perspective(glm::radians(scene_camera.vertical_fov()),
                                                     framebuffer_aspect, 0.1F, 100.0F)};
 ```
+
+先让相机停在初始位置，只滚动滚轮。下面两张图来自本仓库 `07_camera` 的 MinGW GCC Release 窗口，客户区均为 400×300 像素。
+
+| 竖直视野角 45° | 竖直视野角 30° |
+| --- | --- |
+| ![初始位置，中央立方体正面高 144 像素](../img/01/09/local_fov_45.png) | ![相机位置不变，中央立方体正面高 224 像素](../img/01/09/local_fov_30.png) |
+
+**缩小视野角改变了投影，相机仍在原处。** 中央立方体的正面高 1，位于 $z=0.5$，相机位于 $z=3$ 并朝负 $z$ 轴看，所以正面到相机的距离 $d=2.5$。竖直视野角为 $\theta$ 时，这个距离处能看到的高度是 $2d\tan(\theta/2)$。用窗口的 300 像素除以这个高度，可算出正面投影约高 145 和 224 像素。按实际覆盖的像素行计数，两幅图中分别为 144 和 224 行。
+
+换成按 W 前进，近处和远处物体到相机的距离都会缩短相同的量，但近处物体的距离变化比例更大。观察中央立方体边缘和后方小立方体的相对位置，就能分辨这两种操作。
 
 现在，我们的摄像机能在 3D 场景中自由移动，也能转头和缩放了。可以试着走近一些，用滚轮改变视野，对比走动和缩放的画面。下图把键鼠输入、相机状态和矩阵上传连起来。[播放原教程的交互演示](../img/01/09/camera_mouse.mp4) · [交互参考源码](https://learnopengl.com/code_viewer_gh.php?code=src/1.getting_started/7.3.camera_mouse_zoom/camera_mouse_zoom.cpp)
 

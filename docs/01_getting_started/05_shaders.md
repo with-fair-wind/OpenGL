@@ -594,6 +594,21 @@ std::unique_ptr<shader_program> load_shader(const std::filesystem::path& vertex_
 .\build\mingw-gcc-debug\apps\01_getting_started\03_shaders\01_getting_started__03_shaders_exercise3.exe
 ```
 
+<details>
+<summary>查看三个练习的实测画面与解答</summary>
+
+下图取自本仓库三个练习的 MinGW GCC Release 窗口，客户区均为 400×300 像素。
+
+| 练习 1 · 上下颠倒 | 练习 2 · 水平偏移 | 练习 3 · 位置作为颜色 |
+| --- | --- | --- |
+| ![蓝色顶点朝下](../img/01/05/local_exercise1.png) | ![三角形移到右半边](../img/01/05/local_exercise2.png) | ![左下部为黑色，向右渐红，向上渐绿](../img/01/05/local_exercise3.png) |
+
+1. 顶点着色器把位置的 `y` 分量取反。蓝色仍跟着原来的顶点，因而从上方移到了下方。
+2. 这里的 `w` 为 1，整个视口在标准化设备坐标中宽 2 个单位。水平加上 0.5，三角形就向右移动了视口宽度的四分之一，即 100 像素。偏移量保持不变，程序只需在激活后上传一次。
+3. **先插值位置，再用插值结果作为颜色。** 左下区域内的 `x` 和 `y` 都是负数，`z` 始终为 0。写入本例的无符号归一化颜色缓冲时，负分量被限制为 0，三个通道都为 0，所以这一片是黑色。试想如果先在顶点处把负数改成 0，再插值，黑色区域还会一样大吗？
+
+</details>
+
 ## 本仓库示例
 
 本节的 `03_shaders/main.cpp` 包含逐顶点颜色和动态 uniform 两种绘制方式。`03_shaders/files/main.cpp` 演示外部 GLSL 文件与程序对象的生命周期。三个独立练习的参考代码位于同目录的 [exercise1.cpp](../../apps/01_getting_started/03_shaders/exercise1.cpp)、[exercise2.cpp](../../apps/01_getting_started/03_shaders/exercise2.cpp) 和 [exercise3.cpp](../../apps/01_getting_started/03_shaders/exercise3.cpp)。
@@ -603,6 +618,8 @@ std::unique_ptr<shader_program> load_shader(const std::filesystem::path& vertex_
 - 两个顶点属性分别用 `glVertexAttribPointer(0, ...)` 和 `glVertexAttribPointer(1, ...)` 配置，步长 `6 * sizeof(float)`，颜色属性偏移 `3 * sizeof(float)`。
 - 默认模式的渲染循环不设置颜色 uniform：颜色完全由顶点数据经 GPU 插值产生，`glDrawArrays(GL_TRIANGLES, 0, 3)` 绘制一个渐变三角形。
 - 辅助函数 `compile_shader` / `create_shader_program`、输入处理 `process_input`（Esc 退出）、视口回调 `framebuffer_size_callback` 沿用上一节的流程。
+
+首帧和缩放后都需要用[帧缓冲的像素尺寸](https://www.glfw.org/docs/3.4/window_guide.html#window_fbsize)设置视口。首帧主动调用 `glfwGetFramebufferSize`，后续由回调接收新尺寸。试着把窗口拉宽，三角形仍占视口宽度的一半，但它的像素宽高比会变化。要保持形状，还需要调整投影或限制视口的宽高比。
 
 构建并运行（以 MinGW GCC Debug preset 为例，需要先确保 `ucrt64/bin` 在 PATH 中）：
 
