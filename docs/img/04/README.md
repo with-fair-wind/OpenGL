@@ -1,6 +1,6 @@
 # 第 04 章图片来源
 
-教程作者 Joey de Vries；中文译者和校对者见各篇元数据。全部底本教学图片取自 [LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 的 `new-theme` 固定提交 `331560886468e28f28326429334fc48470f9c27b`，保留文件名。下表记录本地副本与 Git blob SHA；本仓库截图单独列出，不以截图替代原理图。
+教程作者 Joey de Vries；中文译者和校对者见各篇元数据。下表 67 个图像文件取自 [LearnOpenGL-CN/LearnOpenGL-CN](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN) 的 `new-theme` 固定提交 `331560886468e28f28326429334fc48470f9c27b`，保留文件名。下表记录本地副本与 Git blob SHA；本仓库截图单独列出，不以截图替代原理图。
 
 | 本地图片 | 固定版本来源 | Git blob SHA |
 | --- | --- | --- |
@@ -71,6 +71,10 @@
 | [11/anti_aliasing_rasterization_samples_filled.png](11/anti_aliasing_rasterization_samples_filled.png) | [上游文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/04/11/anti_aliasing_rasterization_samples_filled.png) | `cbface127df6cadc3c70866a5173ee9434fdfaa9` |
 | [11/anti_aliasing_multisampled.png](11/anti_aliasing_multisampled.png) | [上游文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/04/11/anti_aliasing_multisampled.png) | `d29e95dd8ab72521c0f113c34e2502838ca2ab39` |
 | [11/anti_aliasing_post_processing_grayscale.png](11/anti_aliasing_post_processing_grayscale.png) | [上游文件](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/04/11/anti_aliasing_post_processing_grayscale.png) | `75959a396630fefb5f629b0978782c44a544ca59` |
+
+## 后视镜练习图
+
+[05/framebuffers_mirror.png](05/framebuffers_mirror.png) 使用[固定中文底本练习一](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/04%20Advanced%20OpenGL/05%20Framebuffers.md?plain=1#L444)直接链接的 [LearnOpenGL 原图](https://learnopengl.com/img/advanced/framebuffers_mirror.png)，作者 Joey de Vries。第 43 批原样保存，Git blob 为 `1c96667a0a3661aac227904743fbe1f7f70fbfd3`。这张站外图片单列，未计入上表。
 
 ## 本仓库实测图
 

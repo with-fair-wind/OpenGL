@@ -524,12 +524,20 @@ glm::mat4 node_matrix(const aiMatrix4x4& source) {
     return result;
 }
 /** @brief 递归累积节点变换，复制顶点后不保留 aiScene 指针。 */
-void upload_node(gpu_resources& resources, const aiScene& scene, const aiNode& node,
+bool upload_node(gpu_resources& resources, const aiScene& scene, const aiNode& node,
                  const glm::mat4& parent, std::vector<render_mesh>& meshes) {
     const glm::mat4 transform{parent * node_matrix(node.mTransformation)};
     const glm::mat3 normal_matrix{glm::transpose(glm::inverse(glm::mat3{transform}))};
     for (unsigned int index{0U}; index < node.mNumMeshes; ++index) {
         const aiMesh& mesh{*scene.mMeshes[node.mMeshes[index]]};
+        // Assimp: SortByPType 已按图元拆分网格。点和线不参与三角形绘制，也可能没有法线。
+        if ((mesh.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U) {
+            continue;
+        }
+        if (!mesh.HasNormals()) {
+            std::cerr << "Missing normals for triangle mesh: " << mesh.mName.C_Str() << '\n';
+            return false;
+        }
         std::vector<vertex> vertices{};
         std::vector<unsigned int> indices{};
         vertices.reserve(mesh.mNumVertices);
@@ -576,23 +584,33 @@ void upload_node(gpu_resources& resources, const aiScene& scene, const aiNode& n
         meshes.push_back(uploaded);
     }
     for (unsigned int child{0U}; child < node.mNumChildren; ++child) {
-        upload_node(resources, scene, *node.mChildren[child], transform, meshes);
+        if (!upload_node(resources, scene, *node.mChildren[child], transform, meshes)) {
+            return false;
+        }
     }
+    return true;
 }
 /** @brief 复用第三章的 Assimp 节点遍历思路；本章几何交给各示例指定的着色程序处理。 */
 std::vector<render_mesh> load_model(gpu_resources& resources, const char* relative) {
     Assimp::Importer importer{};
     const auto path{asset_path(relative)};
-    const aiScene* scene{importer.ReadFile(path.string(), aiProcess_Triangulate |
-                                                              aiProcess_GenSmoothNormals |
-                                                              aiProcess_JoinIdenticalVertices)};
+    // Assimp: 三角化只拆分多边形，再按图元类型分组，避免把点、线的索引拼进三角形。
+    constexpr unsigned int flags{aiProcess_Triangulate | aiProcess_SortByPType |
+                                 aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices};
+    const aiScene* scene{importer.ReadFile(path.string(), flags)};
     if (scene == nullptr || scene->mRootNode == nullptr ||
         (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U) {
         std::cerr << "Model load failed: " << path << ": " << importer.GetErrorString() << '\n';
         return {};
     }
     std::vector<render_mesh> meshes{};
-    upload_node(resources, *scene, *scene->mRootNode, glm::mat4{1.0F}, meshes);
+    if (!upload_node(resources, *scene, *scene->mRootNode, glm::mat4{1.0F}, meshes)) {
+        std::cerr << "Failed to prepare triangle meshes: " << path << '\n';
+        return {};
+    }
+    if (meshes.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
+    }
     return meshes;
 }
 /** @brief 每个网格一个索引绘制，VAO 自己记录 EBO。 */

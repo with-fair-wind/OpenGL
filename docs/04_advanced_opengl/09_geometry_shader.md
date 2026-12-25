@@ -297,7 +297,23 @@ void main()
 
 这样的几何着色器效果的一个好处就是，无论物体有多复杂，它都能够应用上去。
 
-底本用复杂背包，本仓库第 6 页右侧 实际由 Assimp 加载 `crate.obj`，遍历节点、累积变换、建立带法线/UV 的顶点及索引缓冲，再由几何阶段处理每个三角形。这里采用简化木箱，让每片三角形分离和 UV 保留更容易观察。
+底本用复杂背包，本仓库第 6 页两侧共用 Assimp 导入的 `crate.obj`。程序递归遍历节点、累积变换，建立带法线和纹理坐标的顶点缓冲及索引缓冲。左侧直接画木箱，右侧用几何着色器分开各个三角形。对照同一块箱板，就能看出纹理是否跟着碎片一起移动。
+
+**传给爆破程序的每组三个索引必须来自同一个三角形。** [Assimp 的三角化](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)会拆分多边形，却会保留点和线。假如先把一条线的两个索引写入缓冲，再追加三角形的三个索引，`GL_TRIANGLES` 就会把线的两个端点和三角形的第一个顶点拼在一起。`load_model` 同时启用 `aiProcess_SortByPType` 分开图元类型。下面是 `upload_node` 遍历节点网格时的检查。
+
+```cpp
+        const aiMesh& mesh{*scene.mMeshes[node.mMeshes[index]]};
+        // Assimp: SortByPType 已按图元拆分网格。点和线不参与三角形绘制，也可能没有法线。
+        if ((mesh.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U) {
+            continue;
+        }
+        if (!mesh.HasNormals()) {
+            std::cerr << "Missing normals for triangle mesh: " << mesh.mName.C_Str() << '\n';
+            return false;
+        }
+```
+
+第 6 页的位移方向由三个位置算出，第 7 页的黄色线段却要读取模型的顶点法线。两页共用顶点数据，所以在复制前先检查[法线数组](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/mesh.h)。单个点或线网格可以跳过。若整个场景都没有三角形，或三角形网格在生成法线后仍缺少法线，程序会报告模型路径并退出。前五页用来生成房子的四个点由程序单独提供，不经过这段导入逻辑。
 
 因为我们想要沿着三角形的法向量位移每个顶点，我们首先需要计算这个法向量。我们所要做的是计算垂直于三角形表面的向量，仅使用我们能够访问的3个顶点。你可能还记得在[变换](../01_getting_started/07_transformations.md)小节中，我们使用**叉乘**来获取垂直于其它两个向量的一个向量。如果我们能够获取两个平行于三角形表面的向量`a`和`b`，我们就能够对这两个向量进行叉乘来获取法向量了。
 

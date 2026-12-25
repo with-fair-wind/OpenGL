@@ -2,7 +2,7 @@
 
 本章学习深度与模板测试、混合、面剔除、帧缓冲、立方体贴图、缓冲数据、GLSL、几何着色器、实例化和抗锯齿。
 
-本章有 11 篇教程、11 个主示例，共 48 页左右对照。第 8–10 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[Debug 回归](coverage.md#第-21-批统一回归)、[Release 回归](coverage.md#第-22-批-release-回归)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
+本章有 11 篇教程、11 个主示例，共 48 页左右对照。逐页结果和模型导入测试见[第 43 批验收记录](coverage.md#第-43-批高级-opengl-章验收)，整章进度见[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
 
 ## 篇章列表
 
@@ -47,7 +47,7 @@
 | 实例化 | 普通绘制与 uniform 数组 → 实例属性 → 按编号缩放 → 1000 块岩石两种提交 → 1000 与 100000 个实例 | 前三页对比网格。后两页先换绘制方式，再增加数量。 |
 | 抗锯齿 | 窗口 MSAA 开关 → 离屏单采样与多采样 → 两种解析 → 灰度 → 局部放大 | 第 1 页查看窗口实际样本数。第 3 页比较硬件解析和逐样本平均。 |
 
-上游 67 个教学图片/图像资源已复制到 `docs/img/04/`，文件名和 blob 来源见[图片记录](../img/04/README.md)。本仓库截图独立标注；天空盒和透明 PNG 有[程序资源记录](../../assets/chapter04_resources.md)。模型爆破与小行星使用本仓库模型，实际执行导入、属性上传、变换和绘制，保留原教学目标。
+中文底本的 67 个图像文件和后视镜练习引用的 1 张站外原图已复制到 `docs/img/04/`，文件名和 blob 来源见[图片记录](../img/04/README.md)。本仓库截图独立标注；天空盒和透明 PNG 有[程序资源记录](../../assets/chapter04_resources.md)。模型爆破与小行星使用本仓库模型，实际执行导入、属性上传、变换和绘制，保留原教学目标。
 
 ## 章节主线
 

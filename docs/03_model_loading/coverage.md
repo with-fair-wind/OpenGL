@@ -8,7 +8,7 @@
 
 ## 待验收项
 
-- **[第 42 批模型加载章验收](#第-42-批模型加载章验收)**　核对三篇教程、七页画面和材质实验。自制背包与原例的教学对应、译义和画面效果仍待人工确认。本批没有运行原版吉他背包。
+- **[第 42 批模型加载章验收](#第-42-批模型加载章验收)**　已提交（[`9ae8edf`](https://github.com/with-fair-wind/OpenGL/commit/9ae8edf13eecf0473d9621b52d87d0717d13cc75)）。核对三篇教程、七页画面和材质实验。自制背包与原例的教学对应、译义和画面效果仍待人工确认。本批没有运行原版吉他背包。
 - **[第 39 批全量回归](#第-39-批全量回归)**　已提交（[`a9cfe72`](https://github.com/with-fair-wind/OpenGL/commit/a9cfe72ea14194c4755561a9cce27f7dfb31c813)）。已核对本机两种配置的窗口和选定交互。画面语义和教程内容仍待人工验收。
 - **[第 38 批源码与资源复审](#第-38-批源码与资源复审)**　已提交（[`aff1fe8`](https://github.com/with-fair-wind/OpenGL/commit/aff1fe8b04c2b28fd8c8d0ea967cd3cc9b7bf8ed)）。两套 MinGW GCC 配置均构建通过。[本批核对范围](../../README.md#第-38-批源码与资源核对范围)不含整章交互和画面验收。
 - **[第 37 批内容复审](#第-37-批内容复审)**　已提交（[`7e6f07a`](https://github.com/with-fair-wind/OpenGL/commit/7e6f07a1496c9d0b53ca296eda92207ab21d902c)）。已核对底本结构、图序与源码摘录。正文、译注和案例适配仍待逐项人工验收。[构建核对](../../README.md#验证范围)覆盖 Debug 和 Release，本批未运行示例。

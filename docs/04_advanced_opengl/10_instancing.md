@@ -186,6 +186,8 @@ void main()
 
 上游的[行星资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/planet.rar)与[岩石资源](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/rock.rar)保留为附加资源。我们沿用[模型加载](../03_model_loading/01_assimp.md)一章的处理方法。本仓库使用自制 `planet.obj` 和 `rock.obj`，通过 Assimp 读取索引网格、递归处理节点并上传法线。行星和岩石的颜色由着色器计算，因此本例无需读取纹理。几何外观较简单，实例化步骤与多 mesh 的 VAO 配置都保留。
 
+两份模型分别加载。和[几何着色器的木箱](09_geometry_shader.md)一样，程序先按图元类型拆分，只给三角形网格创建 VAO，复制顶点前检查法线。即使岩石能正常加载，只有点或线的行星文件也会使初始化失败。下文计算绘制次数时，只计入实际上传的网格。
+
 ```cpp
     const GLuint asteroid_program{
         create_program(resources, asteroid_vertex_source, fragment_shader_source)};
@@ -321,7 +323,7 @@ void main() {
 
 ![上游教学图：instancing_asteroids_quantity.png](../img/04/10/instancing_asteroids_quantity.png)
 
-上面这幅图渲染了10万个小行星，半径为`150.0f`，偏移量等于`25.0f`。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/10.3.asteroids_instanced/asteroids_instanced.cpp)找到实例化渲染的代码。本仓库第 5 页保持半径和偏移范围不变，左侧仍画 1000 个实例，右侧使用全部 100000 个矩阵。
+上面这幅图渲染了10万个小行星，半径为`150.0f`，偏移量等于`25.0f`。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/10.3.asteroids_instanced/asteroids_instanced.cpp)找到实例化渲染的代码。本仓库第 5 页沿用第 4 页的半径 10 和位移范围 ±1.6。两侧都按网格实例化，左侧取前 1000 个矩阵，右侧使用全部 100000 个矩阵。两边的绘制调用数都是 $P+M$，右侧每次绘制岩石时处理的实例数是左侧的 100 倍。
 
 ![本仓库第 5 页实测，1000 与 100000 个实例](../img/04/10/dense.png)
 

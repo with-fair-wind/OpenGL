@@ -426,10 +426,13 @@ $$K_{edge}=\begin{bmatrix}1&1&1\\1&-8&1\\1&1&1\end{bmatrix}.$$
 
 ### 练习
 
-1. 你能使用帧缓冲创建一个后视镜吗？为此，你必须绘制两次场景，一次将摄像机旋转 180°，另一次保持摄像机的正常朝向。试着在屏幕顶部创建一个小的四边形来应用镜像纹理，就像[这样](https://learnopengl.com/img/advanced/framebuffers_mirror.png)。[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/5.2.framebuffers_exercise1/framebuffers_exercise1.cpp)
+1. 你能使用帧缓冲创建一个后视镜吗？为此，你必须绘制两次场景，一次将摄像机旋转 180°，另一次保持摄像机的正常朝向。试着在屏幕顶部创建一个小的四边形来应用镜像纹理，效果如下图所示。[参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/5.2.framebuffers_exercise1/framebuffers_exercise1.cpp)
+
+   ![上游后视镜练习效果，屏幕顶部的小四边形显示身后的木箱](../img/04/05/framebuffers_mirror.png)
+
 2. 摆弄一下核的值，创建你自己感兴趣的后期处理效果。尝试在互联网上搜索其它有趣的核。
 
-> **补充（练习提示）**　第一题可以调整四边形的纹理坐标来形成镜像。第二题可以记录权重之和与边界条件，比较同一个核对纯色区域、尖锐边缘和噪声的影响。
+> **补充（练习提示）**　第一题先把后方视野画到离屏颜色纹理，再回到默认帧缓冲绘制正前方。绘制上方的小四边形时暂时关闭深度测试，把离屏纹理贴上去，画完后恢复深度测试。用一个偏左的物体检查方向，需要水平镜像时对调左右两端的纹理坐标。第二题可以记录权重之和与边界条件，比较同一个核对纯色区域、尖锐边缘和噪声的影响。
 
 > **常见误解：** 绑定 FBO 不会自动设置 viewport，也不会自动关闭深度或切换 sampler。FBO 完整与最终画面对不对是两层验收。
 
@@ -438,11 +441,11 @@ $$K_{edge}=\begin{bmatrix}1&1&1\\1&-8&1\\1&1&1\end{bmatrix}.$$
 ## 上游源码与附加资源
 
 - [AoZhang](https://github.com/SuperAoao)
-- [这些](https://www.khronos.org/registry/OpenGL-Refpages/gl4/html/glCheckFramebufferStatus.xhtml)
+- [帧缓冲完整性检查的返回值](https://www.khronos.org/registry/OpenGL-Refpages/gl4/html/glCheckFramebufferStatus.xhtml)
 - [顶点坐标](https://learnopengl.com/code_viewer.php?code=advanced/framebuffers_quad_vertices)
-- [上游源码或资源对照](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/5.1.framebuffers/framebuffers.cpp)
-- [这样](https://learnopengl.com/img/advanced/framebuffers_mirror.png)
-- [上游源码或资源对照](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/5.2.framebuffers_exercise1/framebuffers_exercise1.cpp)
+- [帧缓冲示例源码](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/5.1.framebuffers/framebuffers.cpp)
+- [后视镜练习效果图](../img/04/05/framebuffers_mirror.png)
+- [后视镜练习参考解答](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/5.2.framebuffers_exercise1/framebuffers_exercise1.cpp)
 
 ## 本仓库示例
 

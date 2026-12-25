@@ -410,6 +410,8 @@ Uniform 块的内容是储存在一个缓冲对象中的，它实际上只是一
 
 ![本仓库第 5 页实测，左侧固定观察矩阵，右侧随相机移动](../img/04/08/shared_ubo.png)
 
+先按 `W`，观察右侧四个立方体是否一起靠近，左侧应保持原样。按 `R` 后滚动滚轮，这次两侧都会变化。区别在于每个视口写入缓冲后半段的观察矩阵可以不同，而前半段的投影矩阵都采用当前视野。若同一侧只有一个物体没有响应，先检查它所属程序的块索引是否也连到了绑定点 0。
+
 你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/4.advanced_opengl/8.advanced_glsl_ubo/advanced_glsl_ubo.cpp)找到uniform例子程序的完整源代码。
 
 UBO 可减少重复更新并集中管理参数，但没有保证任何场景都比少量普通 uniform 更快。默认 uniform 的限制可查 `GL_MAX_VERTEX_UNIFORM_COMPONENTS` 等；块的大小、每阶段块数和绑定点另有 `GL_MAX_UNIFORM_BLOCK_SIZE` 等限制，使用 UBO 并不是无限容量。骨骼矩阵较多时它是可选方案之一，仍要检查实际容量。
