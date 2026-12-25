@@ -99,6 +99,10 @@
 | [10/ssao_smoothstep.png](10/ssao_smoothstep.png) | [固定版本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/05/09/ssao_smoothstep.png) | `62382de89fc7affc11ce05f340ddd32874b008d6` |
 | [10/ssao_without_blur.png](10/ssao_without_blur.png) | [固定版本](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/img/05/09/ssao_without_blur.png) | `48faa8403d8602273e56a7d5e2eccb52b0819e27` |
 
+## 砖墙贴图
+
+《法线贴图》还链接到 LearnOpenGL 的[颜色图](https://learnopengl.com/img/textures/brickwall.jpg)和[法线图](https://learnopengl.com/img/textures/brickwall_normal.jpg)。第 44 批逐字节核对两份文件，分别与示例使用的 [brickwall.jpg](../../../assets/textures/advanced_lighting/brickwall.jpg) 和 [brickwall_normal.jpg](../../../assets/textures/advanced_lighting/brickwall_normal.jpg) 一致。正文直接引用这两个本地文件，版本和 Git blob 见[程序资源记录](../../../assets/chapter05_resources.md)。上表的 94 张教学图单独计数。
+
 ## 本仓库截图
 
 第 11–15 批在 MinGW GCC Debug / NVIDIA GeForce GTX 1660 上直接截取 1000 × 500 窗口客户区。两侧各 500 × 500，使用复位后的初始视角。按页码列出如下。

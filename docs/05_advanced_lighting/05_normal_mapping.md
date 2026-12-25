@@ -57,7 +57,7 @@ flowchart LR
 
 这会是一张偏蓝色调的纹理。常见切线空间图偏蓝，是因为大部分法线接近切线空间 +Z，对应约 (0.5,0.5,1)。它不表示所有法线都恰好等于 +Z，也不能单看蓝色就断言资源正确。法线向量从 z 轴方向向其它方向轻微偏移，颜色也就发生了轻微变化。例如，你可以看到图中每块砖的上沿偏绿。这表示法线向正 y 方向偏，编码后的绿色分量大于 0.5。
 
-在一个简单的朝向正 z 轴的平面上，我们可以用[这张漫反射纹理](https://learnopengl.com/img/textures/brickwall.jpg)和[这个法线贴图](https://learnopengl.com/img/textures/brickwall_normal.jpg)来渲染前面部分的图片。要注意的是这个链接里的法线贴图和上面展示的那个不一样。
+在一个简单的朝向正 z 轴的平面上，我们可以用[这张漫反射纹理](../../assets/textures/advanced_lighting/brickwall.jpg)和[这张法线贴图](../../assets/textures/advanced_lighting/brickwall_normal.jpg)来渲染前面部分的图片。要注意的是这个链接里的法线贴图和上面展示的那个不一样。
 
 > **译注（图片方向）**　早期示例讨论了 SOIL 载入图像的行序，以及链接中的法线图为何把绿色分量反了过来。图片上下翻转改变的是 UV 与图像行的对应；绿色通道翻转改变的是切线空间 Y 分量符号。两者相关但不能无条件互相替代。法线资源可能采用 +Y 或 -Y 约定，应与模型 UV、副切线方向和加载约定一起检查。本仓库颜色、法线使用同一套坐标，资源取自官方代码仓库，由 stb_image 按文件行序解码，不另行翻转图像或绿色分量。
 
@@ -406,9 +406,11 @@ Assimp 有个很有用的后处理选项 `aiProcess_CalcTangentSpace`。把它�
 std::vector<material_mesh> load_normal_model(gpu_resources& resources) {
     Assimp::Importer importer{};
     const auto path{asset_path("models/relief_box/relief_box.obj")};
-    const aiScene* scene{importer.ReadFile(
-        path.string(), aiProcess_Triangulate | aiProcess_GenSmoothNormals |
-                           aiProcess_CalcTangentSpace | aiProcess_JoinIdenticalVertices)};
+    // Assimp: 三角化保留点和线，按图元分组后才能单独跳过这些网格。
+    constexpr unsigned int flags{aiProcess_Triangulate | aiProcess_SortByPType |
+                                 aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace |
+                                 aiProcess_JoinIdenticalVertices};
+    const aiScene* scene{importer.ReadFile(path.string(), flags)};
     if (scene == nullptr || scene->mRootNode == nullptr ||
         (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U) {
         std::cerr << "Model load failed: " << path << ": " << importer.GetErrorString() << '\n';
@@ -416,20 +418,61 @@ std::vector<material_mesh> load_normal_model(gpu_resources& resources) {
     }
     std::vector<material_mesh> result{};
     if (!upload_model_node(resources, *scene, *scene->mRootNode, glm::mat4{1.0F},
-                           path.parent_path(), result))
+                           path.parent_path(), result)) {
+        std::cerr << "Failed to prepare model: " << path << '\n';
         return {};
+    }
+    if (result.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
+    }
     return result;
 }
 ```
 
-我们可以通过下面的代码获取计算出来的切线和副切线。递归遍历节点时，先检查网格具备法线、纹理坐标和切线基，再按每个面的顶点索引读取这些属性。
+**切线数组存在，仍要检查每个三角形的 UV 能否确定两个独立方向。** 假设三个顶点的纹理坐标分别是 $(0,0)$、$(1,2)$ 和 $(2,4)$。它们彼此不同，却落在同一条直线上。代入前面的公式，$D=1\times4-2\times2=0$。这时无法从两条边唯一求出切线和副切线。若只把原来单位正方形的 U 轴反过来，行列式从 1 变为 −1，仍可求逆。后面重建副切线时还要保留这次镜像带来的手性变化。
+
+第 5 页的 `has_invertible_uvs` 用双精度计算 UV 差和行列式。它检查结果是否有限且非零。把 U、V 一起缩小到原来的万分之一，行列式会缩小到原来的亿分之一，两个方向仍可独立。这里没有设置固定的面积阈值，也没有评估接近共线时求逆的数值误差。
 
 ```cpp
+bool has_invertible_uvs(const aiMesh& source, const aiFace& triangle) {
+    const auto* uv{source.mTextureCoords[0]};
+    const auto& a{uv[triangle.mIndices[0]]};
+    const auto& b{uv[triangle.mIndices[1]]};
+    const auto& c{uv[triangle.mIndices[2]]};
+    const glm::dvec2 origin{a.x, a.y};
+    const glm::dvec2 delta1{glm::dvec2{b.x, b.y} - origin};
+    const glm::dvec2 delta2{glm::dvec2{c.x, c.y} - origin};
+    const double determinant{delta1.x * delta2.y - delta1.y * delta2.x};
+    return std::isfinite(determinant) && determinant != 0.0;
+}
+```
+
+递归遍历节点时，`upload_model_node` 先跳过点和线。[Assimp 的三角化与图元分组](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)各管一步，前者拆分多边形，后者把点、线和三角形分到不同的网格中。这样，模型中的辅助线即使没有纹理坐标，也不会妨碍绘制有完整材质的三角形。接下来检查网格属性和各面的 UV，再按索引读取 Assimp 算出的切线和副切线。
+
+```cpp
+        const aiMesh& source{*scene.mMeshes[node.mMeshes[index]]};
+        if ((source.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U) {
+            continue;
+        }
+        if (!source.HasNormals() || !source.HasTextureCoords(0) ||
+            !source.HasTangentsAndBitangents()) {
+            std::cerr << "Triangle mesh requires normals, UVs and tangent space: "
+                      << source.mName.C_Str() << '\n';
+            return false;
+        }
         std::vector<vertex> vertices{};
         for (unsigned int face{0U}; face < source.mNumFaces; ++face) {
             const aiFace& triangle{source.mFaces[face]};
-            if (triangle.mNumIndices != 3U)
+            if (triangle.mNumIndices != 3U) {
+                std::cerr << "Expected triangle: " << source.mName.C_Str() << ", face " << face
+                          << '\n';
                 return false;
+            }
+            if (!has_invertible_uvs(source, triangle)) {
+                std::cerr << "Degenerate UVs: " << source.mName.C_Str() << ", face " << face
+                          << '\n';
+                return false;
+            }
             for (unsigned int corner{0U}; corner < 3U; ++corner) {
                 const unsigned int v{triangle.mIndices[corner]};
                 const auto& p{source.mVertices[v]};
@@ -451,10 +494,11 @@ std::vector<material_mesh> load_normal_model(gpu_resources& resources) {
 
 ```cpp
 GLuint material_texture(gpu_resources& resources, const aiMaterial& material, aiTextureType type,
-                        const std::filesystem::path& directory, bool srgb) {
+                        const std::filesystem::path& directory, bool srgb, const char* slot) {
     aiString relative{};
     if (material.GetTexture(type, 0, &relative) != AI_SUCCESS) {
-        std::cerr << "Required material texture missing, type=" << static_cast<int>(type) << '\n';
+        std::cerr << "Missing " << slot << " texture in material: " << material.GetName().C_Str()
+                  << '\n';
         return 0U;
     }
     return load_texture(resources, directory / relative.C_Str(), srgb);
@@ -462,6 +506,26 @@ GLuint material_texture(gpu_resources& resources, const aiMaterial& material, ai
 ```
 
 OBJ 的 `map_Bump` 常被导入为 `aiTextureType_HEIGHT`，但 bump 语义本来可以是真高度，**不能把所有 HEIGHT 纹理都当作法线图**。本例自制 MTL 明确注明它存的是官方砖墙切线法线；程序先查 NORMALS，再按该资源约定回退到 HEIGHT，颜色图按 sRGB 读取，法线和镜面遮罩按线性读取。
+
+下面是 `upload_model_node` 中为同一个网格读取三张纹理的代码。`normal_type` 决定向 Assimp 查询哪个条目，最后一个参数说明着色器怎样使用这张纹理。
+
+```cpp
+        const aiMaterial& material{*scene.mMaterials[source.mMaterialIndex]};
+        const aiTextureType normal_type{material.GetTextureCount(aiTextureType_NORMALS) > 0U
+                                            ? aiTextureType_NORMALS
+                                            : aiTextureType_HEIGHT};
+        material_mesh result{
+            upload_mesh(resources, vertices),
+            material_texture(resources, material, aiTextureType_DIFFUSE, directory, true,
+                             "diffuse"),
+            material_texture(resources, material, normal_type, directory, false, "normal"),
+            material_texture(resources, material, aiTextureType_SPECULAR, directory, false,
+                             "specular")};
+        if (result.diffuse == 0U || result.normal == 0U || result.specular == 0U)
+            return false;
+```
+
+若 `relief_box.mtl` 漏写 `map_Bump`，材质查询就会失败，程序会指出材质 `relief` 缺少法线贴图。若条目存在却指向不存在的图片，查询可以成功，随后 `load_texture` 会报告打不开的图片路径。前一种情况检查材质声明，后一种情况检查相对路径和图片文件。
 
 当然，对于每个模型和文件格式来说，情况都可能不同。例如，模型的一半可能镜像使用另一半的纹理坐标。跨过镜像接缝后，副切线的符号可能改变。如果不考虑这个变化，光照结果就会不对。
 
@@ -502,8 +566,8 @@ OBJ 的 `map_Bump` 常被导入为 `aiTextureType_HEIGHT`，但 bump 语义本�
 
 ## 附加资源
 
-- [这个diffuse纹理](https://learnopengl.com/img/textures/brickwall.jpg)
-- [这个法线贴图](https://learnopengl.com/img/textures/brickwall_normal.jpg)
+- [砖墙漫反射纹理](../../assets/textures/advanced_lighting/brickwall.jpg)（[上游原图](https://learnopengl.com/img/textures/brickwall.jpg)）
+- [砖墙切线空间法线贴图](../../assets/textures/advanced_lighting/brickwall_normal.jpg)（[上游原图](https://learnopengl.com/img/textures/brickwall_normal.jpg)）
 - [摄像机教程](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/01%20Getting%20started/09%20Camera.md)
 - [源代码](http://www.learnopengl.com/code_viewer.php?code=advanced-lighting/normal_mapping)
 - [顶点](http://www.learnopengl.com/code_viewer.php?code=advanced-lighting/normal_mapping&type=vertex)

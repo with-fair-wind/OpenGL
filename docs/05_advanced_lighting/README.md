@@ -2,7 +2,7 @@
 
 本章承接[高级 OpenGL](../04_advanced_opengl/README.md)，学习 Blinn-Phong、Gamma、阴影、法线与视差贴图、HDR、泛光、延迟着色和 SSAO。
 
-本章有 10 篇教程、10 个主示例，共 63 页左右对照。第 11–15 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[Debug 回归](coverage.md#第-21-批统一回归)、[Release 回归](coverage.md#第-22-批-release-回归)和[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
+本章有 10 篇教程、10 个主示例，共 63 页左右对照。逐页结果、模型导入和材质诊断见[第 44 批验收记录](coverage.md#第-44-批高级光照章验收)，整章进度见[待验收项](coverage.md#待验收项)。正文依据 [LearnOpenGL CN](https://learnopengl-cn.github.io/) 和 [LearnOpenGL 英文原文](https://learnopengl.com/) 核校。
 
 | 篇 | 教程 | 对照页数 |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ flowchart LR
 
 ## 资源与验证
 
-94 个上游教学图片文件已本地化，出处及 blob SHA 见[图片记录](../img/05/README.md)。程序实际使用的 9 个材质资源与模型约定见[资源来源](../../assets/chapter05_resources.md)。本仓库场景截图单独标注，不能替代原理图。
+94 个上游教学图片文件已本地化，出处及 blob SHA 见[图片记录](../img/05/README.md)。《法线贴图》另直接引用示例使用的砖墙颜色图和法线图。9 张材质贴图与模型约定见[资源来源](../../assets/chapter05_resources.md)。本仓库场景截图单独标注，不能替代原理图。
 
 第 11–15 批在 MinGW GCC Debug / GTX 1660 上分批检查翻页、复位、缩放和退出。阴影、法线与视差、HDR 与泛光、延迟着色与 SSAO 的专项检查和未测范围见[分批验证记录](coverage.md#分批验证记录)。
 

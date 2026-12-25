@@ -495,9 +495,10 @@ bool resize_target(gpu_resources& resources, color_target& target, int width, in
 std::vector<mesh> load_geometry(gpu_resources& resources) {
     Assimp::Importer importer{};
     const auto path{asset_path("models/crate/crate.obj")};
-    const aiScene* scene{importer.ReadFile(path.string(), aiProcess_Triangulate |
-                                                              aiProcess_GenNormals |
-                                                              aiProcess_PreTransformVertices)};
+    // Assimp: 三角化保留点和线，按图元分组后才能单独跳过这些网格。
+    constexpr unsigned int flags{aiProcess_Triangulate | aiProcess_SortByPType |
+                                 aiProcess_GenNormals | aiProcess_PreTransformVertices};
+    const aiScene* scene{importer.ReadFile(path.string(), flags)};
     if (scene == nullptr || scene->mRootNode == nullptr ||
         (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U) {
         std::cerr << "Model load failed: " << path << ": " << importer.GetErrorString() << '\n';
@@ -506,13 +507,22 @@ std::vector<mesh> load_geometry(gpu_resources& resources) {
     std::vector<mesh> result{};
     for (unsigned int index{0U}; index < scene->mNumMeshes; ++index) {
         const aiMesh& source{*scene->mMeshes[index]};
-        if (!source.HasNormals() || !source.HasTextureCoords(0))
+        if ((source.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U) {
+            continue;
+        }
+        if (!source.HasNormals() || !source.HasTextureCoords(0)) {
+            std::cerr << "Triangle mesh requires normals and UVs: " << path << " (mesh " << index
+                      << ")\n";
             return {};
+        }
         std::vector<vertex> vertices{};
         for (unsigned int face{0U}; face < source.mNumFaces; ++face) {
             const aiFace& triangle{source.mFaces[face]};
-            if (triangle.mNumIndices != 3U)
+            if (triangle.mNumIndices != 3U) {
+                std::cerr << "Expected triangle: " << path << " (mesh " << index << ", face "
+                          << face << ")\n";
                 return {};
+            }
             for (unsigned int corner{0U}; corner < 3U; ++corner) {
                 const unsigned int v{triangle.mIndices[corner]};
                 const auto& p{source.mVertices[v]};
@@ -522,6 +532,9 @@ std::vector<mesh> load_geometry(gpu_resources& resources) {
             }
         }
         result.push_back(upload_mesh(resources, vertices));
+    }
+    if (result.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
     }
     return result;
 }

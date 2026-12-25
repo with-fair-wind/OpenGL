@@ -435,13 +435,29 @@ struct material_mesh {
 
 /** @brief 纹理语义由材质格式决定；OBJ 的 bump 项作为法线图仅用于本例已注明的材质。 */
 GLuint material_texture(gpu_resources& resources, const aiMaterial& material, aiTextureType type,
-                        const std::filesystem::path& directory, bool srgb) {
+                        const std::filesystem::path& directory, bool srgb, const char* slot) {
     aiString relative{};
     if (material.GetTexture(type, 0, &relative) != AI_SUCCESS) {
-        std::cerr << "Required material texture missing, type=" << static_cast<int>(type) << '\n';
+        std::cerr << "Missing " << slot << " texture in material: " << material.GetName().C_Str()
+                  << '\n';
         return 0U;
     }
     return load_texture(resources, directory / relative.C_Str(), srgb);
+}
+
+/** @brief 三角形的两条 UV 边必须线性无关。镜像布局的行列式为负，仍可求逆。
+ *  @pre 已检查第 0 套纹理坐标存在，且当前面有三个索引。
+ */
+bool has_invertible_uvs(const aiMesh& source, const aiFace& triangle) {
+    const auto* uv{source.mTextureCoords[0]};
+    const auto& a{uv[triangle.mIndices[0]]};
+    const auto& b{uv[triangle.mIndices[1]]};
+    const auto& c{uv[triangle.mIndices[2]]};
+    const glm::dvec2 origin{a.x, a.y};
+    const glm::dvec2 delta1{glm::dvec2{b.x, b.y} - origin};
+    const glm::dvec2 delta2{glm::dvec2{c.x, c.y} - origin};
+    const double determinant{delta1.x * delta2.y - delta1.y * delta2.x};
+    return std::isfinite(determinant) && determinant != 0.0;
 }
 
 /** @brief 保留 Assimp 节点变换；切线按线性变换，法线按逆转置变换。 */
@@ -455,16 +471,28 @@ bool upload_model_node(gpu_resources& resources, const aiScene& scene, const aiN
     const glm::mat3 normal_transform{glm::transpose(glm::inverse(glm::mat3{transform}))};
     for (unsigned int index{0U}; index < node.mNumMeshes; ++index) {
         const aiMesh& source{*scene.mMeshes[node.mMeshes[index]]};
+        if ((source.mPrimitiveTypes & aiPrimitiveType_TRIANGLE) == 0U) {
+            continue;
+        }
         if (!source.HasNormals() || !source.HasTextureCoords(0) ||
             !source.HasTangentsAndBitangents()) {
-            std::cerr << "Model requires normals, UVs and tangent space\n";
+            std::cerr << "Triangle mesh requires normals, UVs and tangent space: "
+                      << source.mName.C_Str() << '\n';
             return false;
         }
         std::vector<vertex> vertices{};
         for (unsigned int face{0U}; face < source.mNumFaces; ++face) {
             const aiFace& triangle{source.mFaces[face]};
-            if (triangle.mNumIndices != 3U)
+            if (triangle.mNumIndices != 3U) {
+                std::cerr << "Expected triangle: " << source.mName.C_Str() << ", face " << face
+                          << '\n';
                 return false;
+            }
+            if (!has_invertible_uvs(source, triangle)) {
+                std::cerr << "Degenerate UVs: " << source.mName.C_Str() << ", face " << face
+                          << '\n';
+                return false;
+            }
             for (unsigned int corner{0U}; corner < 3U; ++corner) {
                 const unsigned int v{triangle.mIndices[corner]};
                 const auto& p{source.mVertices[v]};
@@ -486,9 +514,11 @@ bool upload_model_node(gpu_resources& resources, const aiScene& scene, const aiN
                                             : aiTextureType_HEIGHT};
         material_mesh result{
             upload_mesh(resources, vertices),
-            material_texture(resources, material, aiTextureType_DIFFUSE, directory, true),
-            material_texture(resources, material, normal_type, directory, false),
-            material_texture(resources, material, aiTextureType_SPECULAR, directory, false)};
+            material_texture(resources, material, aiTextureType_DIFFUSE, directory, true,
+                             "diffuse"),
+            material_texture(resources, material, normal_type, directory, false, "normal"),
+            material_texture(resources, material, aiTextureType_SPECULAR, directory, false,
+                             "specular")};
         if (result.diffuse == 0U || result.normal == 0U || result.specular == 0U)
             return false;
         output.push_back(result);
@@ -505,9 +535,11 @@ bool upload_model_node(gpu_resources& resources, const aiScene& scene, const aiN
 std::vector<material_mesh> load_normal_model(gpu_resources& resources) {
     Assimp::Importer importer{};
     const auto path{asset_path("models/relief_box/relief_box.obj")};
-    const aiScene* scene{importer.ReadFile(
-        path.string(), aiProcess_Triangulate | aiProcess_GenSmoothNormals |
-                           aiProcess_CalcTangentSpace | aiProcess_JoinIdenticalVertices)};
+    // Assimp: 三角化保留点和线，按图元分组后才能单独跳过这些网格。
+    constexpr unsigned int flags{aiProcess_Triangulate | aiProcess_SortByPType |
+                                 aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace |
+                                 aiProcess_JoinIdenticalVertices};
+    const aiScene* scene{importer.ReadFile(path.string(), flags)};
     if (scene == nullptr || scene->mRootNode == nullptr ||
         (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U) {
         std::cerr << "Model load failed: " << path << ": " << importer.GetErrorString() << '\n';
@@ -515,8 +547,13 @@ std::vector<material_mesh> load_normal_model(gpu_resources& resources) {
     }
     std::vector<material_mesh> result{};
     if (!upload_model_node(resources, *scene, *scene->mRootNode, glm::mat4{1.0F},
-                           path.parent_path(), result))
+                           path.parent_path(), result)) {
+        std::cerr << "Failed to prepare model: " << path << '\n';
         return {};
+    }
+    if (result.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
+    }
     return result;
 }
 constexpr const char* vertex_shader_source{R"glsl(
