@@ -206,6 +206,8 @@ struct Light {
 
 ![本仓库实测，第 4 页左侧白光、右侧动态光色的一帧](../img/02/03/materials_animated.png)
 
+做对照时，用第 4 页左侧作为右侧的参照。第 3 页右侧的环境光强度是 0.2，翻页后左侧已经改为 0.1。跨页比较会把环境光强度的变化也算进去。观察背光面尤其容易看出这一步的区别。
+
 注意右边的小灯仍然是白色的。它使用独立的着色器程序，修改物体程序的 `light.diffuse` 不会改变灯程序的 `light_color`。下面第一道练习就要用到这一点。
 
 尝试并实验一些光照和材质值，看看它们是怎样影响视觉输出的。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/3.1.materials/materials.cpp)找到原文应用的源码。

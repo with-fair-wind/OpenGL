@@ -158,6 +158,12 @@ struct Material {
     float shininess;
 };
 
+// 同一个片段的各盏灯共用这两个采样结果，光照方向仍逐灯计算。
+struct MaterialSample {
+    vec3 diffuse;
+    vec3 specular;
+};
+
 struct DirLight {
     vec3 direction;
     vec3 ambient;
@@ -199,21 +205,20 @@ uniform DirLight dir_light;
 uniform PointLight point_lights[POINT_LIGHT_COUNT];
 uniform SpotLight spot_light;
 
-vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir)
+vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir, MaterialSample surface)
 {
     vec3 light_dir = normalize(-light.direction);
     float diff = max(dot(norm, light_dir), 0.0);
     vec3 reflect_dir = reflect(-light_dir, norm);
     float spec = diff > 0.0 ? pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess) : 0.0;
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
-    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
-    vec3 ambient = light.ambient * diffuse_sample;
-    vec3 diffuse = light.diffuse * diff * diffuse_sample;
-    vec3 specular = light.specular * spec * specular_sample;
+    vec3 ambient = light.ambient * surface.diffuse;
+    vec3 diffuse = light.diffuse * diff * surface.diffuse;
+    vec3 specular = light.specular * spec * surface.specular;
     return ambient + diffuse + specular;
 }
 
-vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view_dir)
+vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view_dir,
+                      MaterialSample surface)
 {
     vec3 light_dir = normalize(light.position - frag_position);
     float diff = max(dot(norm, light_dir), 0.0);
@@ -224,15 +229,14 @@ vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view
     float attenuation =
         1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
 
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
-    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
-    vec3 ambient = light.ambient * diffuse_sample;
-    vec3 diffuse = light.diffuse * diff * diffuse_sample;
-    vec3 specular = light.specular * spec * specular_sample;
+    vec3 ambient = light.ambient * surface.diffuse;
+    vec3 diffuse = light.diffuse * diff * surface.diffuse;
+    vec3 specular = light.specular * spec * surface.specular;
     return (ambient + diffuse + specular) * attenuation;
 }
 
-vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_dir)
+vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_dir,
+                     MaterialSample surface)
 {
     vec3 light_dir = normalize(light.position - frag_position);
     float diff = max(dot(norm, light_dir), 0.0);
@@ -247,11 +251,9 @@ vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_d
     float epsilon = light.cut_off - light.outer_cut_off;
     float intensity = clamp((theta - light.outer_cut_off) / epsilon, 0.0, 1.0);
 
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
-    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
-    vec3 ambient = light.ambient * diffuse_sample;
-    vec3 diffuse = light.diffuse * diff * diffuse_sample;
-    vec3 specular = light.specular * spec * specular_sample;
+    vec3 ambient = light.ambient * surface.diffuse;
+    vec3 diffuse = light.diffuse * diff * surface.diffuse;
+    vec3 specular = light.specular * spec * surface.specular;
     diffuse *= intensity;
     specular *= intensity;
     return (ambient + diffuse + specular) * attenuation;
@@ -262,11 +264,15 @@ void main()
     vec3 norm = normalize(normal);
     vec3 view_dir = normalize(view_pos - frag_pos);
 
-    vec3 result = calc_dir_light(dir_light, norm, view_dir);
+    MaterialSample surface;
+    surface.diffuse = texture(material.diffuse, tex_coord).rgb;
+    surface.specular = texture(material.specular, tex_coord).rgb;
+
+    vec3 result = calc_dir_light(dir_light, norm, view_dir, surface);
     for (int i = 0; i < POINT_LIGHT_COUNT; ++i) {
-        result += calc_point_light(point_lights[i], norm, frag_pos, view_dir);
+        result += calc_point_light(point_lights[i], norm, frag_pos, view_dir, surface);
     }
-    result += calc_spot_light(spot_light, norm, frag_pos, view_dir);
+    result += calc_spot_light(spot_light, norm, frag_pos, view_dir, surface);
 
     frag_color = vec4(result, 1.0);
 }

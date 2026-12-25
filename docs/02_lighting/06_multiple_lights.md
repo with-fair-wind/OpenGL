@@ -59,25 +59,32 @@ uniform DirLight dir_light;
 
 > **重要**　如果我们想调用一个函数（这里是在 `main` 函数中调用），在调用处就要能看到它的声明。本仓库示例将所有 `calc_*_light` 函数定义在 `main` 之前，所以不需要单独的原型声明。[GLSL 3.30 §6.1](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf)
 
-函数的内容与上一节的定向光计算基本一致。我们传入定向光、标准化后的法线和观察方向，得到这个光源对当前片段的贡献。
+函数的内容与上一节的定向光计算基本一致。原例传入定向光、标准化后的法线和观察方向，在函数中根据纹理坐标读取材质。这里先把两张贴图的采样结果放在同一个结构体里，作为第四个参数传入。`Material` 中的两个采样器告诉着色器去哪里取值，`MaterialSample` 中的两个 RGB 向量则是当前片段已经取到的值。
 
 ```glsl
-vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir)
+struct MaterialSample {
+    vec3 diffuse;
+    vec3 specular;
+};
+```
+
+下面的函数用 `surface.diffuse` 计算环境光和漫反射，用 `surface.specular` 调节镜面高光。反光度指数仍由材质的 `material.shininess` 提供。
+
+```glsl
+vec3 calc_dir_light(DirLight light, vec3 norm, vec3 view_dir, MaterialSample surface)
 {
     vec3 light_dir = normalize(-light.direction);
     float diff = max(dot(norm, light_dir), 0.0);
     vec3 reflect_dir = reflect(-light_dir, norm);
     float spec = diff > 0.0 ? pow(max(dot(view_dir, reflect_dir), 0.0), material.shininess) : 0.0;
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
-    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
-    vec3 ambient = light.ambient * diffuse_sample;
-    vec3 diffuse = light.diffuse * diff * diffuse_sample;
-    vec3 specular = light.specular * spec * specular_sample;
+    vec3 ambient = light.ambient * surface.diffuse;
+    vec3 diffuse = light.diffuse * diff * surface.diffuse;
+    vec3 specular = light.specular * spec * surface.specular;
     return ambient + diffuse + specular;
 }
 ```
 
-我们基本上只是从上一节中复制了代码，并使用函数参数的两个向量来计算定向光的贡献向量。最终环境光、漫反射和镜面光的贡献将会合并为单个颜色向量返回。
+和上一节一样，先将光的传播方向取反，得到片段指向光源的方向。它与法线的点积决定漫反射强度，反射方向与观察方向的点积用于计算镜面高光。最后将环境光、漫反射和镜面光合并为单个颜色向量返回。
 
 ## 点光源
 
@@ -108,10 +115,11 @@ uniform PointLight point_lights[POINT_LIGHT_COUNT];
 
 > **重要：** 我们也可以定义**一个**大的结构体（而不是为每种类型的光源定义不同的结构体），包含**所有**不同种光照类型所需的变量，并将这个结构体用到所有的函数中，只需要忽略用不到的变量就行了。然而，当前的方法（一种光源一个结构体）会更直观一点，也不必给每种光源都列出用不到的字段。实际占用的 uniform 资源取决于链接后哪些成员处于活动状态，以及实现怎样分配资源。
 
-点光源函数从参数中获取光源、法线、片段位置和观察方向，并返回一个代表该点光源对片段的颜色贡献的 `vec3`。和定向光函数一样，它还用到了全局的材质和纹理坐标。
+点光源函数也接收法线、观察方向和材质采样结果。由于点光源有具体位置，还要传入片段的世界空间位置。用光源位置减去片段位置，向量的方向用于光照计算，长度用于计算距离衰减。函数返回一个 `vec3`，表示这盏灯对片段的颜色贡献。
 
 ```glsl
-vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view_dir)
+vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view_dir,
+                      MaterialSample surface)
 {
     vec3 light_dir = normalize(light.position - frag_position);
     float diff = max(dot(norm, light_dir), 0.0);
@@ -122,11 +130,9 @@ vec3 calc_point_light(PointLight light, vec3 norm, vec3 frag_position, vec3 view
     float attenuation =
         1.0 / (light.constant + light.linear * distance + light.quadratic * distance * distance);
 
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
-    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
-    vec3 ambient = light.ambient * diffuse_sample;
-    vec3 diffuse = light.diffuse * diff * diffuse_sample;
-    vec3 specular = light.specular * spec * specular_sample;
+    vec3 ambient = light.ambient * surface.diffuse;
+    vec3 diffuse = light.diffuse * diff * surface.diffuse;
+    vec3 specular = light.specular * spec * surface.specular;
     return (ambient + diffuse + specular) * attenuation;
 }
 ```
@@ -147,11 +153,15 @@ void main()
     vec3 norm = normalize(normal);
     vec3 view_dir = normalize(view_pos - frag_pos);
 
-    vec3 result = calc_dir_light(dir_light, norm, view_dir);
+    MaterialSample surface;
+    surface.diffuse = texture(material.diffuse, tex_coord).rgb;
+    surface.specular = texture(material.specular, tex_coord).rgb;
+
+    vec3 result = calc_dir_light(dir_light, norm, view_dir, surface);
     for (int i = 0; i < POINT_LIGHT_COUNT; ++i) {
-        result += calc_point_light(point_lights[i], norm, frag_pos, view_dir);
+        result += calc_point_light(point_lights[i], norm, frag_pos, view_dir, surface);
     }
-    result += calc_spot_light(spot_light, norm, frag_pos, view_dir);
+    result += calc_spot_light(spot_light, norm, frag_pos, view_dir, surface);
 
     frag_color = vec4(result, 1.0);
 }
@@ -164,7 +174,8 @@ void main()
 > **本仓库示例**　可以先照着上一节的手电筒自己写这个函数，再对照下面的实现。回想一下，为什么这里要对聚光方向取反？为什么只在漫反射和镜面光上乘以内外锥之间的强度系数？
 
 ```glsl
-vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_dir)
+vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_dir,
+                     MaterialSample surface)
 {
     vec3 light_dir = normalize(light.position - frag_position);
     float diff = max(dot(norm, light_dir), 0.0);
@@ -179,18 +190,16 @@ vec3 calc_spot_light(SpotLight light, vec3 norm, vec3 frag_position, vec3 view_d
     float epsilon = light.cut_off - light.outer_cut_off;
     float intensity = clamp((theta - light.outer_cut_off) / epsilon, 0.0, 1.0);
 
-    vec3 diffuse_sample = vec3(texture(material.diffuse, tex_coord));
-    vec3 specular_sample = vec3(texture(material.specular, tex_coord));
-    vec3 ambient = light.ambient * diffuse_sample;
-    vec3 diffuse = light.diffuse * diff * diffuse_sample;
-    vec3 specular = light.specular * spec * specular_sample;
+    vec3 ambient = light.ambient * surface.diffuse;
+    vec3 diffuse = light.diffuse * diff * surface.diffuse;
+    vec3 specular = light.specular * spec * surface.specular;
     diffuse *= intensity;
     specular *= intensity;
     return (ambient + diffuse + specular) * attenuation;
 }
 ```
 
-> **注意：** 在这种方法中有很多重复的计算发生在各个光照函数上。例如，对于同一个片段，各光源使用相同的纹理坐标和材质，可以先采样一次，再把结果传给各个函数。光线方向却可能因灯而异，不能直接共用同一个反射向量。
+> **注意：** 逐灯调用函数时，先分清哪些工作可以共用。原例在每个光照函数里分别读取漫反射和镜面贴图。按一盏定向光、四盏点光源和一盏聚光灯展开，每次片段着色器调用会走到 12 次 `texture` 调用。本例在 `main` 中用同一组纹理坐标各采样一次，再把结果传给六盏灯。光线方向随灯而变，所以点积、反射向量和高光仍要逐灯计算。这里统计的是源码中的调用次数，实际纹理访问量和耗时还取决于编译器和硬件。
 
 ## 设置 uniform 数组
 
@@ -252,7 +261,7 @@ constexpr std::array<glm::vec3, point_light_count> point_light_positions{
 
 ![](../img/02/06/multiple_lights_combined.png)
 
-你可以看到，很显然天空中有一个全局照明（像一个太阳），我们有四个光源分散在场景中，以及玩家视角的手电筒。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/6.multiple_lights/multiple_lights.cpp)找到最终程序的源代码。
+图中有一盏模拟太阳的定向光、四盏分散在场景中的点光源，以及随摄像机移动的手电筒。这些都是直接设置的光源，场景没有模拟光线在物体之间的多次反射。你可以在[这里](https://learnopengl.com/code_viewer_gh.php?code=src/2.lighting/6.multiple_lights/multiple_lights.cpp)找到最终程序的源代码。
 
 > **本仓库实测**　第 2 页两侧都有一盏定向光和四盏点光源，右侧再加上手电筒。按方向键转动视角，观察画面中央。灯标记也可能被箱子遮住或落到视野之外。
 

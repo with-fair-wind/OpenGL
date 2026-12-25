@@ -2,7 +2,7 @@
 
 本章对应 [LearnOpenGL](https://learnopengl.com/) 的 Lighting 部分。从光源颜色和物体颜色出发，逐步加入材质、贴图和多种光源。
 
-本章有 7 篇教程、6 个主示例，共 22 页左右对照。末篇《复习》没有独立程序。第 5–6 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[Debug 回归](coverage.md#第-21-批统一回归)、[Release 回归](coverage.md#第-22-批-release-回归)和[待验收项](coverage.md#待验收项)。
+本章有 7 篇教程、6 个主示例，共 22 页左右对照。末篇《复习》没有独立程序。各页观察结果与复测范围见[光照章验收](coverage.md#第-41-批光照章验收)和[待验收项](coverage.md#待验收项)。
 
 正文以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、规范及本仓库实现核校。
 
@@ -51,6 +51,8 @@ cmake --build --preset mingw-gcc-debug
 | [光照贴图](04_lighting_maps.md) | 常量与漫反射贴图 | 常量高光与镜面贴图 | 反转镜面强度 | 彩色镜面 | 自发光 |
 | [投光物](05_light_casters.md) | 定向光与点光源 | 固定灯衰减 | 硬边与软边手电筒 | 环绕灯衰减 | — |
 | [多光源](06_multiple_lights.md) | 加入四盏点光源 | 加入手电筒 | 沙漠与工厂 | 恐怖场景与实验室 | — |
+
+翻页时可以追踪同一幅图。例如《基础光照》第 1 页右侧和第 2 页左侧都只有环境光和漫反射。《多光源》第 1 页右侧和第 2 页左侧都是定向光加四盏点光源，便于看清再开手电筒改变了哪里。
 
 投光物和多光源还可用 **WASD** 移动、**方向键** 转向，按 **R** 复位。后三例使用[光照贴图资源](../../assets/textures/lighting/README.md)。
 
