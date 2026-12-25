@@ -2,7 +2,7 @@
 
 本章对应 [LearnOpenGL](https://learnopengl.com/) 的 Model Loading 部分，依次学习场景导入、单个网格的绘制和多网格模型的加载。
 
-本章有 3 篇教程、3 个主示例，共 7 页左右对照。第 7 批已提交，详见[当前进度](coverage.md#当前进度)、[内容复审](coverage.md#第-20-批内容复审)、[Debug 回归](coverage.md#第-21-批统一回归)、[Release 回归](coverage.md#第-22-批-release-回归)和[待验收项](coverage.md#待验收项)。
+本章有 3 篇教程、3 个主示例，共 7 页左右对照。[模型加载章验收记录](coverage.md#第-42-批模型加载章验收)列出窗口实测、资源副本实验和[待验收项](coverage.md#待验收项)。
 
 正文以 [LearnOpenGL CN 中文站](https://learnopengl-cn.github.io/) 为底本，术语和案例结合英文原文、Assimp 与本仓库实现核校。
 
@@ -47,6 +47,8 @@ cmake --build --preset mingw-gcc-debug
 | Model | 2 / 2 | 舞台的漫反射贴图及纯色回退 | 环绕光源下的地面、箱子和八面体 |
 
 `01_assimp` 和 `03_model` 从 `assets/models/` 加载模型。`02_mesh` 用手写顶点和 `assets/textures/` 中的图片，单独展示一个网格如何绑定多张贴图。
+
+跟着示例排查问题时，可以从控制台开始。先在 [Assimp](01_assimp.md#上传与渲染遍历节点树) 确认场景里有三角形，再在 [Mesh](02_mesh.md#渲染) 区分纹理对象和采样器位置。最后用 [Model 的练习](03_model.md#练习)对照文件上传次数、缓存命中数和纯色回退数。
 
 ## 章节主线
 

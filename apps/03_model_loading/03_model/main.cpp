@@ -465,9 +465,13 @@ bool prepare_material(Mesh& mesh, GLuint program) {
         const std::string name{
             (diffuse ? "material.texture_diffuse" : "material.texture_specular") +
             std::to_string(number)};
+        if (texture.id == 0U) {
+            std::cerr << "Invalid texture for sampler: " << name << '\n';
+            return false;
+        }
         texture.location = glGetUniformLocation(program, name.c_str());
-        if (texture.location == -1 || texture.id == 0U) {
-            std::cerr << "Invalid texture or missing sampler: " << name << '\n';
+        if (texture.location == -1) {
+            std::cerr << "Missing active sampler: " << name << '\n';
             return false;
         }
     }
@@ -690,15 +694,19 @@ bool load_model(Model& model, const std::filesystem::path& path, GLuint program)
     const aiScene* scene{importer.ReadFile(path.generic_string(), import_flags)};
     if (scene == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U ||
         scene->mRootNode == nullptr) {
-        std::cerr << "Failed to import model: " << importer.GetErrorString() << '\n';
+        std::cerr << "Failed to import model: " << path << ": " << importer.GetErrorString()
+                  << '\n';
         return false;
     }
 
     model.directory = path.parent_path();
-    if (!process_node(model, scene->mRootNode, scene, glm::mat4{1.0F}, program) ||
-        model.meshes.empty()) {
+    if (!process_node(model, scene->mRootNode, scene, glm::mat4{1.0F}, program)) {
         std::cerr << "Failed to prepare triangle meshes: " << path << '\n';
         destroy_model(model);
+        return false;
+    }
+    if (model.meshes.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
         return false;
     }
     std::cout << path.filename() << ": " << model.meshes.size() << " meshes, "

@@ -30,7 +30,7 @@
 - 和材质和网格（Mesh）一样，所有的场景/模型数据都包含在 Scene 对象中。Scene 对象也包含了场景根节点的引用。
 - 场景的 Root node（根节点）可能包含子节点（和其它的节点一样），它会有一系列指向场景对象中 `mMeshes` 数组中储存的网格数据的索引。Scene 下的 `mMeshes` 数组储存了真正的 Mesh 对象，节点中的 `mMeshes` 数组保存的只是场景中网格数组的**索引**。
 - 一个 Mesh 对象本身包含了渲染所需要的所有相关数据，像是顶点位置、法向量、纹理坐标、面（Face）和物体的材质索引。
-- 一个网格包含了多个面。Face 代表的是物体的渲染图元（Primitive）（三角形、方形、点）。一个面包含了组成图元的顶点的索引。由于顶点和索引是分开的，使用一个索引缓冲来渲染是非常简单的（见[你好，三角形](../01_getting_started/04_hello_triangle.md)）。
+- 一个网格包含了多个面。在 Assimp 中，一个 `aiFace` 可以表示点、线段、三角形或更多顶点组成的多边形。一个面包含了组成图元的顶点的索引。由于顶点和索引是分开的，使用一个索引缓冲来渲染是非常简单的（见[你好，三角形](../01_getting_started/04_hello_triangle.md)）。
 - 最后，一个网格通过 `mMaterialIndex` 引用场景中的一个 Material 对象。它包含了一些函数能让我们获取物体的材质属性，比如说颜色和纹理贴图（比如漫反射和镜面贴图）。
 
 所以，我们需要做的第一件事是将一个物体加载到 Scene 对象中，遍历节点，获取对应的 Mesh 对象（我们需要递归搜索每个节点的子节点），并处理每个 Mesh 对象来获取顶点数据、索引以及它的材质属性。最终的结果是一系列的网格数据，我们会将它们包含在一个 `Model` 对象中。
@@ -102,10 +102,12 @@ manually in cmake.
     // 03_model 加载图像时调用 stbi_set_flip_vertically_on_load(1)，不再翻转 UV。
     constexpr unsigned int import_flags{aiProcess_Triangulate | aiProcess_GenSmoothNormals |
                                         aiProcess_JoinIdenticalVertices | aiProcess_OptimizeMeshes};
-    const aiScene* scene{importer.ReadFile(model_path("crate/crate.obj"), import_flags)};
+    const std::string path{model_path("crate/crate.obj")};
+    const aiScene* scene{importer.ReadFile(path, import_flags)};
     if (scene == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U ||
         scene->mRootNode == nullptr) {
-        std::cerr << "Failed to import model: " << importer.GetErrorString() << '\n';
+        std::cerr << "Failed to import model: " << path << ": " << importer.GetErrorString()
+                  << '\n';
         glDeleteProgram(shader_program);
         glfwDestroyWindow(window);
         glfwTerminate();
@@ -124,14 +126,55 @@ manually in cmake.
 | `aiProcess_JoinIdenticalVertices` | 合并位置/属性完全相同的重复顶点，省显存 |
 | `aiProcess_OptimizeMeshes` | 尝试合并兼容的小 mesh，减少绘制调用次数 |
 
-原文还介绍了更多标志：`aiProcess_FlipUVs` 翻转 UV 的 y 坐标、`aiProcess_SplitLargeMeshes` 把大网格拆小（应对顶点数限制）、`aiProcess_GenNormals` 为缺法线的模型生成面法线、`aiProcess_CalcTangentSpace` 计算切线空间等，按需选择即可，其中 `aiProcess_GenNormals` 和 `aiProcess_GenSmoothNormals` 互斥，全部指令见 [Assimp 文档](http://assimp.sourceforge.net/lib_html/postprocess_8h.html)。
+原文还介绍了更多标志：`aiProcess_FlipUVs` 翻转 UV 的 y 坐标、`aiProcess_SplitLargeMeshes` 把大网格拆小（应对顶点数限制）、`aiProcess_GenNormals` 为缺法线的模型生成面法线、`aiProcess_CalcTangentSpace` 计算切线空间等，按需选择即可，其中 `aiProcess_GenNormals` 和 `aiProcess_GenSmoothNormals` 互斥，全部指令见 [Assimp 5.4.3 后处理标志](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)。
 
 > **常见误解：** 也应该加上 `aiProcess_FlipUVs`，教程原文就用了它。
 > **纠正：** 先看模型的 UV 和图像的行顺序。本例直接显示 UV，便于检查方向。后面的 `03_model` 加载这些 OBJ 配套的图像时用 `stbi_set_flip_vertically_on_load(1)` 翻转图像，UV 保持原样。如果又翻转 UV，两次翻转的效果就抵消了。
 
 ## 上传与渲染：遍历节点树
 
-把每个 aiMesh 上传到独立的 VAO/VBO/EBO（attribute 布局沿用光照章节的「位置 + 法线 + UV」交错，函数 `upload_mesh` 见示例源码），然后**沿节点树递归绘制**（逐字取自示例）：
+**导入成功后，还要检查场景里有没有可供本例绘制的三角形。** 比如一个 OBJ 只定义了两点之间的线段，Assimp 会得到一个面，但这个面只有两个索引。若把所有面的索引直接拼起来交给 `GL_TRIANGLES`，来自不同图元的顶点就可能被错误地拼成三角形。
+
+下面摘自 `01_assimp/main.cpp` 的 `upload_mesh`。它只收集有三个索引的面。没有三角形时直接返回空的 `GpuMesh`，跳过后续的 VAO、VBO 与 EBO 分配。
+
+```cpp
+    // Assimp: mFaces 里的索引是 mesh 顶点数组的下标，三角化保留点和线，下面只收集三角形。
+    std::vector<GLuint> indices;
+    indices.reserve(static_cast<std::size_t>(mesh->mNumFaces) * 3U);
+    for (unsigned int face_index{0U}; face_index < mesh->mNumFaces; ++face_index) {
+        const aiFace& face{mesh->mFaces[face_index]};
+        if (face.mNumIndices != 3U)
+            continue;
+        for (unsigned int corner{0U}; corner < face.mNumIndices; ++corner) {
+            indices.push_back(face.mIndices[corner]);
+        }
+    }
+    if (indices.empty()) {
+        // 保留场景网格下标对应的空槽，避免后面的节点引用错位。
+        return {};
+    }
+```
+
+为什么还要保留一个空槽？[节点里的 `mMeshes`](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/scene.h) 保存的是场景网格数组的下标。假设第 0 个网格是线段，第 1 个是箱子，节点仍然用下标 1 引用箱子。若把线段从数组里直接删掉，箱子就会移到下标 0。下面摘自 `main`，每个场景网格都占一个位置。若所有槽位都为空，程序报告文件路径并退出。
+
+```cpp
+    // 场景 mesh 只上传一次；同一 mesh 被多个节点引用时（实例化）直接复用 GPU 资源。
+    std::vector<GpuMesh> gpu_meshes{};
+    gpu_meshes.reserve(scene->mNumMeshes);
+    for (unsigned int index{0U}; index < scene->mNumMeshes; ++index) {
+        gpu_meshes.push_back(upload_mesh(scene->mMeshes[index]));
+    }
+    if (std::ranges::none_of(gpu_meshes,
+                             [](const GpuMesh& mesh) { return mesh.index_count > 0; })) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
+        glDeleteProgram(shader_program);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return EXIT_FAILURE;
+    }
+```
+
+有三角形的网格分别使用独立的 VAO、VBO 和 EBO，沿用光照章节的位置、法线和 UV 交错布局。接下来**沿节点树递归绘制**。下面的 `render_node` 跳过当前节点中的空槽，仍然继续访问其余网格和子节点。
 
 ```cpp
 void render_node(const aiNode* node, const glm::mat4& parent_transform, GLuint shader_program,
@@ -142,6 +185,9 @@ void render_node(const aiNode* node, const glm::mat4& parent_transform, GLuint s
     for (unsigned int mesh_slot{0U}; mesh_slot < node->mNumMeshes; ++mesh_slot) {
         const unsigned int scene_mesh_index{node->mMeshes[mesh_slot]};
         const GpuMesh& gpu_mesh{gpu_meshes[scene_mesh_index]};
+        if (gpu_mesh.index_count == 0) {
+            continue;
+        }
 
         // OpenGL: 按 GLM 列主序写入当前程序的变换矩阵。
         glUniformMatrix4fv(glGetUniformLocation(shader_program, "model"), 1, GL_FALSE,
@@ -178,7 +224,7 @@ scene: 1 mesh(es), 2 material(s)
   material[1] 'crate': diffuse maps=1 (first: crate_diffuse.ppm)
 ```
 
-24 个顶点（每面 4 个）、6 个四边形面被 `aiProcess_Triangulate` 拆成 12 个三角形——OBJ 里写的四边形不需要我们预处理。注意网格用的是索引为 1 的材质。下面是本仓库的运行画面，第 1 页固定箱子，左边用颜色显示世界空间法线，右边用红、绿通道分别显示 u、v。
+24 个顶点（每面 4 个）、6 个四边形面被 `aiProcess_Triangulate` 拆成 12 个三角形——OBJ 里写的四边形不需要我们预处理。注意网格用的是索引为 1 的材质。这里打印的 `12 faces` 都是三角形。遇到点或线时，`faces` 也会计入这些图元，不能直接把这个数乘以 3 当作索引总数。下面是本仓库的运行画面，第 1 页固定箱子，左边用颜色显示世界空间法线，右边用红、绿通道分别显示 u、v。
 
 ![](../img/03/01/assimp.png)
 

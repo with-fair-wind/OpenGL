@@ -449,9 +449,13 @@ bool prepare_material(Mesh& mesh, GLuint program) {
         const std::string name{
             (diffuse ? "material.texture_diffuse" : "material.texture_specular") +
             std::to_string(number)};
+        if (texture.id == 0U) {
+            std::cerr << "Invalid texture for sampler: " << name << '\n';
+            return false;
+        }
         texture.location = glGetUniformLocation(program, name.c_str());
-        if (texture.location == -1 || texture.id == 0U) {
-            std::cerr << "Invalid texture or missing sampler: " << name << '\n';
+        if (texture.location == -1) {
+            std::cerr << "Missing active sampler: " << name << '\n';
             return false;
         }
     }

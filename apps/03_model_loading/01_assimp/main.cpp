@@ -8,7 +8,7 @@
  * aiScene 数据结构：场景由 aiNode 节点树组织，每个节点引用若干 aiMesh，
  * mesh 再通过材质索引关联 aiMaterial。
  * 本示例加载 assets/models/crate/crate.obj，打印场景统计信息，
- * 把每个 mesh 上传到独立的 VAO/EBO，然后沿节点树递归渲染，
+ * 把含三角形的 mesh 上传到独立的 VAO/EBO，然后沿节点树递归渲染，
  * 对比世界空间法线与第一组 UV，在第二页观察模型自转。
  */
 
@@ -262,6 +262,22 @@ void print_scene_stats(const aiScene* scene) {
  * 这里仍然防御式处理，避免把空指针解引用进顶点数据。
  */
 GpuMesh upload_mesh(const aiMesh* mesh) {
+    // Assimp: mFaces 里的索引是 mesh 顶点数组的下标，三角化保留点和线，下面只收集三角形。
+    std::vector<GLuint> indices;
+    indices.reserve(static_cast<std::size_t>(mesh->mNumFaces) * 3U);
+    for (unsigned int face_index{0U}; face_index < mesh->mNumFaces; ++face_index) {
+        const aiFace& face{mesh->mFaces[face_index]};
+        if (face.mNumIndices != 3U)
+            continue;
+        for (unsigned int corner{0U}; corner < face.mNumIndices; ++corner) {
+            indices.push_back(face.mIndices[corner]);
+        }
+    }
+    if (indices.empty()) {
+        // 保留场景网格下标对应的空槽，避免后面的节点引用错位。
+        return {};
+    }
+
     std::vector<float> vertex_data;
     vertex_data.reserve(static_cast<std::size_t>(mesh->mNumVertices) * 8U);
 
@@ -286,18 +302,6 @@ GpuMesh upload_mesh(const aiMesh* mesh) {
             vertex_data.push_back(tex_coord.y);
         } else {
             vertex_data.insert(vertex_data.end(), 2, 0.0F);
-        }
-    }
-
-    // Assimp: mFaces 里的索引是 mesh 顶点数组的下标，三角化保留点和线，下面只收集三角形。
-    std::vector<GLuint> indices;
-    indices.reserve(static_cast<std::size_t>(mesh->mNumFaces) * 3U);
-    for (unsigned int face_index{0U}; face_index < mesh->mNumFaces; ++face_index) {
-        const aiFace& face{mesh->mFaces[face_index]};
-        if (face.mNumIndices != 3U)
-            continue;
-        for (unsigned int corner{0U}; corner < face.mNumIndices; ++corner) {
-            indices.push_back(face.mIndices[corner]);
         }
     }
 
@@ -359,6 +363,9 @@ void render_node(const aiNode* node, const glm::mat4& parent_transform, GLuint s
     for (unsigned int mesh_slot{0U}; mesh_slot < node->mNumMeshes; ++mesh_slot) {
         const unsigned int scene_mesh_index{node->mMeshes[mesh_slot]};
         const GpuMesh& gpu_mesh{gpu_meshes[scene_mesh_index]};
+        if (gpu_mesh.index_count == 0) {
+            continue;
+        }
 
         // OpenGL: 按 GLM 列主序写入当前程序的变换矩阵。
         glUniformMatrix4fv(glGetUniformLocation(shader_program, "model"), 1, GL_FALSE,
@@ -440,10 +447,12 @@ int main() {
     // 03_model 加载图像时调用 stbi_set_flip_vertically_on_load(1)，不再翻转 UV。
     constexpr unsigned int import_flags{aiProcess_Triangulate | aiProcess_GenSmoothNormals |
                                         aiProcess_JoinIdenticalVertices | aiProcess_OptimizeMeshes};
-    const aiScene* scene{importer.ReadFile(model_path("crate/crate.obj"), import_flags)};
+    const std::string path{model_path("crate/crate.obj")};
+    const aiScene* scene{importer.ReadFile(path, import_flags)};
     if (scene == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U ||
         scene->mRootNode == nullptr) {
-        std::cerr << "Failed to import model: " << importer.GetErrorString() << '\n';
+        std::cerr << "Failed to import model: " << path << ": " << importer.GetErrorString()
+                  << '\n';
         glDeleteProgram(shader_program);
         glfwDestroyWindow(window);
         glfwTerminate();
@@ -454,9 +463,17 @@ int main() {
 
     // 场景 mesh 只上传一次；同一 mesh 被多个节点引用时（实例化）直接复用 GPU 资源。
     std::vector<GpuMesh> gpu_meshes{};
-
+    gpu_meshes.reserve(scene->mNumMeshes);
     for (unsigned int index{0U}; index < scene->mNumMeshes; ++index) {
         gpu_meshes.push_back(upload_mesh(scene->mMeshes[index]));
+    }
+    if (std::ranges::none_of(gpu_meshes,
+                             [](const GpuMesh& mesh) { return mesh.index_count > 0; })) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
+        glDeleteProgram(shader_program);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return EXIT_FAILURE;
     }
 
     const glm::mat4 view{glm::lookAt(glm::vec3{1.6F, 1.1F, 2.3F}, glm::vec3{0.0F, 0.0F, 0.0F},
@@ -503,7 +520,10 @@ int main() {
         // GLFW: 派发本帧的按键、缩放和关闭事件。
         glfwPollEvents();
     }
-    for (GpuMesh& gpu_mesh : gpu_meshes) {
+    for (const GpuMesh& gpu_mesh : gpu_meshes) {
+        if (gpu_mesh.index_count == 0) {
+            continue;
+        }
         // OpenGL: 在上下文仍有效时释放网格缓冲。
         glDeleteBuffers(1, &gpu_mesh.element_buffer_object);
         glDeleteBuffers(1, &gpu_mesh.vertex_buffer_object);

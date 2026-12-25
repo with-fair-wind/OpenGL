@@ -209,9 +209,13 @@ bool prepare_material(Mesh& mesh, GLuint program) {
         const std::string name{
             (diffuse ? "material.texture_diffuse" : "material.texture_specular") +
             std::to_string(number)};
+        if (texture.id == 0U) {
+            std::cerr << "Invalid texture for sampler: " << name << '\n';
+            return false;
+        }
         texture.location = glGetUniformLocation(program, name.c_str());
-        if (texture.location == -1 || texture.id == 0U) {
-            std::cerr << "Invalid texture or missing sampler: " << name << '\n';
+        if (texture.location == -1) {
+            std::cerr << "Missing active sampler: " << name << '\n';
             return false;
         }
     }
@@ -245,7 +249,9 @@ void draw_mesh(const Mesh& mesh, GLuint program, bool layered_color, bool layere
 }
 ```
 
-我们首先计算了每个纹理类型的 N 分量，并将其拼接到纹理类型字符串上，来获取对应的 uniform 名称。接下来我们查找对应的采样器，将它的值设置为当前激活的纹理单元编号，并绑定纹理。这也是我们在 `draw_mesh` 函数中需要着色器程序的原因。我们也将 `"material."` 添加到了最终的 uniform 名称中，因为我们希望将纹理采样器储存在一个材质结构体中（这在每个实现中可能都不同）。
+先看 `prepare_material`。它按纹理类型分别计数，把序号拼到类型名后面，再加上 `material.` 前缀，得到材质结构体中采样器的 uniform 名称。程序链接成功后就可以按名称查询位置，保存在对应的 `Texture` 中。绘制时，`draw_mesh` 激活这个程序，把当前纹理单元的编号写入该位置，再绑定这张纹理。
+
+如果材质准备失败，可以从日志判断问题出在哪一步。看到 `Invalid texture for sampler` 时，先看前一条解码或上传错误给出的文件路径。看到 `Missing active sampler` 时，检查着色器是否声明并使用了对应编号的采样器。例如给当前箱子再加一张漫反射贴图，程序就会查找 `material.texture_diffuse4`。
 
 > **重要：** 注意我们在生成采样器名称时，对漫反射计数器和镜面光计数器进行了递增。在 C++ 中，`variable++` 会产生递增前的值，而 `++variable` 则是**先**递增，再使用新值。原例从 1 开始，把原本的计数器值插入 `stringstream`，之后再递增它，供下一次循环使用。本例从 0 开始，先递增，再用 `std::to_string` 转换为字符串，两种写法的第一个编号都是 1。
 
@@ -358,6 +364,8 @@ void main()
     frag_color = vec4(color, 1.0);
 }
 ```
+
+以第 3 页右侧为例。假设某个片段的 UV 是 `(0.8, 0.6)`。因为 $0.8$ 大于 $2/3$，漫反射取第三张图，也就是单元 4 的 `checker.ppm`。又因为 $0.6$ 大于 $0.5$，镜面分量取第二张图，也就是单元 3 的彩色镜面贴图。左侧的两个计数都设为 1，仍然使用单元 0 和 1。这里用 UV 选择图片后，采样仍使用原来的 UV，因此每个分区只显示对应图片的一部分。
 
 以下是本仓库的三个实测画面。第 1 页沿 u 方向分成三段，右侧可以依次看到木箱、砖墙和彩色图案。两边的镜面贴图相同。
 

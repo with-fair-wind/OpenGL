@@ -8,11 +8,36 @@
 
 ## 待验收项
 
+- **[第 42 批模型加载章验收](#第-42-批模型加载章验收)**　核对三篇教程、七页画面和材质实验。自制背包与原例的教学对应、译义和画面效果仍待人工确认。本批没有运行原版吉他背包。
 - **[第 39 批全量回归](#第-39-批全量回归)**　已提交（[`a9cfe72`](https://github.com/with-fair-wind/OpenGL/commit/a9cfe72ea14194c4755561a9cce27f7dfb31c813)）。已核对本机两种配置的窗口和选定交互。画面语义和教程内容仍待人工验收。
 - **[第 38 批源码与资源复审](#第-38-批源码与资源复审)**　已提交（[`aff1fe8`](https://github.com/with-fair-wind/OpenGL/commit/aff1fe8b04c2b28fd8c8d0ea967cd3cc9b7bf8ed)）。两套 MinGW GCC 配置均构建通过。[本批核对范围](../../README.md#第-38-批源码与资源核对范围)不含整章交互和画面验收。
 - **[第 37 批内容复审](#第-37-批内容复审)**　已提交（[`7e6f07a`](https://github.com/with-fair-wind/OpenGL/commit/7e6f07a1496c9d0b53ca296eda92207ab21d902c)）。已核对底本结构、图序与源码摘录。正文、译注和案例适配仍待逐项人工验收。[构建核对](../../README.md#验证范围)覆盖 Debug 和 Release，本批未运行示例。
 - **内容**　[第 20 批复审](#第-20-批内容复审)已提交（`6101fee`）。重点看自制模型与底本案例的对应、纹理缓存和补充练习。
-- **实现**　[第 21 批 Debug](#第-21-批统一回归)（`ecd3a21`）与[第 22 批 Release](#第-22-批-release-回归)均覆盖 3 个目标、7 页对照。Release 最终桌面显示效果待人工确认。内嵌贴图、骨骼动画、跨模型缓存不在这三个示例的范围内。
+- **实现**　[第 21 批 Debug](#第-21-批统一回归)（`ecd3a21`）与[第 22 批 Release](#第-22-批-release-回归)均覆盖 3 个目标、7 页对照。第 42 批已补测两个配置的正式窗口客户区。未测试跨 DPI 切换、其他工具链或显卡。内嵌贴图、骨骼动画、跨模型缓存不在这三个示例的范围内。
+
+## 第 42 批模型加载章验收
+
+以第 41 批 `657598b` 为基准。复查固定中文底本的 3 份文件、14 项标题映射与 8 个提示块，3 处教学图片内容和顺序与底本一致。38 段 C++ 与 GLSL 摘录逐字匹配各自的 `main.cpp`，其中新增两段说明三角形索引和场景下标的关系。固定中文底本没有独立练习小节。英文版的双点光源练习已补入《模型》，并与本地练习分列。
+
+**正式窗口。** 在第 39 批的两个构建目录增量构建 `apps/03_model_loading/all`，MinGW GCC Debug 和 Release 均启用警告即错误。每套配置采集 22 个状态，包含 7 页对照、3 次动态复采、3 次翻回首页和各窗口的 3 次尺寸变化。客户区从 640×320 变为 779×269、517×383，再回到 640×320，首页画面均逐字节恢复。最终恢复 1000×500，按 Esc 后三个程序均以 0 退出，标准错误为空。
+
+| 示例 | 逐页观察与对照 |
+| --- | --- |
+| [Assimp](01_assimp.md#运行本仓库示例) | 24 个顶点，12 个三角形。第 1 页左侧三个可见面分别偏蓝、红、绿，右侧为 UV 渐变。第 2 页两侧同步旋转。 |
+| [Mesh](02_mesh.md#渲染) | 24 个顶点、36 个索引。前两页左侧画面一致，右侧分别按 u 分三段选择漫反射、按 v 分两段选择镜面贴图。第 3 页旋转中比较两张与五张贴图。 |
+| [Model](03_model.md#和箱子模型告别) | 第 1 页比较自制背包原色与冷暖双光源。第 2 页复采时，左侧舞台不变，右侧光照和灯标记变化。 |
+
+两套配置的 4 个静态页也与修改前 Release 逐字节一致。其余 3 页在正式窗口中采样时刻不同。另用正式构建的目标文件重新链接临时副本，将 `glfwGetTime` 固定为 1.25 秒，两种配置全部 7 页的客户区画面逐字节一致。
+
+**临时用例。** 以下每套配置各 15 项。资源和可执行文件均在独立目录，额外采样器用例仅在临时源码中增加材质槽。仓库原始模型和贴图未改动。
+
+| 范围 | 项数 | 结果 |
+| --- | ---: | --- |
+| 纯点、纯线与混合图元 | 5 | 修改前 `01_assimp` 的纯点和纯线 OBJ 只显示清屏色。修订后两者及 `03_model` 的纯线舞台均报 `No triangle faces in model` 和文件路径，返回 1。线段放在箱子之前或之后时，均保留箱子，首页与正式程序一致。 |
+| 文件读取 | 4 | 移走木箱或舞台 OBJ、损坏手写网格的 `checker.ppm`、让舞台箱子引用不存在的图像，均报告路径并返回 1。损坏的图片另报无效纹理对应的 `material.texture_diffuse3`。 |
+| 采样器容量 | 2 | `02_mesh` 和 `03_model` 提供超出着色器容量的漫反射贴图时，均定位到 `material.texture_diffuse4` 缺少活动采样器，返回 1。 |
+| 缓存与材质用途 | 3 | 翻盖改用已有的 `tan.ppm`，仍为 6 次上传、52 次命中。改用内容相同的新文件后，画面相同，统计变为 7 次上传、51 次命中。翻盖改用 `pine.ppm` 同时作漫反射和镜面贴图时，仍为 6 次上传、52 次命中，左侧原色不变，右侧高光改变。 |
+| 纯色回退 | 1 | 舞台保持 3 次文件上传、3 张回退纹理。改变八面体的 `Kd`，左侧仅八面体的 2,286 个像素从 RGB（140，179，242）变为（255，51，51）。见[练习对照](03_model.md#练习)，两图分别取自 [Release 正式窗口](../img/03/03/local_stage_blue.png)和[资源副本](../img/03/03/local_stage_red.png)。 |
 
 ## 第 39 批全量回归
 
@@ -94,7 +119,7 @@
 | H2 模型加载库 → 模型加载库 | 按[结构图](../img/03/01/assimp_structure.png)讲场景、节点、网格、面与材质，保留网格拆分提示。网格以索引关联材质，节点保存局部变换。 | `print_scene_stats`、`upload_mesh`、`render_node`。按场景网格上传一次，以父级乘局部变换递归绘制。 |
 | H2 构建Assimp → 构建与引入 Assimp | 保留手工配置、DirectX 缺失诊断、S1023、架构、Debug/Release、导入库、DLL 与头文件部署。区分历史工具和当前库，避免照搬卸载运行库的旧建议。 | 仓库使用 Conan 2 和 Assimp 5.4.3。旧版手工构建仅核对文档，未在旧环境安装。 |
 
-补充的后处理、变换和可视化对应第 1 页[静止](../img/03/01/assimp.png)、第 2 页[旋转](../img/03/01/assimp_rotation.png)。两个视口都从应用传入的整体变换开始遍历。左侧用逆转置变换法线，右侧显示 UV。保留查看 OBJ、翻转 UV 和错误路径三项练习。
+补充的后处理、变换和可视化对应第 1 页[静止](../img/03/01/assimp.png)、第 2 页[旋转](../img/03/01/assimp_rotation.png)。两个视口都从应用传入的整体变换开始遍历。左侧用逆转置变换法线，右侧显示 UV。保留查看 OBJ、翻转 UV 和错误路径三项练习。没有三角形的网格在 GPU 资源数组中保留空槽，递归绘制时跳过。
 
 核校依据包括[英文 Assimp](https://learnopengl.com/Model-Loading/Assimp)、[场景与节点](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/scene.h)、[网格和材质索引](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/mesh.h)、[构建说明](https://github.com/assimp/assimp/blob/v5.4.3/Build.md)、[工具开关](https://github.com/assimp/assimp/blob/v5.4.3/CMakeLists.txt)和[微软的 SDK 说明](https://learn.microsoft.com/en-us/windows/desktop/directx-sdk--august-2009-)。
 
@@ -125,7 +150,7 @@
 | H3 材质 → 材质 | 检查无符号材质索引上界，逐类型枚举所有槽位。保留相对路径与绝对路径提示。路径由应用拼接，槽位信息写入 `Texture`。 | `load_material_textures`、`make_mesh`、`prepare_material`。未声明贴图时用纯色回退，已声明但读取失败时报告路径并终止导入。 |
 | H1 重大优化 → 重大优化：纹理去重 | 保留花岗岩复用、保存路径、查找、命中跳过、未命中上传与 Debug 性能提示。用模型内的路径表取代逐个比较。 | `textures_loaded` 只缓存纹理 ID，槽位另存用途。`destroy_model` 统一释放。保留[原例 Model 源码](https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/model.h)。 |
 | H1 和箱子模型告别 → 和箱子模型告别 | 保留作者、[教程版背包](https://github.com/LearnOpenGL-CN/LearnOpenGL-CN/blob/331560886468e28f28326429334fc48470f9c27b/docs/data/backpack.zip)、相对路径提示、图像方向、[漫反射原图](../img/03/03/model_diffuse.png)、[程序源码](https://learnopengl.com/code_viewer_gh.php?code=src/3.model_loading/1.model_loading/model_loading.cpp)、[双光源原图](../img/03/03/model_lighting.png)。 | 第 1 页用[自制背包](../../assets/models/trail_pack/README.md)复现两步[光照对照](../img/03/03/trail_pack.png)。第 2 页保留[舞台](../img/03/03/model.png)，比较三种材质和环绕光源。 |
-| H2 延伸阅读 → 和箱子模型告别下的 H3 延伸阅读 | 保留 Matthew Early 的 [Blender 与 OBJ 视频](https://www.youtube.com/watch?v=4DQquG_o-Ac)。 | 本地另有节点变换、整体旋转、纯色回退和缓存复用练习。 |
+| H2 延伸阅读 → 和箱子模型告别下的 H3 延伸阅读 | 保留 Matthew Early 的 [Blender 与 OBJ 视频](https://www.youtube.com/watch?v=4DQquG_o-Ac)。 | 另列英文版双点光源练习。本地另有节点变换、整体旋转、纯色回退和缓存复用练习。 |
 
 核校依据包括[英文 Model](https://learnopengl.com/Model-Loading/Model)、[Assimp 5.4.3 后处理](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/postprocess.h)、[材质槽位接口](https://github.com/assimp/assimp/blob/v5.4.3/include/assimp/material.h)及 [OpenGL 3.3 Core §3.8.11、§3.8.14](https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf)。
 

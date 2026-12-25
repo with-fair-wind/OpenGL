@@ -110,15 +110,19 @@ bool load_model(Model& model, const std::filesystem::path& path, GLuint program)
     const aiScene* scene{importer.ReadFile(path.generic_string(), import_flags)};
     if (scene == nullptr || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) != 0U ||
         scene->mRootNode == nullptr) {
-        std::cerr << "Failed to import model: " << importer.GetErrorString() << '\n';
+        std::cerr << "Failed to import model: " << path << ": " << importer.GetErrorString()
+                  << '\n';
         return false;
     }
 
     model.directory = path.parent_path();
-    if (!process_node(model, scene->mRootNode, scene, glm::mat4{1.0F}, program) ||
-        model.meshes.empty()) {
+    if (!process_node(model, scene->mRootNode, scene, glm::mat4{1.0F}, program)) {
         std::cerr << "Failed to prepare triangle meshes: " << path << '\n';
         destroy_model(model);
+        return false;
+    }
+    if (model.meshes.empty()) {
+        std::cerr << "No triangle faces in model: " << path << '\n';
         return false;
     }
     std::cout << path.filename() << ": " << model.meshes.size() << " meshes, "
@@ -230,6 +234,8 @@ Assimp 的接口定义了每个网格都有一个面（Face）数组，每个面
     if (indices.empty())
         return true;
 ```
+
+这里返回 `true` 表示可以继续处理下一个网格。`03_model` 把节点变换和可绘制的网格一起保存，之后直接遍历这个列表，因此可以跳过空网格。对照[第一篇的节点遍历](01_assimp.md#上传与渲染遍历节点树)，那里绘制时仍要按场景下标查找网格，所以保留空槽。两种做法都会在整个模型没有三角形时报告 `No triangle faces in model`。
 
 遍历完所有的面之后，我们现在有了一系列的顶点和索引数据，它们可以上传到 VBO 和 EBO，通过 `glDrawElements` 函数来绘制网格。然而，为了结束这个话题，并且给网格添加一些细节，我们还需要处理网格的材质。
 
@@ -444,7 +450,7 @@ void main()
 | mesh | 材质 | 考察点 |
 | --- | --- | --- |
 | ground（地面四边形） | 仅有漫反射贴图（棋盘格，UV 放大 8 倍平铺） | GL_REPEAT 平铺、无镜面贴图的回退 |
-| box（箱子） | 漫反射 + 镜面贴图 | 光照章节箱子的完整复刻 |
+| box（箱子） | 漫反射 + 镜面贴图 | 从同一材质分别读取漫反射和镜面贴图 |
 | octa（八面体） | 纯色材质，**无任何贴图**，顶点不写法线 | Kd 回退路径、GenSmoothNormals 生成法线 |
 
 渲染循环每帧对两个视口分别调用前面介绍的 `draw_model`。设置好本侧使用的程序后，左边将 `diffuse_only` 设为真，右边设为假。下面两处摘录分别是选择显示方式和绘制当前模型。
@@ -480,7 +486,9 @@ void main()
 
 ## 练习
 
-下面是本仓库为 `03_model` 补充的练习。
+[英文原文](https://learnopengl.com/Model-Loading/Model)另有一道练习，请用两盏点光源重现最后一幅背包场景。可以先独立完成，再对照[参考程序](https://learnopengl.com/code_viewer.php?code=model_loading/model-exercise1)、[着色器](https://learnopengl.com/code_viewer.php?code=model_loading/model-exercise1-shaders)和本仓库第 1 页右侧的暖光、冷光组合。
+
+下面是本仓库为 `03_model` 补充的练习。修改材质文件时，请在资源副本中实验。
 
 - 在 `process_node` 中打印每个节点的 `mTransformation` 和累积变换，检查 `stage.obj` 导入后是否都为单位矩阵。
 - 选择舞台场景，把传给 `draw_model` 的第三个参数 `world` 从单位矩阵换成随时间绕 Y 轴旋转的矩阵，观察「地面转起来」的效果。再选定一个角度，比较把同一个变换预先应用到顶点和法线与绘制时使用 `world * mesh.transform` 的结果，注意别把变换应用两次。
@@ -488,6 +496,27 @@ void main()
 - 在 `load_material_textures` 中打印每次查找的路径和对象名，验证包身与翻盖确实共用一张图。再试着只在资源副本中把翻盖改用 `tan.ppm`，预测上传次数和缓存命中次数会怎样变化。
   - 先查 `leather` 材质使用的贴图，看看 `tan.ppm` 是否已经在全模型的文件清单里。还要检查 `canvas` 是否继续使用 `pine.ppm`。
   - 再把 `tan.ppm` 复制为同目录下的 `flap_test.ppm`，仅让 `flap` 引用新文件。两次实验都从空缓存开始。比较整包的统计值，想一想像素内容相同的两个文件为什么会得到不同的缓存键。
+
+<details>
+<summary>查看纯色回退和纹理缓存练习的实测结果</summary>
+
+两图均为 MinGW GCC Release 窗口，客户区为 640×320。第一张取自正式程序，第二张取自读取独立资源目录的临时副本。舞台右侧的灯会移动，验证材质颜色时请看左侧。
+
+| 原来的 `Kd 0.55 0.70 0.95` | 改成 `Kd 1.0 0.2 0.2` |
+| --- | --- |
+| ![八面体的纯色回退为浅蓝色](../img/03/03/local_stage_blue.png) | ![改动 Kd 后八面体变红](../img/03/03/local_stage_red.png) |
+
+没有 `map_Kd` 时，`create_solid_texture` 把颜色分量限制到 0–1，再乘以 255 并四舍五入。左侧八面体的 RGB 从 `(140, 179, 242)` 变为 `(255, 51, 51)`。地面和箱子没有变化，舞台仍然是 3 张文件纹理和 3 张回退纹理。若给箱子指定一个不存在的图像文件，程序会报告路径并退出，避免用纯色掩盖文件错误。
+
+| `flap` 的漫反射路径 | 文件纹理上传次数 | 缓存命中次数 | 原因 |
+| --- | ---: | ---: | --- |
+| `./pine.ppm` | 6 | 52 | 与包身的 `pine.ppm` 归一到同一个路径 |
+| `tan.ppm` | 6 | 52 | 皮革已使用该图，包身仍使用 `pine.ppm` |
+| `flap_test.ppm` | 7 | 51 | 文件内容与 `tan.ppm` 相同，路径不同 |
+
+两次修改会同时影响使用 `flap` 的顶部翻盖和前袋翻盖。第二行和第三行的背包画面逐像素相同，但第三行多上传了一张文件纹理。每行的上传数和命中数相加都是 58，恰好对应 29 个网格各两次查找。
+
+</details>
 
 ## 本仓库示例
 
