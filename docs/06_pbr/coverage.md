@@ -8,6 +8,7 @@
 
 ## 待验收项
 
+- **[第 47 批全仓回归](../../README.md#第-47-批全仓回归与交付审查)**　3 个正式目标走完 22 页并回到首页。两套配置的 22 对画面逐像素一致。85 段摘录逐字匹配。本次只比较各页初始视角，近景与材质替换见第 45 批。
 - **[第 45 批 PBR 章验收](#第-45-批-pbr-章验收)**　已提交（[`fc9cd87`](https://github.com/with-fair-wind/OpenGL/commit/fc9cd87a96e82081ba77c38e0d5f2ad6fac7b6af)）。复核 4 篇的底本映射、图序和代码摘录，实测 3 个目标、22 页及近景。整章译义、推导深度和最终显示效果仍待人工确认。
 - **[第 39 批全量回归](#第-39-批全量回归)**　已提交（[`a9cfe72`](https://github.com/with-fair-wind/OpenGL/commit/a9cfe72ea14194c4755561a9cce27f7dfb31c813)）。已核对本机两种配置的窗口和选定交互。画面语义和教程内容仍待人工验收。
 - **[第 38 批源码与资源复审](#第-38-批源码与资源复审)**　已提交（[`aff1fe8`](https://github.com/with-fair-wind/OpenGL/commit/aff1fe8b04c2b28fd8c8d0ea967cd3cc9b7bf8ed)）。两套 MinGW GCC 配置均构建通过。[本批核对范围](../../README.md#第-38-批源码与资源核对范围)不含整章交互和画面验收。

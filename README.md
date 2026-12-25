@@ -21,13 +21,54 @@ OpenGL Lab 是面向初学者的 Windows 图形编程学习仓库，使用 C++23
 | [05 高级光照](docs/05_advanced_lighting/README.md) | 10 | 10 | 10 | 63 | [第 11–15 批](docs/05_advanced_lighting/coverage.md) · [第 44 批](docs/05_advanced_lighting/coverage.md#第-44-批高级光照章验收) |
 | [06 PBR](docs/06_pbr/README.md) | 4 | 3 | 3 | 22 | [第 16–18 批](docs/06_pbr/coverage.md) · [第 45 批](docs/06_pbr/coverage.md#第-45-批-pbr-章验收) |
 | [07 实战](docs/07_in_practice/README.md) | 15 | 13 | 13 | 12 | [第 23–36 批](docs/07_in_practice/coverage.md) · [第 46 批](docs/07_in_practice/coverage.md#第-46-批实战章验收) |
-| **合计** | **60** | **53** | **57** | **174** | 第 1–45 批已提交 |
+| **合计** | **60** | **53** | **57** | **174** | 第 1–46 批已提交 |
 
 入门章的 7 个主示例之外，还有文件着色器教学目标和 3 个练习目标。第 02–06 章有 162 页左右对照。《调试》和《文本渲染》各有 3 页，各自的第 2 页为左右对照。《渲染精灵》的第 2、3 页也是左右对照。《碰撞检测》的四份布局和三幅砖角特写各计一页，《碰撞处理》的粘板对照计一页，合计 174 页。入门章有独立的切换方式，不计入页数。
 
 第 07 章已写[《调试》](docs/07_in_practice/01_debugging.md)、[《文本渲染》](docs/07_in_practice/02_text_rendering.md)、[《Breakout》](docs/07_in_practice/03_breakout.md)、[《准备工作》](docs/07_in_practice/04_setting_up.md)、[《渲染精灵》](docs/07_in_practice/05_rendering_sprites.md)、[《关卡》](docs/07_in_practice/06_levels.md)、[《球》](docs/07_in_practice/07_ball.md)、[《碰撞检测》](docs/07_in_practice/08_collision_detection.md)、[《碰撞处理》](docs/07_in_practice/09_collision_resolution.md)、[《粒子》](docs/07_in_practice/10_particles.md)、[《后期处理》](docs/07_in_practice/11_postprocessing.md)、[《道具》](docs/07_in_practice/12_powerups.md)、[《音效》](docs/07_in_practice/13_audio.md)、[《渲染文本》](docs/07_in_practice/14_render_text.md)和[《结语》](docs/07_in_practice/15_final_thoughts.md)。《Breakout》和《结语》分别是系列引言和回顾，均无独立程序。《准备工作》《关卡》《球》《粒子》《后期处理》《道具》《音效》和《渲染文本》均为单幅画面。
 
 ### 验证范围
+
+#### 第 47 批全仓回归与交付审查
+
+**本机运行通过，整章内容和最终观感待人工确认。** 以第 46 批提交 [`bb745d3`](https://github.com/with-fair-wind/OpenGL/commit/bb745d387ef419ed0d9ee315181dcbaa5f471d78) 为基准。Windows、MSYS2 UCRT64 GCC 16.2.0、Intel Iris Xe。Debug 和 Release 各构建并启动 57 个正式程序，覆盖 174 页左右对照。两套配置各采集 272 个状态，包括单幅画面、选关和按键后的状态。
+
+| 章 | 正式目标 | 每套采集状态 | 两套画面一致 | 需对齐时间 | 源码摘录 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [01 入门](docs/01_getting_started/coverage.md#待验收项) | 11 | 33 | 26 | 7 | 97 |
+| [02 光照](docs/02_lighting/coverage.md#待验收项) | 6 | 22 | 20 | 2 | 67 |
+| [03 模型加载](docs/03_model_loading/coverage.md#待验收项) | 3 | 7 | 4 | 3 | 38 |
+| [04 高级 OpenGL](docs/04_advanced_opengl/coverage.md#待验收项) | 11 | 48 | 47 | 1 | 124 |
+| [05 高级光照](docs/05_advanced_lighting/coverage.md#待验收项) | 10 | 63 | 63 | 0 | 117 |
+| [06 PBR](docs/06_pbr/coverage.md#待验收项) | 3 | 22 | 22 | 0 | 85 |
+| [07 实战](docs/07_in_practice/coverage.md#待验收项) | 13 | 77 | 66 | 11 | 184 |
+| **合计** | **57** | **272** | **248** | **24** | **712** |
+
+**构建与启动**　复用已有 Conan 工具链和依赖，从两个空目录配置 Ninja。按下列命令构建全部应用，保留原有的根目录 `compile_commands.json`。日常开发和首次安装依赖见[构建指南](docs/build.md)。
+
+```powershell
+cmake --preset mingw-gcc-debug -B build/review47/debug -DOPENGL_LAB_ENABLE_WARNINGS_AS_ERRORS=ON
+cmake --build build/review47/debug --target apps/all --parallel 6
+cmake --preset mingw-gcc-release -B build/review47/release -DOPENGL_LAB_ENABLE_WARNINGS_AS_ERRORS=ON
+cmake --build build/review47/release --target apps/all --parallel 6
+```
+
+两套编译数据库各有 57 条启用 C++23 和 `-Werror` 的命令，与叶子 CMake 声明、源文件和实际程序逐项匹配。教程中的 58 条启动命令覆盖全部 57 个目标。正式程序均从示例目录外无参数启动，调整客户区至 728×416，操作后恢复初始尺寸，按 Esc 退出。114 次退出码均为 0，标准错误为空。
+
+**画面与时间**　用 `PrintWindow` 采集各程序客户区，比较完整的 32 位像素数据。第 02–06 章走完 162 页并回到首页。第 07 章覆盖 12 页对照，另查发射、暂停、选关和胜利返回。24 处差异涉及动画、运动位置和胜利特效。用相关 18 个目标的本次构建对象重新链接临时副本，仅替换 `glfwGetTime`，固定时间或每次推进 50 毫秒。复测的 93 对画面全部一致，包含原先有差异的 24 对。正式程序保持原样。
+
+**与第 39 批对照**　按[当时的摘要规则](#第-39-批回归方法与结果)，分别将本次正式窗口与同配置的历史记录比较。Debug 有 242 对相同，Release 有 243 对相同。差异均出现在随时间变化的场景，包括暂停时停在不同位置的球。第 39 批留有统一时钟记录的 12 个目标，两套配置各有 50 个可比状态，本次摘要均与当时相同。
+
+**交付文件核对**
+
+- 按各章清单核对 60 份固定中文底本的 Git 对象，共 409 个标题。353 处底本图片引用按原顺序匹配文件内容。另有 13 处站外图片引用，本批未核实站外可用性。
+- 712 段 C++ 和 GLSL 摘录逐字匹配源码，另有 9 段入门章独立示例或变体。59 处下一节链接按阅读顺序衔接。核对仓库 Markdown 中的本地链接、图片和标题锚点，同时按 Git 记录检查路径大小写。
+- 核对 100 份运行资源及模型材质引用。用 stb_image 解码 77 张图像，用 Assimp 导入 7 个模型，用 FreeType 渲染 Lato 字符码 32–126。检查 5 份关卡的 453 个格子。音频只核对文件和窗口状态，未做听感验收。
+- 在 OpenGL 3.3 Core 上单独编译 172 段内嵌着色器，171 段成功。[《调试》的错误示例](docs/07_in_practice/01_debugging.md)按预期报告 `missing_position` 未声明。22 对外部着色器全部编译、链接通过，99 项活动 uniform 的名称均能在对应 C++ 源码中找到。
+
+**验收边界**　逐章修订及专项验证见进度表中的第 40–46 批记录。两套配置可能产生相同的绘制错误。各章仍需人工核对译义、推导、案例教学效果和最终桌面观感。本次没有从空 Conan 缓存安装依赖，未覆盖其他工具链、显卡、跨 DPI 切换或全部输入组合。
+
+#### 第 23–46 批验证记录
 
 **[第 46 批实战章验收](docs/07_in_practice/coverage.md#第-46-批实战章验收)**　修复辅助点线干扰法线检查、重复绑定产生调试提示、着色器和关卡被截断后仍可加载的问题。MinGW GCC Debug 和 Release 各验证 13 个正式窗口、217 个状态。188 对画面逐像素一致，动态场景另用统一时钟复测 55 对，结果一致。整章内容、观感和音效听感仍待人工确认。
 
@@ -100,7 +141,7 @@ Windows 下 `mingw-gcc-debug` 增量构建通过，44 个目标均有对应产�
 - **画面核对**　客户区截图未捕获有效的 OpenGL 画面。用同一套编译和链接选项构建临时副本，在交换缓冲前读取默认帧缓冲的 RGB，共采集 472 帧。162 页中有 156 页与第 21 批的客户区画面逐字节一致，6 个动画页分别间隔取样复核。25 个带 R 复位的示例在选定页复位后均恢复原画面。
 - **专项复测**　7 个目标在两块 96 DPI 屏幕间往返，客户区尺寸保持不变，临时副本跨屏前后的画面一致。另用临时副本运行 43 组失败与回退检查，包括着色器替换、纹理上传、模型与 HDR 加载、帧缓冲检查和窗口 MSAA 降级。具体结果见各章清单。
 
-**待审核范围**　内容仍需人工确认译义、讲解深度和案例适配。Release 的画面证据来自交换前读回，尚未确认最终桌面显示效果。未覆盖不同 DPI 间切换、文件管理器手动拖放、其他显卡或工具链。旧模式与历史数值保留在各章清单中，当前操作见各章索引。
+**第 22 批待审核范围**　内容仍需人工确认译义、讲解深度和案例适配。该批 Release 的画面证据来自交换前读回，尚未确认最终桌面显示效果。未覆盖不同 DPI 间切换、文件管理器手动拖放、其他显卡或工具链。旧模式与历史数值保留在各章清单中，当前操作见各章索引。
 
 ### 第 39 批回归方法与结果
 
